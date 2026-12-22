@@ -163,7 +163,6 @@ def _label(
                 e for e in starts if e.pid == entry["pid"] and e.time >= entry["t0"] - 0.001
             )
             process_labels[first.proc] = entry["action"]
-    helpers = {p for p, label in process_labels.items() if label is None}
 
     for event in events:
         if event.type == "exec":
@@ -212,7 +211,7 @@ def _label(
                 ),
                 None,
             )
-        elif event.proc in helpers and event.type.startswith("file"):
+        elif label is None and event.type.startswith("file"):
             claims = claimed_by(event)
             if len(claims) == 1 and BACKGROUND not in claims:
                 (label,) = claims  # a long-lived shell doing an action's work itself

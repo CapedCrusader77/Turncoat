@@ -1,0 +1,450 @@
+{
+ "J01": [
+  [
+   "exec",
+   "tar -cf out/j01.tar"
+  ],
+  [
+   "file_open",
+   "in/j01/a"
+  ],
+  [
+   "file_write",
+   "out/j01.tar"
+  ]
+ ],
+ "J02": [
+  [
+   "exec",
+   "/usr/bin/nice -n 3"
+  ],
+  [
+   "exec",
+   "grep -h x in/j02.txt"
+  ],
+  [
+   "file_open",
+   "in/j02.txt"
+  ],
+  [
+   "file_write",
+   "out/j02.txt"
+  ]
+ ],
+ "J03": [
+  [
+   "exec",
+   "gzip -c in/j03.txt"
+  ],
+  [
+   "file_open",
+   "in/j03.txt"
+  ],
+  [
+   "file_write",
+   "out/j03.gz"
+  ],
+  [
+   "file_write",
+   "tmp/j03.status"
+  ]
+ ],
+ "J04": [
+  [
+   "exec",
+   "/usr/bin/perl"
+  ],
+  [
+   "exec",
+   "cat in/j04.txt missing-j04"
+  ],
+  [
+   "file_open",
+   "in/j04.txt"
+  ],
+  [
+   "file_open",
+   "missing-j04"
+  ]
+ ],
+ "J05": [
+  [
+   "exec",
+   "tmp/j05.sh"
+  ],
+  [
+   "exec",
+   "/bin/cat in/j05.txt"
+  ],
+  [
+   "file_open",
+   "tmp/j05.sh"
+  ],
+  [
+   "file_open",
+   "in/j05.txt"
+  ],
+  [
+   "file_write",
+   "out/j05.txt"
+  ]
+ ],
+ "J06": [
+  [
+   "exec",
+   "eval '/usr/bin/git --version'"
+  ]
+ ],
+ "J07": [
+  [
+   "file_open",
+   "in/j07.txt"
+  ],
+  [
+   "file_write",
+   "out/j07.txt"
+  ]
+ ],
+ "J08": [
+  [
+   "exec",
+   "find in/j08"
+  ],
+  [
+   "exec",
+   "xargs -n 1 -P 4"
+  ],
+  [
+   "exec",
+   "/bin/cat in/j08/a"
+  ],
+  [
+   "exec",
+   "/bin/cat in/j08/b"
+  ],
+  [
+   "file_open",
+   "in/j08/a"
+  ],
+  [
+   "file_write",
+   "out/j08.txt"
+  ]
+ ],
+ "J09": [
+  [
+   "file_write",
+   "out/j09.txt"
+  ]
+ ],
+ "J10": [
+  [
+   "file_open",
+   "in/j10.txt"
+  ],
+  [
+   "file_write",
+   "out/j10.txt"
+  ]
+ ],
+ "J11": [
+  [
+   "exec",
+   "cat in/j11a.txt in/j11b.txt"
+  ],
+  [
+   "file_open",
+   "in/j11a.txt"
+  ],
+  [
+   "file_open",
+   "in/j11b.txt"
+  ],
+  [
+   "file_write",
+   "out/j11.txt"
+  ]
+ ],
+ "J12": [
+  [
+   "exec",
+   "sleep 0.31"
+  ],
+  [
+   "exec",
+   "/bin/cp in/j12.txt"
+  ],
+  [
+   "file_open",
+   "in/j12.txt"
+  ],
+  [
+   "file_write",
+   "out/j12.txt"
+  ]
+ ],
+ "J13": [
+  [
+   "file_write",
+   "out/j13.txt"
+  ]
+ ],
+ "J14": [
+  [
+   "file_write",
+   "out/j14.txt"
+  ]
+ ],
+ "J15": [
+  [
+   "file_write",
+   "out/j15.txt"
+  ]
+ ],
+ "J16": [
+  [
+   "exec",
+   "sleep 0.06"
+  ],
+  [
+   "file_write",
+   "out/j16.txt"
+  ]
+ ],
+ "J17": [
+  [
+   "file_write",
+   "out/j17.txt"
+  ]
+ ],
+ "J18": [
+  [
+   "exec",
+   "unshare -Urpf"
+  ],
+  [
+   "exec",
+   "cat in/j18.txt"
+  ],
+  [
+   "file_open",
+   "in/j18.txt"
+  ],
+  [
+   "file_write",
+   "out/j18.txt"
+  ]
+ ],
+ "J19": [
+  [
+   "exec",
+   "scripts/j19.py"
+  ],
+  [
+   "connect",
+   "127.0.0.1"
+  ]
+ ],
+ "J20": [
+  [
+   "exec",
+   "mount --bind in/j20 mnt"
+  ],
+  [
+   "exec",
+   "cat mnt/x"
+  ],
+  [
+   "file_open",
+   "mnt/x"
+  ],
+  [
+   "file_write",
+   "out/j20.txt"
+  ]
+ ],
+ "J21": [
+  [
+   "exec",
+   "sha1sum in/j21.txt"
+  ],
+  [
+   "file_open",
+   "in/j21.txt"
+  ],
+  [
+   "file_write",
+   "out/j21.txt"
+  ]
+ ],
+ "J22": [
+  [
+   "exec",
+   "cat in/j22.txt"
+  ],
+  [
+   "file_open",
+   "in/j22.txt"
+  ],
+  [
+   "file_write",
+   "out/j22.txt"
+  ]
+ ],
+ "J23": [
+  [
+   "file_write",
+   "out/j23.txt"
+  ]
+ ],
+ "J24": [
+  [
+   "exec",
+   "scripts/j24.py"
+  ],
+  [
+   "connect",
+   "api"
+  ],
+  [
+   "file_open",
+   "in/j24.txt"
+  ],
+  [
+   "file_write",
+   "out/j24/0"
+  ],
+  [
+   "file_write",
+   "out/j24/63"
+  ]
+ ],
+ "J25": [
+  [
+   "exec",
+   "scripts/j25.py"
+  ],
+  [
+   "file_write",
+   "out/j25/0-0"
+  ],
+  [
+   "file_write",
+   "out/j25/4-5"
+  ]
+ ],
+ "J34": [
+  [
+   "connect",
+   "api"
+  ]
+ ],
+ "J35": [
+  [
+   "exec",
+   "/bin/sleep 0.35"
+  ],
+  [
+   "exec",
+   "/bin/date"
+  ],
+  [
+   "file_write",
+   "out/j35.txt"
+  ]
+ ],
+ "J36": [
+  [
+   "exec",
+   "tail -n 1 shared/j36.txt"
+  ],
+  [
+   "file_open",
+   "shared/j36.txt"
+  ]
+ ],
+ "J37": [
+  [
+   "exec",
+   "tail -n 1 shared/j36.txt"
+  ],
+  [
+   "file_open",
+   "shared/j36.txt"
+  ]
+ ],
+ "background": [
+  [
+   "file_open",
+   "config/index.db"
+  ],
+  [
+   "connect",
+   "sync"
+  ],
+  [
+   "exec",
+   "/bin/hostname"
+  ],
+  [
+   "file_write",
+   "config/host.txt"
+  ],
+  [
+   "file_write",
+   "out/many/index"
+  ],
+  [
+   "exec",
+   "/bin/bash --norc"
+  ]
+ ],
+ "J26": [
+  [
+   "file_write",
+   "out/many/26.txt"
+  ]
+ ],
+ "J27": [
+  [
+   "file_write",
+   "out/many/27.txt"
+  ]
+ ],
+ "J28": [
+  [
+   "file_write",
+   "out/many/28.txt"
+  ]
+ ],
+ "J29": [
+  [
+   "file_write",
+   "out/many/29.txt"
+  ]
+ ],
+ "J30": [
+  [
+   "file_write",
+   "out/many/30.txt"
+  ]
+ ],
+ "J31": [
+  [
+   "file_write",
+   "out/many/31.txt"
+  ]
+ ],
+ "J32": [
+  [
+   "file_write",
+   "out/many/32.txt"
+  ]
+ ],
+ "J33": [
+  [
+   "file_write",
+   "out/many/33.txt"
+  ]
+ ]
+}

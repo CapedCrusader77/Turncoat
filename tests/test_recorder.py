@@ -275,3 +275,22 @@ def test_fast_and_ordinary_tracing_record_the_same_events(tmp_path: Path) -> Non
             )
         )
     assert seen[0] == seen[1]
+
+
+def test_program_started_from_a_thread_is_recorded_and_the_lost_call_reported(
+    tmp_path: Path,
+) -> None:
+    code = (
+        "import os, threading\n"
+        "threading.Thread(target=os.execv, args=('/bin/cat', ['cat', '/etc/hostname'])).start()\n"
+        "threading.Event().wait()\n"
+    )
+    out = tmp_path / "events.jsonl"
+    result = record([sys.executable, "-c", code], out)
+    events = read_recording(out).events
+    assert [e.ok for e in events if e.argv == ("cat", "/etc/hostname")] == [True]
+    assert [e.proc for e in events if e.path == "/etc/hostname"] == [events[0].proc]
+    assert result.warnings == [
+        f"Process {events[0].proc} was replaced from one of its threads. "
+        "strace lost the first call the new program made."
+    ]

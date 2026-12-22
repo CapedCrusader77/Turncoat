@@ -125,6 +125,8 @@ A time window on its own is never enough for a link when the action declared som
 - **Not seen at all:** incoming connections, `io_uring` file and network calls (the recorder warns if a process sets
   io_uring up), UDP sent without `connect`, writes through already-open files, hard and symbolic
   link creation, permission changes, memory-mapped access after opening.
+- **One lost call.** If a program is started from a thread that is not the main one, strace's fast
+  mode loses the first call the new program makes. The recording warns each time it happens.
 - **strace is visible and slow.** Processes can detect it, `sudo` and other setuid programs lose
   their privileges under it, and debuggers fail.
 - **Traps left in a shared shell.** If one command leaves a hook in a shell the agent keeps open, what

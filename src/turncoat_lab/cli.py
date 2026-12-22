@@ -11,35 +11,18 @@ from typing import Any
 
 from turncoat.events import read_recording
 from turncoat.linker import Link
-from turncoat.session import LinkedEvent, Session, link_files
-from turncoat_lab.runner import Run, fresh_folder, run_scenario
+from turncoat.session import LinkedEvent, Session
+from turncoat_lab.measure import load_set, measure
+from turncoat_lab.repeat import repeat, show_repeats
+from turncoat_lab.runner import fresh_folder, run_scenario
 from turncoat_lab.score import score, show
 from turncoat_lab.slowdown import show_slowdown, slowdown
-
-
-def load_set(folder: Path) -> tuple[dict[str, Any], dict[str, Any]]:
-    """A test set's scenario and its answers."""
-    return (
-        json.loads((folder / "scenario.json").read_text()),
-        json.loads((folder / "answers.json").read_text()),
-    )
-
-
-def measure(test_set: Path, run_folder: Path) -> tuple[dict[str, Any], Run]:
-    """Record a test set, link it, and only then open the answers."""
-    scenario = json.loads((test_set / "scenario.json").read_text())
-    run = run_scenario(scenario, fresh_folder(run_folder))
-    session = link_files(run.events, run.agent_log)
-    session.save(run.folder / "linked.json")
-    _, answers = load_set(test_set)
-    result = score(session, answers, run.truth, run.ports).to_json()
-    return result | {"actions": len(session.actions), "warnings": session.warnings}, run
 
 
 def _measure(args: argparse.Namespace) -> int:
     if _exists(args.save):
         return 2
-    result, _ = measure(args.set, args.run)
+    result = measure(args.set, args.run)
     print(show(result))
     for warning in result["warnings"]:
         print(f"Warning: {warning}")
@@ -73,6 +56,15 @@ def _slowdown(args: argparse.Namespace) -> int:
     return 0
 
 
+def _repeat(args: argparse.Namespace) -> int:
+    if _exists(args.save):
+        return 2
+    result = repeat(args.set, args.times, busy=args.busy, run_folder=args.run)
+    print(show_repeats(result))
+    _save(args.save, result)
+    return 0
+
+
 def _exists(path: Path | None) -> bool:
     if path and path.exists():
         print(f"{path} exists. Results are never overwritten.", file=sys.stderr)
@@ -99,6 +91,13 @@ def main() -> int:
     sub.add_argument("set", type=Path)
     sub.add_argument("--run", type=Path, default=Path("runs/check"), help="where to put the run")
     sub.set_defaults(run_command=_check)
+    sub = commands.add_parser("repeat", help="measure a test set many times and show the spread")
+    sub.add_argument("set", type=Path)
+    sub.add_argument("--times", type=int, default=10)
+    sub.add_argument("--busy", action="store_true", help="keep the processors and disk busy")
+    sub.add_argument("--run", type=Path, default=Path("runs/repeat"), help="where to put each run")
+    sub.add_argument("--save", type=Path, help="save the numbers here; never overwrites")
+    sub.set_defaults(run_command=_repeat)
     sub = commands.add_parser("slowdown", help="time workloads with and without recording")
     sub.add_argument("--rounds", type=int, default=10)
     sub.add_argument("--save", type=Path, help="save the numbers here; never overwrites")

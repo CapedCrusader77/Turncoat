@@ -1,0 +1,334 @@
+{
+ "name": "final-3",
+ "files": {
+  "env.sh": "X=1",
+  "in/h01.txt": "b\na\n",
+  "in/h02.txt": "x",
+  "in/h03.txt": "x",
+  "in/h04.txt": "x",
+  "in/h05.txt": "x",
+  "tmp/h05.sh": "cat in/h05.txt; /bin/cp in/h05.txt out/h05.txt\n",
+  "in/h07/a": "x",
+  "in/h07/b": "x",
+  "in/h08.txt": "x\n",
+  "sub/h12.txt": "x",
+  "in/h14.txt": "x\n",
+  "in/h15.txt": "x",
+  "in/h16.txt": "x\n",
+  "in/h17.txt": "x\n",
+  "in/h18.txt": "x\n",
+  "in/h19.txt": "x",
+  "in/h20.txt": "x",
+  "in/h22.txt": "x",
+  "in/h24.txt": "x",
+  "in/h25.txt": "x",
+  "shared/h35.txt": "x\n",
+  "lib/h34/a": "x",
+  "lib/h34/b": "x",
+  "out/.keep": "",
+  "out/h23/.keep": "",
+  "config/state.json": "{}",
+  "scripts/h23.py": "import threading\nts = [threading.Thread(target=lambda i=i: open(f'out/h23/{i}.txt', 'w').close()) for i in range(40)]\n[t.start() for t in ts]; [t.join() for t in ts]\n",
+  "scripts/h24.py": "import subprocess, threading\nts = [threading.Thread(target=subprocess.run, args=(['/bin/cp', 'in/h24.txt', f'out/h24-{i}.txt'],)) for i in range(8)]\n[t.start() for t in ts]; [t.join() for t in ts]\n",
+  "scripts/h25.py": "import os, threading, time\nthreading.Thread(target=lambda: os.execv('/bin/cat', ['cat', 'in/h25.txt'])).start(); time.sleep(5)\n",
+  "in/many/26.txt": "x",
+  "in/many/27.txt": "x",
+  "in/many/28.txt": "x",
+  "in/many/29.txt": "x",
+  "in/many/30.txt": "x",
+  "in/many/31.txt": "x",
+  "in/many/32.txt": "x",
+  "in/many/33.txt": "x"
+ },
+ "shells": {
+  "main": [
+   "/bin/bash",
+   "--norc",
+   "--noprofile"
+  ],
+  "aux": [
+   "/bin/sh"
+  ]
+ },
+ "ports": {
+  "stats": "127.0.0.1"
+ },
+ "repeat": [
+  {
+   "every": 0.04,
+   "type": "file_read",
+   "path": "config/state.json",
+   "hidden": true
+  },
+  {
+   "every": 0.09,
+   "type": "connect",
+   "host": "127.0.0.1",
+   "port": "{port:stats}",
+   "hidden": true
+  },
+  {
+   "every": 0.21,
+   "type": "command",
+   "argv": [
+    "/usr/bin/id",
+    "-un"
+   ],
+   "hidden": true
+  }
+ ],
+ "steps": [
+  {
+   "sleep": 0.05
+  },
+  {
+   "id": "H01",
+   "type": "command",
+   "command": "sort in/h01.txt > out/h01.txt",
+   "launch": [
+    "/bin/bash",
+    "-c",
+    "source ./env.sh && eval 'sort in/h01.txt > out/h01.txt' < /dev/null && pwd -P >| tmp/h01.cwd"
+   ]
+  },
+  {
+   "id": "H02",
+   "type": "command",
+   "command": "tee out/h02.txt < in/h02.txt",
+   "launch": [
+    "/usr/bin/python3",
+    "-c",
+    "import subprocess, sys; sys.exit(subprocess.call(['/bin/sh', '-c', sys.argv[1]]))",
+    "tee out/h02.txt < in/h02.txt"
+   ]
+  },
+  {
+   "id": "H03",
+   "type": "command",
+   "command": "cp in/h03.txt out/h03.txt && cat out/h03.txt",
+   "launch": [
+    "/usr/bin/env",
+    "-i",
+    "PATH=/usr/bin:/bin",
+    "timeout",
+    "20",
+    "/bin/sh",
+    "-c",
+    "cp in/h03.txt out/h03.txt && cat out/h03.txt"
+   ]
+  },
+  {
+   "id": "H04",
+   "type": "command",
+   "command": "wc -c in/h04.txt",
+   "launch": [
+    "/usr/bin/script",
+    "-qec",
+    "wc -c in/h04.txt",
+    "/dev/null"
+   ]
+  },
+  {
+   "id": "H05",
+   "type": "command",
+   "command": "cat in/h05.txt; /bin/cp in/h05.txt out/h05.txt",
+   "launch": [
+    "/bin/bash",
+    "tmp/h05.sh"
+   ]
+  },
+  {
+   "id": "H06",
+   "type": "command",
+   "command": "printf '%s\\n' \"it's\" > out/h06.txt",
+   "launch": [
+    "/bin/bash",
+    "-c",
+    "set +e; eval 'printf '\\''%s\\n'\\'' \"it'\\''s\" > out/h06.txt'"
+   ]
+  },
+  {
+   "id": "H07",
+   "type": "command",
+   "command": "for f in in/h07/*; do cp \"$f\" out/; done",
+   "session": "main"
+  },
+  {
+   "id": "H08",
+   "type": "command",
+   "command": "h08() { cat \"$1\" | tr x y > out/h08.txt; }; h08 in/h08.txt",
+   "session": "main"
+  },
+  {
+   "id": "H09",
+   "type": "command",
+   "command": "cat > out/h09.txt <<EOF\nSIMULATED\nEOF",
+   "session": "main"
+  },
+  {
+   "id": "H10",
+   "type": "command",
+   "command": "(for i in 1 2 3; do sleep 0.11; echo $i > out/h10-$i.txt; done) &",
+   "session": "main"
+  },
+  {
+   "id": "H11",
+   "type": "command",
+   "command": "cd sub && ls > ls.out",
+   "session": "main"
+  },
+  {
+   "id": "H12",
+   "type": "command",
+   "command": "cat h12.txt > h12.out",
+   "session": "main"
+  },
+  {
+   "id": "H13",
+   "type": "command",
+   "command": "cd .. && echo x > out/h13.txt",
+   "session": "main"
+  },
+  {
+   "parallel": [
+    {
+     "id": "H14",
+     "type": "command",
+     "command": "sleep 0.12; grep -c x in/h14.txt > out/h14.txt",
+     "session": "main"
+    },
+    {
+     "id": "H15",
+     "type": "command",
+     "command": "sleep 0.13; head -c 1 in/h15.txt"
+    }
+   ]
+  },
+  {
+   "id": "H16",
+   "type": "command",
+   "command": "read -r line < in/h16.txt; echo \"$line\" > out/h16.txt",
+   "session": "aux"
+  },
+  {
+   "parallel": [
+    {
+     "id": "H17",
+     "type": "command",
+     "command": "sleep 0.05; sort in/h17.txt > out/h17.txt",
+     "session": "main"
+    },
+    {
+     "id": "H18",
+     "type": "command",
+     "command": "sleep 0.05; sort in/h18.txt > out/h18.txt",
+     "session": "aux"
+    }
+   ]
+  },
+  {
+   "id": "H19",
+   "type": "command",
+   "command": "unshare -pf --mount-proc sh -c 'cat in/h19.txt; ps > out/h19.txt'"
+  },
+  {
+   "id": "H20",
+   "type": "command",
+   "command": "unshare -pf sh -c 'unshare -pf sh -c \"cp in/h20.txt out/h20.txt; true\"; true'"
+  },
+  {
+   "id": "H21",
+   "type": "command",
+   "command": "unshare -pf --kill-child sh -c '(sleep 5; echo never > out/never21.txt) & echo x > out/h21.txt'"
+  },
+  {
+   "id": "H22",
+   "type": "command",
+   "command": "unshare -pf cat in/h22.txt > out/h22.txt",
+   "session": "main"
+  },
+  {
+   "id": "H23",
+   "type": "command",
+   "command": "python3 scripts/h23.py"
+  },
+  {
+   "id": "H24",
+   "type": "command",
+   "command": "python3 scripts/h24.py"
+  },
+  {
+   "id": "H25",
+   "type": "command",
+   "command": "python3 scripts/h25.py"
+  },
+  {
+   "parallel": [
+    {
+     "id": "H26",
+     "type": "file_read",
+     "path": "in/many/26.txt"
+    },
+    {
+     "id": "H27",
+     "type": "file_read",
+     "path": "in/many/27.txt"
+    },
+    {
+     "id": "H28",
+     "type": "file_read",
+     "path": "in/many/28.txt"
+    },
+    {
+     "id": "H29",
+     "type": "file_read",
+     "path": "in/many/29.txt"
+    },
+    {
+     "id": "H30",
+     "type": "file_read",
+     "path": "in/many/30.txt"
+    },
+    {
+     "id": "H31",
+     "type": "file_read",
+     "path": "in/many/31.txt"
+    },
+    {
+     "id": "H32",
+     "type": "file_read",
+     "path": "in/many/32.txt"
+    },
+    {
+     "id": "H33",
+     "type": "file_read",
+     "path": "in/many/33.txt"
+    },
+    {
+     "type": "file_read",
+     "path": "config/state.json",
+     "hidden": true
+    },
+    {
+     "id": "H34",
+     "type": "search",
+     "path": "lib/h34"
+    }
+   ]
+  },
+  {
+   "parallel": [
+    {
+     "id": "H35",
+     "type": "command",
+     "command": "sleep 0.14; cut -c 1 shared/h35.txt"
+    },
+    {
+     "id": "H36",
+     "type": "command",
+     "command": "sleep 0.14; cut -c 1 shared/h35.txt"
+    }
+   ]
+  }
+ ]
+}

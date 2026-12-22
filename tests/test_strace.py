@@ -1,5 +1,7 @@
 """The parser, on text copied from real strace output and shortened."""
 
+import pytest
+
 from turncoat.events import Event
 from turncoat.strace import StraceParser
 
@@ -123,22 +125,28 @@ def test_process_without_a_visible_parent_is_kept_and_reported() -> None:
     assert parser.warnings == ["Process 99.1 appeared without a visible parent."]
 
 
-def test_exec_from_a_thread_takes_over_the_process() -> None:
+# The second result is what strace 6.8 really prints in seccomp mode.
+@pytest.mark.parametrize("result", ["0", "-1 (errno 18446744073709551359)"])
+def test_exec_from_a_thread_takes_over_the_process(result: str) -> None:
     events, parser = parse(
         START
         + """
 10 2.0 clone3({flags=CLONE_VM|CLONE_THREAD}, 88) = 12
 12 2.1 execve("/bin/echo", ["echo", "hi"], 0x3c /* 9 vars */ <pid changed to 10 ...>
 10 2.2 +++ superseded by execve in pid 12 +++
-10 2.3 <... execve resumed>) = 0
-10 2.4 +++ exited with 0 +++
-"""
+10 2.3 <... execve resumed>) = RESULT
+10 2.4 execve("/bin/true", ["true"], 0x3c /* 9 vars */ <unfinished ...>
+10 2.5 <... execve resumed>) = 0
+10 2.6 +++ exited with 0 +++
+""".replace("RESULT", result)
     )
-    assert [(e.proc, e.argv) for e in of_type(events, "exec")] == [
-        ("10.1", ("sh",)),
-        ("10.1", ("echo", "hi")),
+    assert [(e.proc, e.argv, e.ok) for e in of_type(events, "exec")] == [
+        ("10.1", ("sh",), True),
+        ("10.1", ("echo", "hi"), True),
+        ("10.1", ("true",), True),
     ]
     assert not parser.unparsed
+    assert bool(parser.warnings) == ("errno" in result)
 
 
 def test_fork_inside_a_pid_namespace_uses_the_outer_number() -> None:

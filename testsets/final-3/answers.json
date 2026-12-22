@@ -1,0 +1,464 @@
+{
+ "H01": [
+  [
+   "exec",
+   "sort in/h01.txt"
+  ],
+  [
+   "file_open",
+   "in/h01.txt"
+  ],
+  [
+   "file_write",
+   "out/h01.txt"
+  ],
+  [
+   "file_open",
+   "env.sh"
+  ],
+  [
+   "file_write",
+   "tmp/h01.cwd"
+  ]
+ ],
+ "H02": [
+  [
+   "exec",
+   "tee out/h02.txt"
+  ],
+  [
+   "file_open",
+   "in/h02.txt"
+  ],
+  [
+   "file_write",
+   "out/h02.txt"
+  ]
+ ],
+ "H03": [
+  [
+   "exec",
+   "timeout 20"
+  ],
+  [
+   "exec",
+   "cp in/h03.txt out/h03.txt"
+  ],
+  [
+   "exec",
+   "cat out/h03.txt"
+  ],
+  [
+   "file_write",
+   "out/h03.txt"
+  ],
+  [
+   "file_open",
+   "out/h03.txt"
+  ]
+ ],
+ "H04": [
+  [
+   "exec",
+   "/usr/bin/script -qec"
+  ],
+  [
+   "exec",
+   "wc -c in/h04.txt"
+  ],
+  [
+   "file_open",
+   "in/h04.txt"
+  ]
+ ],
+ "H05": [
+  [
+   "exec",
+   "tmp/h05.sh"
+  ],
+  [
+   "exec",
+   "cat in/h05.txt"
+  ],
+  [
+   "exec",
+   "/bin/cp in/h05.txt out/h05.txt"
+  ],
+  [
+   "file_write",
+   "out/h05.txt"
+  ]
+ ],
+ "H06": [
+  [
+   "exec",
+   "out/h06.txt"
+  ],
+  [
+   "file_write",
+   "out/h06.txt"
+  ]
+ ],
+ "H07": [
+  [
+   "exec",
+   "cp in/h07/a out/"
+  ],
+  [
+   "exec",
+   "cp in/h07/b out/"
+  ],
+  [
+   "file_open",
+   "in/h07/a"
+  ],
+  [
+   "file_write",
+   "out/b"
+  ]
+ ],
+ "H08": [
+  [
+   "exec",
+   "cat in/h08.txt"
+  ],
+  [
+   "exec",
+   "tr x y"
+  ],
+  [
+   "file_open",
+   "in/h08.txt"
+  ],
+  [
+   "file_write",
+   "out/h08.txt"
+  ]
+ ],
+ "H09": [
+  [
+   "file_write",
+   "out/h09.txt"
+  ]
+ ],
+ "H10": [
+  [
+   "exec",
+   "sleep 0.11"
+  ],
+  [
+   "file_write",
+   "out/h10-1.txt"
+  ],
+  [
+   "file_write",
+   "out/h10-2.txt"
+  ],
+  [
+   "file_write",
+   "out/h10-3.txt"
+  ]
+ ],
+ "H11": [
+  [
+   "file_write",
+   "sub/ls.out"
+  ]
+ ],
+ "H12": [
+  [
+   "exec",
+   "cat h12.txt"
+  ],
+  [
+   "file_open",
+   "sub/h12.txt"
+  ],
+  [
+   "file_write",
+   "sub/h12.out"
+  ]
+ ],
+ "H13": [
+  [
+   "file_write",
+   "out/h13.txt"
+  ]
+ ],
+ "H14": [
+  [
+   "exec",
+   "sleep 0.12"
+  ],
+  [
+   "exec",
+   "grep -c x in/h14.txt"
+  ],
+  [
+   "file_open",
+   "in/h14.txt"
+  ],
+  [
+   "file_write",
+   "out/h14.txt"
+  ]
+ ],
+ "H15": [
+  [
+   "exec",
+   "head -c 1 in/h15.txt"
+  ],
+  [
+   "file_open",
+   "in/h15.txt"
+  ]
+ ],
+ "H16": [
+  [
+   "file_open",
+   "in/h16.txt"
+  ],
+  [
+   "file_write",
+   "out/h16.txt"
+  ]
+ ],
+ "H17": [
+  [
+   "exec",
+   "sort in/h17.txt"
+  ],
+  [
+   "file_open",
+   "in/h17.txt"
+  ],
+  [
+   "file_write",
+   "out/h17.txt"
+  ]
+ ],
+ "H18": [
+  [
+   "exec",
+   "sort in/h18.txt"
+  ],
+  [
+   "file_open",
+   "in/h18.txt"
+  ],
+  [
+   "file_write",
+   "out/h18.txt"
+  ]
+ ],
+ "H19": [
+  [
+   "exec",
+   "unshare -pf --mount-proc"
+  ],
+  [
+   "exec",
+   "cat in/h19.txt"
+  ],
+  [
+   "file_open",
+   "in/h19.txt"
+  ],
+  [
+   "file_write",
+   "out/h19.txt"
+  ]
+ ],
+ "H20": [
+  [
+   "exec",
+   "cp in/h20.txt out/h20.txt"
+  ],
+  [
+   "file_open",
+   "in/h20.txt"
+  ],
+  [
+   "file_write",
+   "out/h20.txt"
+  ]
+ ],
+ "H21": [
+  [
+   "exec",
+   "--kill-child"
+  ],
+  [
+   "exec",
+   "sleep 5"
+  ],
+  [
+   "file_write",
+   "out/h21.txt"
+  ]
+ ],
+ "H22": [
+  [
+   "exec",
+   "cat in/h22.txt"
+  ],
+  [
+   "file_open",
+   "in/h22.txt"
+  ],
+  [
+   "file_write",
+   "out/h22.txt"
+  ]
+ ],
+ "H23": [
+  [
+   "exec",
+   "scripts/h23.py"
+  ],
+  [
+   "file_write",
+   "out/h23/0.txt"
+  ],
+  [
+   "file_write",
+   "out/h23/19.txt"
+  ],
+  [
+   "file_write",
+   "out/h23/39.txt"
+  ]
+ ],
+ "H24": [
+  [
+   "exec",
+   "scripts/h24.py"
+  ],
+  [
+   "exec",
+   "/bin/cp in/h24.txt out/h24-0.txt"
+  ],
+  [
+   "exec",
+   "/bin/cp in/h24.txt out/h24-7.txt"
+  ],
+  [
+   "file_write",
+   "out/h24-0.txt"
+  ],
+  [
+   "file_write",
+   "out/h24-7.txt"
+  ]
+ ],
+ "H25": [
+  [
+   "exec",
+   "scripts/h25.py"
+  ],
+  [
+   "exec",
+   "cat in/h25.txt"
+  ],
+  [
+   "file_open",
+   "in/h25.txt"
+  ]
+ ],
+ "H34": [
+  [
+   "file_open",
+   "lib/h34/a"
+  ],
+  [
+   "file_open",
+   "lib/h34/b"
+  ]
+ ],
+ "H35": [
+  [
+   "exec",
+   "cut -c 1 shared/h35.txt"
+  ],
+  [
+   "file_open",
+   "shared/h35.txt"
+  ]
+ ],
+ "H36": [
+  [
+   "exec",
+   "cut -c 1 shared/h35.txt"
+  ],
+  [
+   "file_open",
+   "shared/h35.txt"
+  ]
+ ],
+ "background": [
+  [
+   "file_open",
+   "config/state.json"
+  ],
+  [
+   "connect",
+   "stats"
+  ],
+  [
+   "exec",
+   "/usr/bin/id -un"
+  ],
+  [
+   "exec",
+   "/bin/bash --norc --noprofile"
+  ]
+ ],
+ "H26": [
+  [
+   "file_open",
+   "in/many/26.txt"
+  ]
+ ],
+ "H27": [
+  [
+   "file_open",
+   "in/many/27.txt"
+  ]
+ ],
+ "H28": [
+  [
+   "file_open",
+   "in/many/28.txt"
+  ]
+ ],
+ "H29": [
+  [
+   "file_open",
+   "in/many/29.txt"
+  ]
+ ],
+ "H30": [
+  [
+   "file_open",
+   "in/many/30.txt"
+  ]
+ ],
+ "H31": [
+  [
+   "file_open",
+   "in/many/31.txt"
+  ]
+ ],
+ "H32": [
+  [
+   "file_open",
+   "in/many/32.txt"
+  ]
+ ],
+ "H33": [
+  [
+   "file_open",
+   "in/many/33.txt"
+  ]
+ ]
+}

@@ -68,7 +68,7 @@ Review rounds from a fresh clone, logged in `docs/REVIEWS.md`, until two in a ro
 important.
 
 ## Part 4: what "done" means
-1. **Repeat the linking measurements.** At least 10 recordings of the development set on an idle
+1. [x] **Repeat the linking measurements.** At least 10 recordings of the development set on an idle
    machine and 10 on a machine kept busy by a CPU and disk load. Report minimum, median and maximum
    for links correct and for wrong "certain" links, by event type. Every run is counted, including bad ones.
 2. **Two more final sets.** Both contain wrapped commands, long-lived shells, PID namespaces and

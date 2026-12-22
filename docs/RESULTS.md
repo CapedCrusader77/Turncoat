@@ -63,3 +63,25 @@ Seccomp mode stops a process only for the calls Turncoat records. Both modes rec
 (`tests/test_recorder.py`). Opening files is still slow, about 75 microseconds more per open, because
 strace must stop the process twice each time. Turncoat's own parsing takes about 11 of those and runs
 alongside.
+
+## Repeated measurements
+
+Development set, 10 runs on an idle machine and 10 with every processor overbooked twice and constant
+disk writes. Linker as of `63353a8`. Every run is counted. Lowest, median and highest:
+
+| | Idle | Busy |
+|---|---|---|
+| Caused events linked | 88.9%, 88.9%, 88.9% | 88.9%, **99.9%**, 99.9% |
+| Declared effects linked | 92.1%, 92.1%, 92.1% | 92.1%, 97.4%, 98.7% |
+| of these, programs run | 93.3%, 93.3%, 93.3% | 93.3%, 100%, 100% |
+| of these, files opened | 83.3%, 83.3%, 83.3% | 83.3%, 91.7%, 95.8% |
+| of these, writes, renames, deletes, connections | 100% | 100% |
+| Wrong "certain" links per run | 0, 0, 0 | 0, 0, 0 |
+| Background events wrongly linked per run | 0, 0, 1 | 0, 0, 0 |
+
+Wrong "certain" links in all 20 runs together: **0 of 18,761**.
+
+The busy machine scores higher, and that is not a success of the linker. Load delays one of the two
+identical commands by a few milliseconds, and then timing can tell them apart. When they start
+together, as they always do on an idle machine, all 146 of their events are missed. The score on this
+set is mostly a coin toss about one pair of commands.

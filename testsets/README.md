@@ -17,3 +17,6 @@ neither.
 | `02-final-1-linker1.json` | `6ce3523` | final-1, run once |
 | `03-development-linker2.json` | `9e1f280` | development |
 | `04-final-2-linker2.json` | `9e1f280` | final-2, run once |
+| `05-slowdown.json` | `2392ac6` | recording slowdown, not a test set |
+| `06-repeat-idle.json` | `63353a8` | development, 10 runs, idle |
+| `07-repeat-busy.json` | `63353a8` | development, 10 runs, busy |

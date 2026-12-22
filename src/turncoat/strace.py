@@ -43,7 +43,8 @@ _FD = rf"(AT_FDCWD|-?\d+){_NOTE}"
 _FLAGS = r"([\w|]+(?: /\* [^*]* \*/)?)"
 _REST = r"[^\"]*?"
 _ARGV = rf"(\[(?:{_TEXT}(?:\.\.\.)?|[^\"\]])*\]|NULL|0x[0-9a-f]+(?: /\* [^*]* \*/)?)"
-_RESULT = rf"\)\s+= (\?|-?\d+){_NOTE}(?: (E\w+) \(.*\))?(?: /\* (\d+) in strace's PID NS \*/)?$"
+_ERROR = r"(?: (E\w+) \(.*\)| \(errno \d+\))?"
+_RESULT = rf"\)\s+= (\?|-?\d+){_NOTE}{_ERROR}(?: /\* (\d+) in strace's PID NS \*/)?$"
 
 _PATTERNS = {
     name: re.compile(arguments + _RESULT, re.DOTALL)
@@ -135,6 +136,7 @@ class StraceParser:
     _threads: dict[int, _Process] = field(default_factory=dict)
     _lifetimes: Counter[int] = field(default_factory=Counter)
     _halves: dict[int, _Half] = field(default_factory=dict)
+    _already_done: set[int] = field(default_factory=set)
     _queue: deque[str] = field(default_factory=deque)
     # Lines from IDs no fork has explained yet: one list per lifetime.
     _held: dict[int, list[list[str]]] = field(default_factory=dict)
@@ -194,6 +196,14 @@ class StraceParser:
 
     def _line(self, tid: int, time: float, body: str) -> None:
         if resumed := _RESUMED.fullmatch(body):
+            if tid in self._already_done and resumed[1].startswith("execve"):
+                self._already_done.remove(tid)
+                if "(errno " in resumed[2]:  # not a result, but the call strace then lost
+                    self.warnings.append(
+                        f"Process {self._threads[tid].id} was replaced from one of its threads. "
+                        "strace lost the first call the new program made."
+                    )
+                return
             half = self._halves.pop(tid, None)
             if half is None or half.name != resumed[1]:
                 self.unparsed[resumed[1]] += 1
@@ -204,9 +214,12 @@ class StraceParser:
         elif call := _CALL.fullmatch(body):
             name, text = call[1], call[2]
             if changed := _PID_CHANGED.search(text):
-                self._exec_from_thread(
-                    tid, int(changed[1]), _Half(time, name, text[: changed.start()])
-                )
+                leader = int(changed[1])
+                self._exec_from_thread(tid, leader)
+                # The ID only changes once the exec can no longer fail. In seccomp mode strace then
+                # confuses the next call with the end of this one, so do not trust that line.
+                self._already_done.add(leader)
+                self._call(leader, time, name, text[: changed.start()] + ") = 0")
             elif unfinished := _UNFINISHED.search(text):
                 self._complete_without_result(tid)
                 self._halves[tid] = _Half(time, name, text[: unfinished.start()])
@@ -233,13 +246,12 @@ class StraceParser:
             "process_exit", process, tid, time, exit_code=code, signal=exited[2], ok=code == 0
         )
 
-    def _exec_from_thread(self, tid: int, leader: int, half: _Half) -> None:
+    def _exec_from_thread(self, tid: int, leader: int) -> None:
         """A thread that execs takes over the process ID, and every other thread ends."""
         self._complete_without_result(leader)
         process = self._threads[tid]
         self._end_threads(process)
         self._threads[leader] = process
-        self._halves[leader] = half
 
     def _end_threads(self, process: _Process) -> None:
         for tid in [t for t, p in self._threads.items() if p is process]:

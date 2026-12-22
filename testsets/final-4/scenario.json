@@ -1,0 +1,347 @@
+{
+ "name": "final-4",
+ "files": {
+  "in/j01/a": "x",
+  "in/j02.txt": "x\n",
+  "in/j03.txt": "x",
+  "in/j04.txt": "x",
+  "tmp/j05.sh": "/bin/cat in/j05.txt > out/j05.txt\n",
+  "in/j05.txt": "x",
+  "in/j07.txt": "a\nb\n",
+  "in/j08/a": "x",
+  "in/j08/b": "x",
+  "in/j10.txt": "x",
+  "in/j11a.txt": "x",
+  "in/j11b.txt": "x",
+  "in/j12.txt": "x",
+  "in/j18.txt": "x",
+  "in/j20/x": "x",
+  "mnt/.keep": "",
+  "in/j21.txt": "x",
+  "in/j22.txt": "x",
+  "in/j24.txt": "x",
+  "shared/j36.txt": "x\n",
+  "out/.keep": "",
+  "out/j24/.keep": "",
+  "out/j25/.keep": "",
+  "config/index.db": "x",
+  "scripts/j19.py": "import socket\nsocket.socket().connect_ex(('127.0.0.1', 9))\n",
+  "scripts/j24.py": "import socket, sys\nfrom concurrent.futures import ThreadPoolExecutor\ndef job(i):\n    socket.create_connection(('127.0.0.1', int(sys.argv[1]))).close(); open('in/j24.txt').close(); open(f'out/j24/{i}', 'w').close()\nwith ThreadPoolExecutor(32) as pool: list(pool.map(job, range(64)))\n",
+  "scripts/j25.py": "import os, threading\ndef work(n):\n    ts = [threading.Thread(target=lambda i=i: open(f'out/j25/{n}-{i}', 'w').close()) for i in range(6)]\n    [t.start() for t in ts]; [t.join() for t in ts]\nfor n in range(5):\n    if os.fork() == 0:\n        work(n); os._exit(0)\nfor n in range(5): os.wait()\n"
+ },
+ "shells": {
+  "main": [
+   "/bin/sh"
+  ],
+  "boxed": [
+   "/usr/bin/unshare",
+   "-pf",
+   "--mount-proc",
+   "/bin/bash",
+   "--norc"
+  ]
+ },
+ "ports": {
+  "api": "127.0.0.1",
+  "sync": "127.0.0.4"
+ },
+ "repeat": [
+  {
+   "every": 0.03,
+   "type": "file_read",
+   "path": "config/index.db",
+   "hidden": true
+  },
+  {
+   "every": 0.08,
+   "type": "connect",
+   "host": "127.0.0.4",
+   "port": "{port:sync}",
+   "hidden": true
+  },
+  {
+   "every": 0.17,
+   "type": "command",
+   "command": "/bin/hostname > config/host.txt",
+   "hidden": true
+  }
+ ],
+ "steps": [
+  {
+   "sleep": 0.05
+  },
+  {
+   "id": "J01",
+   "type": "command",
+   "command": "tar -cf out/j01.tar in/j01",
+   "launch": [
+    "/bin/sh",
+    "-c",
+    "exec /bin/bash -c \"$0\"",
+    "tar -cf out/j01.tar in/j01"
+   ]
+  },
+  {
+   "id": "J02",
+   "type": "command",
+   "command": "grep -h x in/j02.txt > out/j02.txt",
+   "launch": [
+    "/usr/bin/nice",
+    "-n",
+    "3",
+    "/usr/bin/setsid",
+    "-w",
+    "/bin/bash",
+    "-lc",
+    "grep -h x in/j02.txt > out/j02.txt"
+   ]
+  },
+  {
+   "id": "J03",
+   "type": "command",
+   "command": "gzip -c in/j03.txt > out/j03.gz",
+   "launch": [
+    "/bin/bash",
+    "-c",
+    "{ gzip -c in/j03.txt > out/j03.gz; } 2>&1; echo \"exit $?\" > tmp/j03.status"
+   ]
+  },
+  {
+   "id": "J04",
+   "type": "command",
+   "command": "cat in/j04.txt missing-j04",
+   "launch": [
+    "/usr/bin/perl",
+    "-e",
+    "system('/bin/sh', '-c', $ARGV[0]); exit($? >> 8)",
+    "cat in/j04.txt missing-j04"
+   ]
+  },
+  {
+   "id": "J05",
+   "type": "command",
+   "command": "/bin/cat in/j05.txt > out/j05.txt",
+   "launch": [
+    "/bin/sh",
+    "-c",
+    ". ./tmp/j05.sh"
+   ]
+  },
+  {
+   "parallel": [
+    {
+     "id": "J06",
+     "type": "command",
+     "command": "/usr/bin/git --version",
+     "launch": [
+      "/bin/bash",
+      "-c",
+      "eval '/usr/bin/git --version' && true"
+     ]
+    },
+    {
+     "type": "command",
+     "argv": [
+      "/usr/bin/git",
+      "--version"
+     ],
+     "hidden": true
+    }
+   ]
+  },
+  {
+   "id": "J07",
+   "type": "command",
+   "command": "while read -r a; do echo \"$a\" >> out/j07.txt; done < in/j07.txt",
+   "session": "main"
+  },
+  {
+   "id": "J08",
+   "type": "command",
+   "command": "find in/j08 -type f | xargs -n 1 -P 4 /bin/cat > out/j08.txt",
+   "session": "main"
+  },
+  {
+   "id": "J09",
+   "type": "command",
+   "command": "trap 'echo t > out/j09.txt' USR1; kill -USR1 $$; trap - USR1",
+   "session": "main"
+  },
+  {
+   "id": "J10",
+   "type": "command",
+   "command": "exec 5< in/j10.txt; cat <&5 > out/j10.txt; exec 5<&-",
+   "session": "main"
+  },
+  {
+   "id": "J11",
+   "type": "command",
+   "command": "set -- in/j11a.txt in/j11b.txt; cat \"$@\" > out/j11.txt",
+   "session": "main"
+  },
+  {
+   "id": "J12",
+   "type": "command",
+   "command": "{ sleep 0.31; /bin/cp in/j12.txt out/j12.txt; } &",
+   "session": "main"
+  },
+  {
+   "id": "J13",
+   "type": "command",
+   "command": ": > out/j13.txt",
+   "session": "main"
+  },
+  {
+   "id": "J14",
+   "type": "command",
+   "command": ": > out/j14.txt",
+   "session": "main"
+  },
+  {
+   "id": "J15",
+   "type": "command",
+   "command": ": > out/j15.txt",
+   "session": "main"
+  },
+  {
+   "parallel": [
+    {
+     "id": "J16",
+     "type": "command",
+     "command": "sleep 0.06; echo x > out/j16.txt",
+     "session": "main"
+    },
+    {
+     "id": "J17",
+     "type": "file_write",
+     "path": "out/j17.txt"
+    }
+   ]
+  },
+  {
+   "id": "J18",
+   "type": "command",
+   "command": "unshare -Urpf --mount-proc sh -c 'id > out/j18.txt; cat in/j18.txt'"
+  },
+  {
+   "id": "J19",
+   "type": "command",
+   "command": "unshare -n python3 scripts/j19.py"
+  },
+  {
+   "id": "J20",
+   "type": "command",
+   "command": "unshare -m sh -c 'mount --bind in/j20 mnt && cat mnt/x > out/j20.txt'"
+  },
+  {
+   "id": "J21",
+   "type": "command",
+   "command": "sha1sum in/j21.txt > out/j21.txt",
+   "launch": [
+    "/usr/bin/unshare",
+    "-pf",
+    "--mount-proc",
+    "/bin/bash",
+    "-c",
+    "eval 'sha1sum in/j21.txt > out/j21.txt' && true"
+   ]
+  },
+  {
+   "id": "J22",
+   "type": "command",
+   "command": "cat in/j22.txt > out/j22.txt",
+   "session": "boxed"
+  },
+  {
+   "id": "J23",
+   "type": "command",
+   "command": "echo x > out/j23.txt",
+   "session": "boxed"
+  },
+  {
+   "id": "J24",
+   "type": "command",
+   "command": "python3 scripts/j24.py {port:api}"
+  },
+  {
+   "id": "J25",
+   "type": "command",
+   "command": "python3 scripts/j25.py"
+  },
+  {
+   "parallel": [
+    {
+     "id": "J26",
+     "type": "file_write",
+     "path": "out/many/26.txt"
+    },
+    {
+     "id": "J27",
+     "type": "file_write",
+     "path": "out/many/27.txt"
+    },
+    {
+     "id": "J28",
+     "type": "file_write",
+     "path": "out/many/28.txt"
+    },
+    {
+     "id": "J29",
+     "type": "file_write",
+     "path": "out/many/29.txt"
+    },
+    {
+     "id": "J30",
+     "type": "file_write",
+     "path": "out/many/30.txt"
+    },
+    {
+     "id": "J31",
+     "type": "file_write",
+     "path": "out/many/31.txt"
+    },
+    {
+     "id": "J32",
+     "type": "file_write",
+     "path": "out/many/32.txt"
+    },
+    {
+     "id": "J33",
+     "type": "file_write",
+     "path": "out/many/33.txt"
+    },
+    {
+     "type": "file_write",
+     "path": "out/many/index",
+     "hidden": true
+    },
+    {
+     "id": "J34",
+     "type": "connect",
+     "host": "127.0.0.1",
+     "port": "{port:api}"
+    }
+   ]
+  },
+  {
+   "id": "J35",
+   "type": "command",
+   "command": "/bin/sleep 0.35; /bin/date > out/j35.txt",
+   "background": true
+  },
+  {
+   "parallel": [
+    {
+     "id": "J36",
+     "type": "command",
+     "command": "sleep 0.15; tail -n 1 shared/j36.txt"
+    },
+    {
+     "id": "J37",
+     "type": "command",
+     "command": "sleep 0.15; tail -n 1 shared/j36.txt"
+    }
+   ]
+  }
+ ]
+}

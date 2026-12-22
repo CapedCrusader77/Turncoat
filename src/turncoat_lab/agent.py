@@ -41,14 +41,15 @@ class Agent:
         self._lock = threading.Lock()
         self._stop = threading.Event()
         self._children: list[subprocess.Popen[bytes]] = []
-        self._session: subprocess.Popen[bytes] | None = None
+        self._shells: dict[str, subprocess.Popen[bytes]] = {}
 
     def run(self, script: dict[str, Any]) -> None:
         repeating = [
             threading.Thread(target=self._repeat, args=(op,)) for op in script.get("repeat", [])
         ]
-        if any(op.get("session") for op in flatten(script["steps"])):
-            self._start_session_shell()
+        wanted = {op["session"] for op in flatten(script["steps"]) if op.get("session")}
+        for name in sorted(wanted, key=str):
+            self._start_shell(name, script.get("shells", {}).get(name, ["/bin/sh"]))
         for thread in repeating:
             thread.start()
         for step in script["steps"]:
@@ -62,9 +63,10 @@ class Agent:
         self._stop.set()
         for thread in repeating:
             thread.join()
-        if self._session and self._session.stdin:
-            self._session.stdin.close()
-            self._session.wait()
+        for shell in self._shells.values():
+            assert shell.stdin
+            shell.stdin.close()
+            shell.wait()
 
     def _repeat(self, op: Op) -> None:
         while not self._stop.wait(op["every"]):
@@ -119,7 +121,9 @@ class Agent:
         return True
 
     def _spawn(self, op: Op, action: str | None) -> bool:
-        if "argv" in op:
+        if "launch" in op:  # what really runs, when the log only shows the command
+            argv = op["launch"]
+        elif "argv" in op:
             argv = op["argv"]
         else:
             shell = op.get("shell", "/bin/sh")
@@ -143,19 +147,19 @@ class Agent:
             child.wait()
             return False
 
-    def _start_session_shell(self) -> None:
+    def _start_shell(self, name: str, argv: list[str]) -> None:
         before = time.time()
-        self._session = subprocess.Popen(
-            ["/bin/sh"], env=CHILD_ENV, stdin=subprocess.PIPE, stdout=subprocess.PIPE
-        )
-        self._write_truth(action=None, pid=self._session.pid, t0=before)
+        shell = subprocess.Popen(argv, env=CHILD_ENV, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        self._shells[name] = shell
+        self._write_truth(action=None, pid=shell.pid, t0=before)
 
     def _run_in_session(self, op: Op) -> bool:
         """Send the command to one long-lived shell, as some agents do."""
-        assert self._session and self._session.stdin and self._session.stdout
-        self._session.stdin.write(f"{op['command']}\necho done $?\n".encode())
-        self._session.stdin.flush()
-        for line in self._session.stdout:
+        shell = self._shells[op["session"]]
+        assert shell.stdin and shell.stdout
+        shell.stdin.write(f"{op['command']}\necho done $?\n".encode())
+        shell.stdin.flush()
+        for line in shell.stdout:
             if line.startswith(b"done "):
                 return line == b"done 0\n"
         return False
