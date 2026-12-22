@@ -90,3 +90,13 @@ Five more sessions built to fool the rules added in linker 5.
 
 Nothing important found. Housekeeping that runs a piece of a command at the same time makes both
 unknown, as it should.
+
+## Round 8: rereading the recorder, the parser and the design
+
+| Rank | Found | Done |
+|---|---|---|
+| medium | With a full disk, recording ended in a traceback and strace was left writing errors into the program's terminal | One clear line, and the program carries on. Tested with a file size limit |
+| medium | After moving into a folder with an odd name through `fchdir`, relative paths kept strace's escapes | Fixed and tested |
+| minor | The design listed rules in the wrong order, and left out the one case where "certain" can be wrong | Rewritten: see "Housekeeping in disguise" |
+
+Nothing important found.

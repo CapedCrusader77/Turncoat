@@ -86,51 +86,54 @@ Processes are visited from the top down.
    possible pairing. **likely**
 4. **Contained command.** The arguments contain the action's command inside a wrapper such as
    `bash -c "source env; eval '...'"`. **likely**
-   **Piece of the command.** The process, or something it starts, runs one of the simple commands
+5. **Piece of the command.** The process, or something it starts, runs one of the simple commands
    inside the action's command, and nothing else accounts for that action. This covers a command the
    agent put in a script file, and commands fed to a shell it keeps open. **likely**
-   Whatever else such a shell does is **likely** the one running command that fits and that nothing
-   else accounts for. A command recognised in one shell is not looked for in another.
-5. **Exact target.** The agent process itself touched exactly the path, or address and port, that
+6. **Fed shell.** Whatever else such a shell does belongs to the one running command that fits and
+   that nothing else accounts for. A command recognised in one shell is not looked for in another.
+   **likely**
+7. **Exact target.** The agent process itself touched exactly the path, or address and port, that
    one active action declared. **certain**; **likely** if some other helper process did it.
    If that target was hit more than once, some of it may be housekeeping, so **likely**.
-6. **Renamed onto target.** A temporary file that was then renamed onto an action's path. Same status
-   as the rename. **Preparation:** `/dev/null` opened by a thread whose next act is starting an
-   action's process. **likely**
-7. **Inside target.** A path under the directory a `search` action declared. **likely**
-8. Anything else is **unknown**, with the candidates listed.
+8. **Renamed onto target.** A temporary file that was then renamed onto an action's path. Same status
+   as the rename.
+9. **Preparation.** `/dev/null` opened by a thread whose next act is starting an action's process.
+   **likely**
+10. **Inside target.** A path under the directory a `search` action declared. **likely**
+11. Anything else is **unknown**, with the candidates listed.
 
 *Certain* means: given a truthful log and correct clocks, the evidence fits this action and no other
 action in the log. *Likely* means the evidence points one way but another explanation exists.
 *Unknown* counts as not linked.
 
 Before any of this, the linker checks the clocks. Some actions can be recognised without looking at
-times, because exactly one process ran exactly that command. If more than half of those ran outside
-their action's window, it refuses to link anything and says by how much the clocks seem to differ. If
-at least a tenth did, nothing is called certain. It never corrects the clock by itself;
-`--clock-offset` does that when a person asks.
+times, because exactly one process ran exactly that command. If at least two of those, and more than
+half, ran outside their action's window, it refuses to link anything and says by how much the clocks
+seem to differ. If at least a tenth did, nothing is called certain. It never corrects the clock by
+itself; `--clock-offset` does that when a person asks.
 
 Many logs use coarse times. If every time in the log is a multiple of 10 ms, 0.1 s or 1 s, windows are
 widened by that much and nothing is called certain.
 
-A time window on its own is never enough for a link.
+Being the only action running is never enough for a link.
 
 ## Known weaknesses
 - **A hostile agent can fight back.** The agent runs as the same user as Turncoat. It can kill strace,
-  edit its own log, or change the recording after it is written. Killing strace is reported. Editing
-  files is not noticed, and the checksum does not prevent it. Against a determined attacker, record
-  from outside the machine the agent runs on.
+  edit its own log, or change the recording. Killing strace is reported. Editing files is not noticed,
+  and the checksum does not prevent it. Against a determined attacker, record from outside the machine
+  the agent runs on.
 - **Hand-offs escape.** Work given to something already running (Docker, systemd, cron, `at`, a
   language server, a tool server) is not a descendant of the action.
-- **Same thing at the same time.** Two actions reading one file at once cannot be told apart. The
-  agent's own housekeeping touching an action's exact path during that action will be linked to it,
-  wrongly.
+- **Same thing at the same time.** Two identical commands started together, or two reads of one file
+  at once, cannot be told apart and stay unknown.
+- **Housekeeping in disguise.** If an action never does what it declared, and the agent happens to do
+  exactly that for itself while the action runs, it will be linked, wrongly, and called certain.
 - **Shared clock assumed.** A difference that puts recognisable commands outside their windows is
   caught. A small one can hide inside long actions, and with no recognisable actions only a complete
   mismatch is caught.
-- **Not seen at all:** incoming connections, `io_uring` file and network calls (the recorder warns if a process sets
-  io_uring up), UDP sent without `connect`, writes through already-open files, hard and symbolic
-  link creation, permission changes, memory-mapped access after opening.
+- **Not seen at all:** incoming connections, `io_uring` file and network calls (the recorder warns if
+  a process sets io_uring up), UDP sent without `connect`, writes through already-open files, hard and
+  symbolic link creation, permission changes, memory-mapped access after opening.
 - **One lost call.** If a program is started from a thread that is not the main one, strace's fast
   mode loses the first call the new program makes. The recording warns each time it happens.
 - **strace is visible and slow.** Processes can detect it, `sudo` and other setuid programs lose

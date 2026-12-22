@@ -292,7 +292,9 @@ class StraceParser:
             return
         if name in ("chdir", "fchdir"):
             if ok:
-                process.cwd = args[1] if name == "fchdir" else self._path(process, args[0])
+                process.cwd = (
+                    _noted_path(args[1]) if name == "fchdir" else self._path(process, args[0])
+                )
             return
         if name == "io_uring_setup":
             self.warnings.append(

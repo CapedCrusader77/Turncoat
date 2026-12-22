@@ -157,7 +157,8 @@ class Agent:
         """Send the command to one long-lived shell, as some agents do."""
         shell = self._shells[op["session"]]
         assert shell.stdin and shell.stdout
-        shell.stdin.write(f"{op['command']}\necho done $?\n".encode())
+        # The reply starts on a new line even if the command's output did not end with one.
+        shell.stdin.write(f"{op['command']}\nprintf '\\ndone %s\\n' $?\n".encode())
         shell.stdin.flush()
         for line in shell.stdout:
             if line.startswith(b"done "):

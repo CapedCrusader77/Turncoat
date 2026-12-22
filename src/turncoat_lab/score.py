@@ -171,10 +171,13 @@ def _label(
             )
             process_labels[first.proc] = entry["action"]
 
+    undecided: dict[str, set[str]] = {}
     for event in events:
         if event.type == "exec":
             claims = claimed_by(event)
             if len(claims) != 1:
+                if claims:
+                    undecided[event.proc] = claims
                 continue
             (claim,) = claims
             label = None if claim == BACKGROUND else claim
@@ -205,6 +208,16 @@ def _label(
     for start in starts:
         above = process_labels.get(start.parent or "")
         if start.proc not in process_labels:
+            if above is None and start.proc in undecided:
+                # Fed to a shell, which does one thing at a time while the agent waits for it.
+                then = {
+                    entry["action"]
+                    for entry in truth
+                    if "tid" in entry and entry["t0"] <= start.time <= entry["t1"]
+                }
+                if len(fed := then & undecided[start.proc]) == 1:
+                    (above,) = fed
+                    known.add(start.proc)
             process_labels[start.proc] = above
         elif above is not None and start.parent != agent:
             if process_labels[start.proc] != above:

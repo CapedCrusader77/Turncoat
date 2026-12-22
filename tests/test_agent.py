@@ -71,7 +71,7 @@ def test_session_shell_runs_commands_in_order(tmp_path: Path) -> None:
     log, _ = run_agent(
         tmp_path,
         [
-            {"id": "a", "type": "command", "command": "echo x > one", "session": True},
+            {"id": "a", "type": "command", "command": "printf x; echo x > one", "session": True},
             {"id": "b", "type": "command", "command": "cat missing", "session": True},
         ],
     )

@@ -73,6 +73,28 @@ def record(
     except OSError as error:
         raise TurncoatError(f"cannot create {out}: {error.strerror}") from error
 
+    try:
+        return _record_into(descriptor, header, strace, command, linger, pass_fds, seccomp)
+    except OSError as error:
+        raise TurncoatError(f"cannot write {out}: {error.strerror}") from error
+    except _NothingRecordedError:
+        out.unlink()
+        raise
+
+
+class _NothingRecordedError(TurncoatError):
+    pass
+
+
+def _record_into(
+    descriptor: int,
+    header: dict[str, Any],
+    strace: str,
+    command: Sequence[str],
+    linger: float,
+    pass_fds: Sequence[int],
+    seccomp: bool,
+) -> Result:
     with os.fdopen(descriptor, "wb") as file:
         digest = hashlib.sha256()
 
@@ -86,20 +108,22 @@ def record(
 
         write(header)
 
-        parser = StraceParser(save, cwd=folder)
+        parser = StraceParser(save, cwd=header["cwd"])
         with tempfile.TemporaryDirectory(prefix="turncoat-") as private:
             fifo = Path(private, "trace")
             os.mkfifo(fifo, 0o600)
             source = os.open(fifo, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC)
             try:
-                process = _start(strace, fifo, command, folder, pass_fds, seccomp=seccomp)
+                process = _start(strace, fifo, command, header["cwd"], pass_fds, seccomp=seccomp)
                 with _Signals() as signals:
                     stopped_early = _pump(source, process, parser, linger, signals)
+            except BaseException:
+                _let_go(source)  # whatever went wrong, the recorded program must not suffer
+                raise
             finally:
                 os.close(source)
         if parser.events == 0:
-            out.unlink()
-            raise TurncoatError(
+            raise _NothingRecordedError(
                 f"strace recorded nothing (it ended with code {process.returncode}). "
                 "The command may not exist, or this machine may not allow tracing."
             )

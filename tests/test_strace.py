@@ -191,6 +191,22 @@ def test_relative_paths_follow_directory_changes() -> None:
     assert (renamed.path, renamed.to_path) == ("/w/x", "/w/sub/y")
 
 
+def test_moving_into_an_oddly_named_directory() -> None:
+    events, _ = parse(
+        START
+        + r"""
+10 2.0 fchdir(3</w/new\nline>) = 0
+10 2.1 unlink("a") = 0
+10 2.2 chdir("q\"uote") = 0
+10 2.3 unlink("a") = 0
+"""
+    )
+    assert [e.path for e in of_type(events, "file_delete")] == [
+        "/w/new\nline/a",
+        '/w/new\nline/q"uote/a',
+    ]
+
+
 def test_unknown_directory_leaves_the_path_relative() -> None:
     events, _ = parse(START + '99 2.0 unlink("x") = 0\n')
     assert of_type(events, "file_delete")[0].path == "x"

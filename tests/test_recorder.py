@@ -141,6 +141,33 @@ def test_stopping_the_recorder_leaves_the_program_alone(tmp_path: Path, number: 
     assert "Recording was stopped by" in " ".join(read_recording(run / "events.jsonl").warnings)
 
 
+def test_full_disk_is_reported_and_the_program_carries_on(tmp_path: Path) -> None:
+    script = "echo a > started; /bin/ls / > /dev/null; /bin/sleep 0.3; /bin/cp started finished"
+    limit = ["prlimit", "--fsize=3000"]  # no file may grow beyond this, as if the disk were full
+    recorder = subprocess.run(
+        [
+            *limit,
+            sys.executable,
+            "-m",
+            "turncoat.cli",
+            "record",
+            "run",
+            "--",
+            "/bin/sh",
+            "-c",
+            script,
+        ],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+    )
+    assert recorder.returncode == 2
+    assert recorder.stderr.startswith("turncoat: cannot write run/events.jsonl: ")
+    assert "Traceback" not in recorder.stderr
+    wait_for(tmp_path / "finished")
+    assert (tmp_path / "finished").read_text() == "a\n"
+
+
 def test_ctrl_c_reaches_the_program_and_not_the_recorder(tmp_path: Path) -> None:
     script = (
         "trap 'echo x > cleaned; exit 5' INT; echo x > ready; while :; do /bin/sleep 0.05; done"

@@ -96,25 +96,28 @@ def break_module(module: str, tests: list[str], workers: int) -> tuple[int, list
     original = (source / "turncoat" / f"{module}.py").read_text()
     tried = list(faults(ast.parse(original)))
 
-    def survives(fault: tuple[str, ast.Module]) -> str | None:
-        name, broken = fault
+    def notice(text: str) -> str:
+        """What the tests say about this version of the module. Empty if they are happy."""
         with tempfile.TemporaryDirectory() as folder:
             shutil.copytree(source / "turncoat", Path(folder, "turncoat"))
-            Path(folder, "turncoat", f"{module}.py").write_text(ast.unparse(broken))
+            Path(folder, "turncoat", f"{module}.py").write_text(text)
             # A fault can make a loop endless, so limit memory as well as time.
             command = ["prlimit", f"--as={1_500_000_000}", sys.executable, "-m", "pytest", "-x"]
-            command += ["-q", "-p", "no:cacheprovider"]
+            command += ["-q", "-p", "no:cacheprovider", "--hypothesis-seed=0", *tests]
             environment = os.environ | {"PYTHONPATH": folder, "PYTHONDONTWRITEBYTECODE": "1"}
             try:
                 done = subprocess.run(
-                    [*command, "--hypothesis-seed=0", *tests],
-                    env=environment,
-                    capture_output=True,
-                    timeout=60,
+                    command, env=environment, capture_output=True, text=True, timeout=60
                 )
             except subprocess.TimeoutExpired:
-                return None  # it hangs: certainly noticed
-        return name if done.returncode == 0 else None
+                return "it hangs"
+        return "" if done.returncode == 0 else done.stdout[-2000:] + done.stderr[-500:]
+
+    # Without this, tests that fail for some other reason would seem to notice every fault.
+    if complaint := notice(ast.unparse(ast.parse(original))):
+        raise SystemExit(f"The tests fail before anything is broken:\n{complaint}")
 
     with ThreadPoolExecutor(workers) as pool:
-        return len(tried), [name for name in pool.map(survives, tried) if name]
+        noticed = pool.map(notice, [ast.unparse(broken) for _, broken in tried])
+        names = [name for name, _ in tried]
+        return len(tried), [n for n, complaint in zip(names, noticed, strict=True) if not complaint]
