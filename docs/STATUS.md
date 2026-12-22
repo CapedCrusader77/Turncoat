@@ -90,7 +90,8 @@ so Part 3 ended there. More rounds follow under Part 4 item 8.
    median with spread.
 9. [x] **Tampering, the first known weakness.** (Chosen once items 1 to 7 were done.) Done when: a
    recording changed, replaced or deleted while it is being made is reported; an action that writes
-   to, renames or deletes the agent's log or the recording is named in a warning; ordinary logging
+   to, renames or deletes the agent's log or the recording is named in a warning, or if it removed
+   itself from the log, its program is; ordinary logging
    by the agent raises none; the design says what still gets past.
 8. **More review rounds** from a fresh clone, a different area each round, until the time is up.
 

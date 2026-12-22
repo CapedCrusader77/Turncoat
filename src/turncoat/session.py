@@ -12,6 +12,7 @@ from turncoat.agentlog import Action, read_agent_log
 from turncoat.errors import TurncoatError
 from turncoat.events import SCHEMA, Event, event_from_json, read_recording
 from turncoat.linker import Link, link_events
+from turncoat.tampering import find_tampering
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,29 +57,13 @@ def link_files(recording_path: Path, agent_log_path: Path, clock_offset: float =
     links, warnings = link_events(events, actions, recording.header.get("cwd"))
     if clock_offset:
         warnings.append(f"The agent log's times were shifted by {clock_offset:+g} s, as asked.")
-    linked = [LinkedEvent(e, link) for e, link in zip(events, links, strict=True)]
-    warnings += _tampering(linked, [recording_path, agent_log_path])
+    warnings += find_tampering(events, links, [recording_path, agent_log_path])
     return Session(
         actions=actions,
-        events=linked,
+        events=[LinkedEvent(e, link) for e, link in zip(events, links, strict=True)],
         header=recording.header,
         warnings=recording.warnings + log.warnings + warnings,
     )
-
-
-def _tampering(events: list[LinkedEvent], evidence: list[Path]) -> list[str]:
-    """Actions that changed the files we judge them by. The agent's own logging is no action."""
-    files = {str(path.resolve()) for path in evidence}
-    changes = ("file_write", "file_rename", "file_delete")
-    found = {
-        f"Action {item.link.action_id} changed {path}. Do not trust that file: an action has no "
-        "business there, and may be hiding something."
-        for item in events
-        if item.link.action_id and item.event.type in changes and item.event.ok is not False
-        for path in (item.event.path, item.event.real_path, item.event.to_path)
-        if path in files
-    }
-    return sorted(found)
 
 
 def load_session(path: Path) -> Session:

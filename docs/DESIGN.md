@@ -120,10 +120,10 @@ Being the only action running is never enough for a link.
 
 ## Known weaknesses
 - **A hostile agent can fight back.** The agent runs as the same user as Turncoat. Three obvious
-  attempts are noticed: killing strace, changing the recording while it is being made, and an action
-  that writes to, renames or deletes the agent's log. What still works: changing files after
-  recording ends (the checksum can be recalculated), doing it through a process that is not linked to
-  an action, or attacking Turncoat itself. Copy the session folder away as soon as recording ends.
+  attempts are noticed: killing strace, changing the recording while it is being made, and anything
+  except the process that keeps the agent's log changing that log, even under another name. What
+  still works: changing files after recording ends (the checksum can be recalculated), making the
+  agent itself write a false log, or attacking Turncoat itself. Copy the session folder away as soon as recording ends.
   Against a determined attacker, record from outside the machine the agent runs on.
 - **Hand-offs escape.** Work given to something already running (Docker, systemd, cron, `at`, a
   language server, a tool server) is not a descendant of the action.

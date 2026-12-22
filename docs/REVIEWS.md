@@ -127,3 +127,11 @@ gdb cannot debug a program while being recorded, as the design says.
 
 Nothing found. Afterwards two known weaknesses were worked on: tampering with the evidence is now
 noticed in the obvious cases, and creating links is recorded.
+
+## Round 11: sidestepping the new tamper check
+
+| Rank | Found | Done |
+|---|---|---|
+| important | An action that deletes **its own entry** from the agent's log was not noticed: with the entry gone, there was no action left to accuse. A hard link, a renamed folder and two identical actions also got past | The check now asks whether anything but the process that keeps the log changed it. Seven ways of changing the log are tested, plus ordinary work that must raise no alarm |
+| important | A rewrite of `docs/RESULTS.md` had cut off a whole section, and an explanation of the slowdown numbers was wrong (it blamed the cloud host; the cause was my own leftover test processes) | Section restored from Git, measurements repeated on an idle machine, explanation corrected |
+| medium | A failing Ctrl-C test left an endless loop running | It cleans up after itself |
