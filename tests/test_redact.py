@@ -129,8 +129,98 @@ def test_a_quote_that_never_closes_still_hides_the_rest() -> None:
 
 
 def test_heredoc_bodies_go_and_the_script_around_them_stays() -> None:
-    text = f"cat <<A <<'B' > x\n{S}\nA\n{S}\n  B\necho done\ncat <<-C\n{S}"
+    text = f"cat <<A <<'B' > x\n{S}\n{S}\nA\n{S}\n  B\necho done\ncat <<-C\n{S}"
     marker = "[heredoc removed]"
     assert redact_text(text) == (
         f"cat <<A <<'B' > x\n{marker}\nA\n{marker}\n  B\necho done\ncat <<-C\n{marker}"
     )
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        *("password", "db_passwd", "passphrase", "client-secret", "token", "apikey", "api_key"),
+        *("accesskey", "privatekey", "private-key-data", "credentials", "authorization", "cookie"),
+        *("auth", "PROXY_AUTH", "key", "SIGNING_KEY", "pass", "DB_PASS", "pwd"),
+    ],
+)
+def test_every_secret_sounding_name_counts(name: str) -> None:
+    assert redact_text(f"{name}={S} next") == f"{name}={HIDDEN} next"
+    assert redact_text(f"tool --{name} {S} next") == f"tool --{name} {HIDDEN} next"
+    assert redact_argv(["tool", f"--{name}", S, "next"]) == ["tool", f"--{name}", HIDDEN, "next"]
+
+
+@pytest.mark.parametrize(
+    "shape",
+    [
+        *(
+            "AKIAFAKEFAKEFAKE1234",
+            "ASIAFAKEFAKEFAKE1234",
+            "ghp_FAKEfake12345678",
+            "gho_FAKEfake12345678",
+        ),
+        *("github_pat_FAKEfake12345678", "glpat-FAKEfake12345678", "sk-FAKEfake12345678"),
+        *("xoxb-FAKEfake12", "AIzaFAKEfake1234FAKEfake1234FAKEfake", "eyJFAKEfake.FAKEfakeFAKE"),
+        *("eyJFAKEfake.FAKEfakeFAKE.FAKE", "0123456789abcdef0123456789ABCDEF"),
+        "Fake0fakeFake0fakeFake0fakeFake0fake",
+    ],
+)
+def test_every_known_shape_is_hidden_alone(shape: str) -> None:
+    assert redact_text(f"deploy {shape} now") == f"deploy {HIDDEN} now"
+
+
+@pytest.mark.parametrize("scheme", ["Bearer", "Basic", "Digest"])
+def test_every_scheme(scheme: str) -> None:
+    assert (
+        redact_text(f"-H 'Authorization: {scheme} {S}'") == f"-H 'Authorization: {scheme} {HIDDEN}'"
+    )
+
+
+@pytest.mark.parametrize("flag", ["-u", "--user", "--proxy-user"])
+def test_login_flags_keep_the_name(flag: str) -> None:
+    assert redact_text(f"curl {flag} me:{S} x") == f"curl {flag} me:{HIDDEN} x"
+    assert redact_argv(["curl", flag, f"me:{S}", "a:b"]) == ["curl", flag, f"me:{HIDDEN}", "a:b"]
+    assert redact_argv(["a:b", flag]) == ["a:b", flag]
+
+
+@pytest.mark.parametrize(
+    ("program", "flag"),
+    [
+        ("sshpass", "-p"),
+        ("mysql", "-p"),
+        ("mysqldump", "-p"),
+        ("mariadb", "-p"),
+        ("redis-cli", "-a"),
+    ],
+)
+def test_programs_with_a_short_password_flag(program: str, flag: str) -> None:
+    assert redact_text(f"{program} -v {flag}{S} x") == f"{program} -v {flag}{HIDDEN} x"
+    assert redact_argv([f"/bin/{program}", f"{flag}{S}", "x"]) == [
+        *(f"/bin/{program}", f"{flag}{HIDDEN}", "x")
+    ]
+    assert redact_argv([program, flag, S, "x"]) == [program, flag, HIDDEN, "x"]
+    assert redact_argv([]) == []
+
+
+def test_values_end_where_they_should() -> None:
+    assert redact_text(f"a --token '{S} b' c") == f"a --token {HIDDEN} c"
+    assert redact_text(f'a --token "{S} \\" b" c') == f"a --token {HIDDEN} c"
+    assert redact_text(f'"a --token \\"{S} b\\" c"') == f'"a --token {HIDDEN} c"'
+    assert redact_text(f"token={S};next&token={S}|x") == f"token={HIDDEN};next&token={HIDDEN}|x"
+
+
+@pytest.mark.parametrize(
+    "word",
+    [
+        *(
+            "a-very-long-file-name-without-any-digits-in-it",
+            "release-2024-01-01-build-number-000123",
+        ),
+        *(
+            "A-VERY-LONG-NAME-IN-CAPITALS-WITH-NUMBER-12345",
+            "src/Some/Long/Path2/With/CamelCase/File4x",
+        ),
+    ],
+)
+def test_long_words_that_are_not_random_stay(word: str) -> None:
+    assert redact_text(f"cat {word}") == f"cat {word}"

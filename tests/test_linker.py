@@ -7,7 +7,7 @@ import pytest
 from tests.builders import Tape, command, on_path
 from turncoat.agentlog import Action
 from turncoat.errors import TurncoatError
-from turncoat.linker import Link
+from turncoat.linker import Link, _is_piece
 
 
 def told(link: Link) -> tuple[str | None, str]:
@@ -263,7 +263,7 @@ def test_a_shell_fed_with_commands_works_for_the_running_action() -> None:
     action = command("a", 0.9, 2, "sort f | uniq > out; echo x > out")
     links = tape.link(action)
     assert (told(links[child]), told(links[itself])) == (("a", "likely"),) * 2
-    assert links[child].rule == "session-shell"
+    assert (links[child].rule, links[itself].rule) == ("piece-of-command", "session-shell")
     assert told(links[idle]) == (None, "unknown")
 
 
@@ -327,6 +327,19 @@ def test_one_target_opened_twice_is_only_likely(thread: int) -> None:
     links = tape.link(on_path("r", "file_read", 0.9, 1.1, "a"))
     assert (told(links[one]), told(links[two])) == (("r", "likely"),) * 2
     assert "housekeeping" in links[one].reason
+
+
+def test_an_undecided_hit_still_casts_doubt_on_a_lone_one() -> None:
+    # Found by a property test: a housekeeping read just before the real one was called certain,
+    # because the real one could also have belonged to the next action.
+    tape = Tape()
+    housekeeping = tape.add(2.0003, "file_open", "1.1", path="/w/a")
+    real = tape.add(2.0006, "file_open", "1.1", path="/w/a")
+    links = tape.link(
+        on_path("r", "file_read", 2.0, 2.0, "a"), on_path("s", "file_read", 2.001, 2.001, "a")
+    )
+    assert told(links[housekeeping]) == ("r", "likely")
+    assert told(links[real]) == (None, "unknown")
 
 
 def test_a_repeated_connection_is_only_likely() -> None:
@@ -414,3 +427,86 @@ def test_reasons_do_not_grow_with_depth() -> None:
     assert told(link) == ("a", "certain")
     assert "502.1 was started by 501.1, itself started from 2.1" in link.reason
     assert len(link.reason) < 300
+
+
+@pytest.mark.parametrize(
+    ("text", "program", "yes"),
+    [
+        ("cd x && make all", ("make", "all"), True),
+        ("cat a | sort -n > out", ("sort", "-n"), True),
+        ("cat a 2>/dev/null; true", ("cat", "a"), True),
+        ("X=1 Y=2 tool run", ("tool", "run"), True),
+        ('for f in *; do gzip "$f"; done', ("gzip", "my file"), True),
+        ('for f in *; do gzip "$f"; done', ("gzip", "one", "two"), True),
+        ("rm *.txt -v", ("rm", "a.txt", "b.txt", "-v"), True),
+        ("rm *.txt -v", ("rm", "a.txt", "b.txt"), False),
+        ("(sleep 1; echo x > y) &", ("sleep", "1"), True),
+        ("cat a\nwc -l b", ("wc", "-l", "b"), True),
+        ("cat 'a;b' c", ("cat", "a;b", "c"), True),
+        ("cat a b", ("cat", "a"), False),
+        ("cat a", ("cat", "a", "b"), False),
+        ("cat a", ("/bin/cat", "a"), False),
+        ("$TOOL a", ("cat", "a"), False),
+        ("echo make all", ("make", "all"), False),
+        ("cat 'unclosed", ("cat", "unclosed"), False),
+        ("cat > out", ("cat", "out"), False),
+    ],
+)
+def test_pieces_of_a_command(text: str, program: tuple[str, ...], yes: bool) -> None:
+    assert _is_piece(program, command("a", 0, 1, text)) == yes
+
+
+def test_command_put_in_a_script_file() -> None:
+    tape = Tape()
+    script = tape.spawn(1.0, "2.1", "/bin/bash", "/tmp/x.sh")
+    reads = tape.add(1.01, "file_open", "2.1", path="/tmp/x.sh")
+    piece = tape.spawn(1.02, "3.1", "sort", "f", parent="2.1")
+    late = tape.spawn(3.0, "4.1", "mystery", parent="2.1")
+    housekeeping = tape.spawn(1.1, "5.1", "/bin/sh", "/tmp/other.sh")
+    links = tape.link(command("a", 0.9, 2, "sort f > g; mystery"))
+    assert [told(links[i]) for i in (script, reads, piece, late)] == [("a", "likely")] * 4
+    assert links[script].rule == "piece-of-command"
+    assert told(links[housekeeping]) == (None, "unknown")
+
+
+def test_two_unrelated_processes_running_a_piece_stay_unknown() -> None:
+    tape = Tape()
+    one = tape.spawn(1.0, "2.1", "/bin/bash", "/tmp/x.sh")
+    tape.spawn(1.02, "3.1", "sort", "f", parent="2.1")
+    two = tape.spawn(1.1, "4.1", "sort", "f")
+    links = tape.link(command("a", 0.9, 2, "sort f > g"))
+    assert (told(links[one]), told(links[two])) == ((None, "unknown"),) * 2
+    assert links[one].candidates == ("a",)
+
+
+def test_a_piece_is_not_taken_from_an_action_with_its_own_process() -> None:
+    tape = Tape()
+    tape.spawn(1.0, "2.1", "/bin/sh", "-c", "sort f > g")
+    stray = tape.spawn(1.1, "3.1", "sort", "f")
+    links = tape.link(command("a", 0.9, 2, "sort f > g"))
+    assert told(links[stray]) == (None, "unknown")
+
+
+def test_script_that_runs_the_whole_command() -> None:
+    tape = Tape()
+    script = tape.spawn(1.0, "2.1", "/bin/bash", "/tmp/x.sh")
+    program = tape.spawn(1.02, "3.1", "make", "all", parent="2.1")
+    links = tape.link(command("a", 0.9, 2, "make all"))
+    assert (told(links[script]), told(links[program])) == (("a", "likely"), ("a", "certain"))
+
+
+def test_two_fed_shells_at_once_are_told_apart_by_what_they_run() -> None:
+    tape = Tape()
+    tape.spawn(0.1, "2.1", "/bin/bash")
+    tape.spawn(0.1, "3.1", "/bin/bash")
+    wait_one = tape.spawn(1.0, "4.1", "sleep", "1", parent="2.1")
+    wait_two = tape.spawn(1.0, "5.1", "sleep", "1", parent="3.1")
+    one = tape.spawn(2.0, "6.1", "sort", "one", parent="2.1")
+    two = tape.spawn(2.0, "7.1", "sort", "two", parent="3.1")
+    write = tape.add(2.0, "file_write", "3.1", path="/w/out")
+    links = tape.link(
+        command("a", 0.9, 3, "sleep 1; sort one > out"),
+        command("b", 0.9, 3, "sleep 1; sort two > out"),
+    )
+    found = [told(links[i])[0] for i in (wait_one, one, wait_two, two, write)]
+    assert found == ["a", "a", "b", "b", "b"]

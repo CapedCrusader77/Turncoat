@@ -60,15 +60,16 @@ class _Linker:
         self.actions = actions
         self.cwd = cwd or "/"
         self.processes = _build_processes(events)
-        # Rounded down, a window closes up to one step early, and nothing comes before its cause.
-        # Rounded to nearest, both ends can be half a step off.
+        # Rounded down, a window seems to close up to one step early, and never too late. Nothing
+        # comes before its cause, but rounded to nearest, a start can be half a step late.
         self.step = _time_step(actions)
         self.early = self.step / 2
-        self.late = self.step + 0.001
+        self.late = self.step
         self.agent_processes: set[str] = set()
         self.warnings: list[str] = []
         self.shells: set[str] = set()  # long-lived shells the agent feeds commands to
-        self.served: set[str | None] = set()  # actions that some process already accounts for
+        self.launched: set[str] = set()  # actions the agent started a process for
+        self.home: dict[str, str] = {}  # actions fed to a shell, and which shell
 
     def run(self) -> list[Link]:
         doubtful = self._compare_clocks()
@@ -214,24 +215,89 @@ class _Linker:
             self.agent_processes.add(busiest[0][0] or "")
         free = {process.id for process in self._agent_side(skip_roots=True)}
         self._settle({p: a for p, a in wrapped.items() if p in free}, "contained-command")
-        self._link_shell_sessions()
+        self._link_by_pieces()
+        self._link_fed_shells()
         self._inherit()
 
-    def _link_shell_sessions(self) -> None:
-        """What a long-lived shell of the agent does belongs to the command it was fed."""
-        self.served = {p.link.action_id for p in self.processes.values() if p.link}
+    def _link_by_pieces(self) -> None:
+        """Recognise a process by what it goes on to run, when its own arguments say nothing.
+
+        This covers a command put in a script file, and commands fed to a shell the agent keeps
+        open: the programs that then run are the pieces of the command.
+        """
         self.shells = {
             process.id
             for process in self._agent_side(skip_roots=True)
             if process.execs and _reads_commands(process.execs[-1])
         }
+        done_by: dict[str, set[str]] = defaultdict(set)
+        for process in self.processes.values():
+            if process.link and process.link.action_id:
+                done_by[process.link.action_id].add(process.id)
+                self._note_origin(process, process.link.action_id)
+
+        found: dict[str, list[tuple[_Process, str]]] = defaultdict(list)
+        claimed: set[str] = set()
+        for process in self._agent_side(skip_roots=True):  # parents come before their children
+            if claimed.intersection(self._ancestors(process.id)):
+                continue
+            waiting = [a for a in self._active(process.start) if a.type == "command"]
+            if not waiting:
+                continue
+            family = {process.id} | self._descendants(process.id)
+            programs = [argv for member in family for argv in self.processes[member].execs]
+            fits = [
+                (action, piece)
+                for action in waiting
+                if done_by[action.id] <= family
+                and (piece := next((p for p in programs if _is_piece(p, action)), None))
+            ]
+            if len(fits) == 1:
+                ((action, piece),) = fits
+                found[action.id].append((process, shlex.join(piece)))
+                claimed.add(process.id)
+
+        for action_id, group in found.items():
+            origins = {process.parent for process, _ in group}
+            # A shell can start many processes for one command. The agent starts just one.
+            if len(group) > 1 and not (len(origins) == 1 and origins <= self.shells):
+                others = [process.id for process, _ in group]
+                for process, _ in group:
+                    process.link = self._undecided(process, (action_id,), others)
+                continue
+            for process, ran in group:
+                self._note_origin(process, action_id)
+                process.link = Link(
+                    action_id,
+                    LIKELY,
+                    "piece-of-command",
+                    f"Process {process.id} started while {action_id} was running and ran "
+                    f"{_short(ran)}, which is part of that action's command. Nothing else "
+                    "accounts for it",
+                    (action_id,),
+                )
+
+    def _note_origin(self, process: _Process, action_id: str) -> None:
+        if process.parent in self.shells:
+            self.home[action_id] = process.parent or ""
+        else:
+            self.launched.add(action_id)
+
+    def _link_fed_shells(self) -> None:
+        """Whatever else such a shell does belongs to the one command it can be busy with."""
         for process in self._agent_side(skip_roots=True):
             if process.parent in self.shells:
                 programs = [argv[0] for argv in process.execs]
                 process.link = self._fed_to_shell(process.parent, process.start, programs)
 
-    def _fed_to_shell(self, shell: str | None, time: float, names: list[str]) -> Link | None:
-        waiting = [a for a in self._active(time) if a.type == "command" and a.id not in self.served]
+    def _fed_to_shell(self, shell: str, time: float, names: list[str]) -> Link | None:
+        waiting = [
+            a
+            for a in self._active(time)
+            if a.type == "command"
+            and a.id not in self.launched
+            and self.home.get(a.id, shell) == shell
+        ]
         if len(waiting) > 1:  # often two quick commands within one millisecond of the log
             waiting = [a for a in waiting if any(_mentions(a.command, name) for name in names)]
         if len(waiting) != 1:
@@ -242,6 +308,7 @@ class _Linker:
             "session-shell",
             f"Done by {shell}, a shell the agent keeps open. {waiting[0].id} is the only running "
             "command that fits and that no other process accounts for",
+            (waiting[0].id,),
         )
 
     def _agent_side(self, *, skip_roots: bool) -> list[_Process]:
@@ -496,16 +563,19 @@ class _Linker:
 
     def _doubt_crowded_targets(self, direct: dict[int, Link]) -> None:
         """If one target is hit more than once, some hits may be the agent's own housekeeping."""
-        hits: dict[tuple[str | None, str], list[int]] = defaultdict(list)
+        hits: Counter[tuple[str, str]] = Counter()
+        for index, link in direct.items():
+            if link.rule in ("exact-target", "ambiguous"):
+                hits.update((name, self.events[index].type) for name in link.candidates)
         for index, link in direct.items():
             if link.rule == "exact-target":
-                hits[link.action_id, self.events[index].type].append(index)
-        for indexes in hits.values():
-            if len(indexes) > 1:
-                for i in indexes:
-                    reason = f"{direct[i].reason}. That happened {len(indexes)} times, and some of "
-                    reason += "them may be housekeeping"
-                    direct[i] = replace(direct[i], status=LIKELY, reason=reason)
+                times = hits[link.action_id or "", self.events[index].type]
+                if times > 1:
+                    reason = (
+                        f"{link.reason}. That may have happened {times} times, and some of them "
+                    )
+                    reason += "may be housekeeping"
+                    direct[index] = replace(link, status=LIKELY, reason=reason)
 
     # ---- shared
 
@@ -592,6 +662,62 @@ def _reads_commands(argv: tuple[str, ...]) -> bool:
     return name in ("sh", "bash", "dash", "zsh", "fish") and all(
         re.fullmatch(r"-\w+|--\w+", arg) and not re.fullmatch(r"-\w*c", arg) for arg in argv[1:]
     )
+
+
+_OPERATORS = "();<>|&\n"
+_KEYWORDS = {"do", "then", "else", "elif", "if", "while", "until", "{", "!", "time", "exec", "eval"}
+
+
+def _is_piece(argv: tuple[str, ...], action: Action) -> bool:
+    """These arguments are one of the simple commands inside the action's command."""
+    return bool(action.command) and (
+        _is_command(argv, action)
+        or any(_expands_to(piece, argv) for piece in _pieces(action.command or ""))
+    )
+
+
+def _expands_to(piece: tuple[str, ...], argv: tuple[str, ...]) -> bool:
+    """Whether the shell could have turned this piece into these arguments.
+
+    A word with a variable or wildcard in it may become any words, but the program must be named.
+    """
+    if not piece or piece[0] != argv[0]:
+        return False
+    if not any(re.search(r"[$`*?\[]", word) for word in piece):
+        return piece == argv
+    pattern = "\0".join(
+        r"[^\0]*+(?:\0[^\0]*+)*?" if re.search(r"[$`*?\[]", word) else re.escape(word)
+        for word in piece
+    )
+    return re.fullmatch(pattern, "\0".join(argv)) is not None
+
+
+@lru_cache(maxsize=4096)
+def _pieces(command: str) -> frozenset[tuple[str, ...]]:
+    """Split a shell command into the simple commands in it, without their redirections."""
+    lexer = shlex.shlex(command, posix=True, punctuation_chars=_OPERATORS)
+    lexer.whitespace, lexer.whitespace_split, lexer.commenters = " \t\r", True, ""
+    pieces: set[tuple[str, ...]] = set()
+    words: list[str] = []
+    skip_next = False
+    try:
+        tokens = [*lexer, ";"]
+    except ValueError:
+        return frozenset()  # broken quoting
+    for token in tokens:
+        if token and set(token) <= set(_OPERATORS):
+            skip_next = "<" in token or ">" in token  # the next word is a file name
+            if skip_next:
+                if words and words[-1].isdigit():
+                    pieces.add(tuple(words[:-1]))  # the 2 in 2>errors
+                continue
+            pieces.add(tuple(words))
+            words = []
+        elif skip_next:
+            skip_next = False
+        elif words or not (token in _KEYWORDS or re.match(r"\w+=", token)):
+            words.append(token)
+    return frozenset(pieces - {()})
 
 
 def _mentions(command: str | None, name: str) -> bool:

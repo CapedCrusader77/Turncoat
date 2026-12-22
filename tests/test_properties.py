@@ -338,3 +338,108 @@ def test_a_twin_action_can_only_make_links_weaker(story: Story) -> None:
             assert new.status != "certain"
         if new.action_id == "twin":
             assert new.status == "likely"
+
+
+@st.composite
+def awkward_stories(draw: st.DrawFn) -> Story:
+    """Wrappers, fed shells, edits through temporary files, logs in whole milliseconds, and
+    housekeeping that copies whatever an action is doing while it does it.
+
+    Every action really does what it says. If it did not, a copy could be taken for it, which is a
+    known weakness rather than a bug.
+    """
+    chance = random.Random(draw(st.integers(0, 2**32)))
+    tape = Tape()
+    tape.spawn(0.1, "2.1", "/bin/bash", "--norc")
+    truth: dict[int, str | None] = dict.fromkeys(range(3))
+    actions: list[Action] = []
+    pid = 2
+    now = 1.0
+    for number in range(draw(st.integers(1, 8))):
+        name = f"a{number}"
+        begin = now
+        end = begin + chance.choice([0.0004, 0.01, 0.5, 2.0])
+        # The next action may overlap this one, touch it, or follow later.
+        now = chance.choice([begin + 0.0002, begin + 0.1, end, end + 0.0003, end + 1])
+
+        def during(begin: float = begin, end: float = end) -> float:
+            return chance.uniform(begin, end)
+
+        def run(parent: str, *argv: str, action: str | None, at: float) -> str:
+            nonlocal pid
+            pid += 1
+            index = tape.spawn(at, f"{pid}.1", *argv, parent=parent)
+            truth.update({index: action, index + 1: action})
+            return f"{pid}.1"
+
+        shared = chance.randrange(3)  # few names, so actions often collide
+        kind = chance.choice(["direct", "wrapped", "fed", "read", "edit", "connect"])
+        copied = chance.random() < 0.4
+        log: dict[str, object] = {}
+        if kind in ("direct", "wrapped", "fed"):
+            text = f"job {shared}"
+            log = {"type": "command", "command": text}
+            if kind == "direct":
+                run("1.1", "/bin/sh", "-c", text, action=name, at=during())
+            elif kind == "wrapped":
+                at = during()
+                outer = run("1.1", "/bin/bash", "-c", f"cd /w; eval '{text}'", action=name, at=at)
+                run(outer, "job", str(shared), action=name, at=at + 0.0001)
+            else:
+                run("2.1", "job", str(shared), action=name, at=during())
+            if copied:
+                run("1.1", "job", str(shared), action=None, at=during())
+        elif kind == "connect":
+            log = {"type": "connect", "host": "127.0.0.1", "port": 80 + shared}
+            where = {"family": "ipv4", "address": "127.0.0.1", "port": 80 + shared}
+            truth[tape.add(during(), "connect", "1.1", **where)] = name
+            if copied:
+                truth[tape.add(during(), "connect", "1.1", **where)] = None
+        else:
+            path = f"/w/f{shared}"
+            log = {"type": f"file_{kind}", "path": path}
+            at = during()
+            truth[tape.add(at, "file_open", "1.1", path=path)] = name
+            if kind == "edit":
+                truth[tape.add(at, "file_write", "1.1", path=f"{path}.tmp{number}")] = name
+                rename = {"path": f"{path}.tmp{number}", "to_path": path}
+                truth[tape.add(at + 0.00001, "file_rename", "1.1", **rename)] = name
+            if copied:
+                truth[tape.add(during(), "file_open", "1.1", path=path)] = None
+        rounded = [int(t * 1000) / 1000 for t in (begin, end)]
+        actions.append(Action(name, start=rounded[0], end=rounded[1], **log))  # type: ignore[arg-type]
+    return Story(tape, actions, truth, set())
+
+
+@given(awkward_stories())
+def test_certain_is_never_wrong_even_when_housekeeping_copies_the_agent(story: Story) -> None:
+    for index, link in enumerate(story.tape.link(*story.actions)):
+        if link.status == "certain":
+            assert link.action_id == story.truth[index], link
+
+
+fragments = st.sampled_from(
+    [
+        *("password", "token", "key", "--", "-", "=", ":", " ", "'", '"', "\\", "\n", "<<", "<<<"),
+        *(
+            "EOF",
+            "[REDACTED]",
+            "Bearer",
+            "Basic ",
+            "://",
+            "@",
+            "-u ",
+            "mysql -p",
+            "sk-",
+            "aB3",
+            "/",
+        ),
+        *("0123456789abcdef", "-----BEGIN X-----", "-----END X-----", "eyJabcdefgh.", "x", ","),
+    ]
+)
+
+
+@given(st.lists(fragments, max_size=25).map("".join))
+def test_redaction_is_stable_on_awkward_text(text: str) -> None:
+    once = redact_text(text)
+    assert redact_text(once) == once

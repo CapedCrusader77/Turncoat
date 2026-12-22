@@ -12,6 +12,7 @@ from typing import Any
 from turncoat.events import read_recording
 from turncoat.linker import Link
 from turncoat.session import LinkedEvent, Session
+from turncoat_lab.break_it import break_module
 from turncoat_lab.degrade import degrade, show_degraded
 from turncoat_lab.measure import load_set, measure
 from turncoat_lab.repeat import repeat, show_repeats
@@ -75,6 +76,13 @@ def _degrade(args: argparse.Namespace) -> int:
     return 0
 
 
+def _break(args: argparse.Namespace) -> int:
+    tried, survivors = break_module(args.module, args.tests, args.workers)
+    print("\n".join(survivors))
+    print(f"{args.module}: {tried} faults tried, {len(survivors)} not noticed")
+    return 0
+
+
 def _exists(path: Path | None) -> bool:
     if path and path.exists():
         print(f"{path} exists. Results are never overwritten.", file=sys.stderr)
@@ -114,6 +122,11 @@ def main() -> int:
     sub.add_argument("--run", type=Path, default=Path("runs/degrade"), help="where to put them")
     sub.add_argument("--save", type=Path, help="save the numbers here; never overwrites")
     sub.set_defaults(run_command=_degrade)
+    sub = commands.add_parser("break", help="make small faults and see if the tests notice")
+    sub.add_argument("module", help="linker, strace or redact")
+    sub.add_argument("tests", nargs="+", help="test files that should notice")
+    sub.add_argument("--workers", type=int, default=4)
+    sub.set_defaults(run_command=_break)
     sub = commands.add_parser("slowdown", help="time workloads with and without recording")
     sub.add_argument("--rounds", type=int, default=10)
     sub.add_argument("--save", type=Path, help="save the numbers here; never overwrites")

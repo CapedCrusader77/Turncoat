@@ -26,7 +26,7 @@ _FLAG_ALONE = re.compile(r"--?([\w.-]+)")
 _VALUE = re.compile(
     r"\"(?:[^\"\\]|\\.)*+\"|'[^']*+'|\\+\"[^\"]*+\"|\\*[\"'].*|[^\s\"'&;,|<>)}]++", re.DOTALL
 )
-_KEEP = re.compile(r"\[REDACTED\]|(?:Bearer|Basic|Digest)\s", re.IGNORECASE)
+_SCHEME_NAME = re.compile(r"(?:Bearer|Basic|Digest)\s", re.IGNORECASE)
 
 _HEREDOC = re.compile(r"(?<!<)<<-?\s*+['\"\\]?([\w.-]++)")
 _PRIVATE_KEY = re.compile(r"-----BEGIN [^-]*-----.*?(?:-----END [^-]*-----|\Z)", re.DOTALL)
@@ -90,7 +90,11 @@ def _hide_values(text: str, pattern: re.Pattern[str]) -> str:
     done = 0
     for match in pattern.finditer(text):
         end = match.end()
-        if match.start() < done or not _SECRET_NAME.search(match[1]) or _KEEP.match(text, end):
+        if (
+            match.start() < done
+            or not _SECRET_NAME.search(match[1])
+            or _SCHEME_NAME.match(text, end)
+        ):
             continue
         if value := _VALUE.match(text, end):
             kept += [text[done:end], HIDDEN]
@@ -109,24 +113,29 @@ def _looks_random(word: str) -> bool:
     )
 
 
+def redact_path(path: str) -> str:
+    """Redact tokens with a recognisable shape. Paths hold many other random-looking names."""
+    return _KNOWN_SHAPES.sub(HIDDEN, path)
+
+
 def redact_argv(argv: Sequence[str]) -> list[str]:
     """Redact a program's arguments, including values that follow a flag as a separate argument."""
     result: list[str] = []
-    program = argv[0].rsplit("/", 1)[-1] if argv else ""
+    program = argv[0].split("/")[-1] if argv else ""
     short_flag = _PASSWORD_FLAGS.get(program)
     hide_next = False
     for index, arg in enumerate(argv):
-        if hide_next and not arg.startswith("-"):
+        attached = short_flag and arg.startswith(short_flag) and arg != short_flag
+        follows_flag, hide_next = hide_next, False
+        if follows_flag and not arg.startswith("-"):
             result.append(HIDDEN)
-            hide_next = False
-            continue
-        flag = _FLAG_ALONE.fullmatch(arg)
-        named = bool(flag and _SECRET_NAME.search(flag[1]))
-        hide_next = index > 0 and (arg == short_flag or named)
-        if short_flag and index > 0 and arg.startswith(short_flag) and arg != short_flag:
-            result.append(short_flag + HIDDEN)
-        elif index > 0 and argv[index - 1] in ("-u", "--user", "--proxy-user") and ":" in arg:
-            result.append(arg.split(":", 1)[0] + ":" + HIDDEN)
+        elif attached:
+            result.append(f"{short_flag}{HIDDEN}")
+        elif index and argv[index - 1] in ("-u", "--user", "--proxy-user") and ":" in arg:
+            result.append(arg.split(":")[0] + ":" + HIDDEN)
         else:
             result.append(redact_text(arg))
+            flag = _FLAG_ALONE.fullmatch(arg)
+            named = bool(flag and _SECRET_NAME.search(flag[1]))
+            hide_next = arg == short_flag or named
     return result

@@ -77,12 +77,12 @@ important.
 3. [x] **Dependence on the agent log.** The same recordings linked with: no commands or paths; times
    rounded to 10 ms, 100 ms and 1 s; clocks wrong by several amounts both ways. A table of correct,
    unknown, wrong and wrong-"certain" for each.
-4. **More property-test examples.** At least 50 times the normal number of examples per property.
+4. [x] **More property-test examples.** At least 50 times the normal number of examples per property.
    Every failure found becomes a plain, permanent test. If none are found, say so.
 5. **Break the code on purpose.** A list of small deliberate faults in the linker, parser and
    redaction, each run against the tests. Every fault is either caught, or gets a new test, or is
    shown to change nothing.
-6. **Secret leaks.** Planted fake secrets in many forms, searched for in events, links, report,
+6. [x] **Secret leaks.** Planted fake secrets in many forms, searched for in events, links, report,
    terminal output and error messages. Every leak fixed or written down as a known limit, with a test.
 7. **Slowdown again.** At least 5 kinds of workload and at least 20 paired runs each, reported as
    median with spread.

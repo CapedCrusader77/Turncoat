@@ -1,0 +1,322 @@
+{
+ "name": "development-2",
+ "files": {
+  "env.sh": "X=1",
+  "in/e01.txt": "x\n",
+  "in/e02.txt": "x\n",
+  "in/e03.txt": "b\na\n",
+  "in/e04.txt": "x\n",
+  "in/e05a.txt": "x",
+  "in/e05b.txt": "x",
+  "in/e06.txt": "x",
+  "in/e09.txt": "x\n",
+  "in/e10.txt": "x\n",
+  "in/e11.txt": "x\n",
+  "in/e12.txt": "x\n",
+  "in/e13.txt": "x\n",
+  "in/e14.txt": "x\n",
+  "in/e15.txt": "x\n",
+  "in/e16.txt": "x\n",
+  "in/e17.txt": "x\n",
+  "in/e18.txt": "x",
+  "in/e19.txt": "x",
+  "in/e20.txt": "x",
+  "in/e21.txt": "x",
+  "in/e22.txt": "x\n",
+  "in/e24.txt": "x",
+  "in/e28.txt": "x",
+  "config/prefs.ini": "x",
+  "out/.keep": "",
+  "tmp/.keep": "",
+  "tmp/e18.sh": "/bin/cp in/e18.txt out/e18.txt\n",
+  "tmp/e19.sh": "set -e\nwc -c in/e19.txt > out/e19.txt\n/bin/ls out\n",
+  "tmp/e20.sh": "for f in in/e20.txt; do /bin/cat \"$f\"; done\n",
+  "scripts/e26.py": "import threading\nts = [threading.Thread(target=lambda i=i: open(f'out/e26-{i}', 'w').close()) for i in range(24)]\n[t.start() for t in ts]; [t.join() for t in ts]\n",
+  "tmp/e21.sh": "/bin/cat in/e21.txt; /bin/true e21\n"
+ },
+ "shells": {
+  "one": [
+   "/bin/bash",
+   "--norc",
+   "--noprofile"
+  ],
+  "two": [
+   "/bin/sh"
+  ],
+  "boxed": [
+   "/usr/bin/unshare",
+   "-pf",
+   "--mount-proc",
+   "/bin/bash",
+   "--posix"
+  ]
+ },
+ "ports": {
+  "m": "127.0.0.1"
+ },
+ "repeat": [
+  {
+   "every": 0.05,
+   "type": "file_read",
+   "path": "config/prefs.ini",
+   "hidden": true
+  },
+  {
+   "every": 0.11,
+   "type": "command",
+   "argv": [
+    "/bin/uname",
+    "-m"
+   ],
+   "hidden": true
+  }
+ ],
+ "steps": [
+  {
+   "sleep": 0.05
+  },
+  {
+   "id": "E01",
+   "type": "command",
+   "command": "grep -c x in/e01.txt > out/e01.txt",
+   "session": "one"
+  },
+  {
+   "id": "E02",
+   "type": "command",
+   "command": "cat < in/e02.txt > out/e02.txt",
+   "session": "one"
+  },
+  {
+   "id": "E03",
+   "type": "command",
+   "command": "sort -r in/e03.txt | head -n 1 > out/e03.txt",
+   "session": "one"
+  },
+  {
+   "id": "E04",
+   "type": "command",
+   "command": "while read -r l; do echo \"$l\"; done < in/e04.txt > out/e04.txt",
+   "session": "one"
+  },
+  {
+   "id": "E05",
+   "type": "command",
+   "command": "f=in/e05a.txt; g=in/e05b.txt; cat \"$f\" \"$g\" > out/e05.txt",
+   "session": "one"
+  },
+  {
+   "id": "E06",
+   "type": "command",
+   "command": "{ sleep 0.21; /bin/cp in/e06.txt out/e06.txt; } &",
+   "session": "one"
+  },
+  {
+   "id": "E07",
+   "type": "command",
+   "command": "echo a > out/e07.txt",
+   "session": "one"
+  },
+  {
+   "id": "E08",
+   "type": "command",
+   "command": "echo b > out/e08.txt",
+   "session": "one"
+  },
+  {
+   "id": "E09",
+   "type": "command",
+   "command": "tr x y < in/e09.txt > out/e09.txt; echo done >> out/e09.txt",
+   "session": "one"
+  },
+  {
+   "parallel": [
+    {
+     "id": "E10",
+     "type": "command",
+     "command": "sleep 0.071; cut -c 1 in/e10.txt > out/e10.txt",
+     "session": "one"
+    },
+    {
+     "id": "E11",
+     "type": "command",
+     "command": "sleep 0.072; cut -c 1 in/e11.txt > out/e11.txt",
+     "session": "two"
+    }
+   ]
+  },
+  {
+   "parallel": [
+    {
+     "id": "E12",
+     "type": "command",
+     "command": "sleep 0.051; uniq in/e12.txt > out/e12.txt",
+     "session": "one"
+    },
+    {
+     "id": "E13",
+     "type": "command",
+     "command": "sleep 0.052; uniq in/e13.txt > out/e13.txt",
+     "session": "two"
+    },
+    {
+     "id": "E14",
+     "type": "command",
+     "command": "sleep 0.053; tac in/e14.txt > out/e14.txt"
+    }
+   ]
+  },
+  {
+   "parallel": [
+    {
+     "id": "E15",
+     "type": "command",
+     "command": "nl in/e15.txt > out/e15.txt",
+     "session": "one"
+    },
+    {
+     "id": "E16",
+     "type": "command",
+     "command": "nl in/e16.txt > out/e16.txt",
+     "launch": [
+      "/bin/bash",
+      "-c",
+      "source ./env.sh; eval 'nl in/e16.txt > out/e16.txt'"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "E17",
+   "type": "command",
+   "command": "n=$(wc -l < in/e17.txt); echo \"$n\" > out/e17.txt",
+   "session": "two"
+  },
+  {
+   "id": "E18",
+   "type": "command",
+   "command": "/bin/cp in/e18.txt out/e18.txt",
+   "launch": [
+    "/bin/bash",
+    "tmp/e18.sh"
+   ]
+  },
+  {
+   "id": "E19",
+   "type": "command",
+   "command": "set -e\nwc -c in/e19.txt > out/e19.txt\n/bin/ls out",
+   "launch": [
+    "/bin/sh",
+    "tmp/e19.sh"
+   ]
+  },
+  {
+   "id": "E20",
+   "type": "command",
+   "command": "for f in in/e20.txt; do /bin/cat \"$f\"; done",
+   "launch": [
+    "/bin/bash",
+    "--noprofile",
+    "tmp/e20.sh"
+   ]
+  },
+  {
+   "parallel": [
+    {
+     "id": "E21",
+     "type": "command",
+     "command": "/bin/cat in/e21.txt; /bin/true e21",
+     "launch": [
+      "/bin/sh",
+      "-c",
+      ". ./tmp/e21.sh"
+     ]
+    },
+    {
+     "type": "command",
+     "command": "/usr/bin/id -g > /dev/null",
+     "hidden": true
+    }
+   ]
+  },
+  {
+   "id": "E22",
+   "type": "command",
+   "command": "unshare -pf --mount-proc sh -c 'rev in/e22.txt > out/e22.txt; true'"
+  },
+  {
+   "id": "E23",
+   "type": "command",
+   "command": "unshare -pf sh -c 'echo x > out/e23.txt; true'",
+   "session": "one"
+  },
+  {
+   "id": "E24",
+   "type": "command",
+   "command": "cksum in/e24.txt > out/e24.txt",
+   "launch": [
+    "/usr/bin/unshare",
+    "-pf",
+    "/bin/sh",
+    "-c",
+    "eval 'cksum in/e24.txt > out/e24.txt'; true"
+   ]
+  },
+  {
+   "id": "E25",
+   "type": "command",
+   "command": "echo x > out/e25.txt",
+   "session": "boxed"
+  },
+  {
+   "id": "E26",
+   "type": "command",
+   "command": "python3 scripts/e26.py"
+  },
+  {
+   "parallel": [
+    {
+     "id": "E27",
+     "type": "file_write",
+     "path": "out/w/27.txt"
+    },
+    {
+     "id": "E29",
+     "type": "file_write",
+     "path": "out/w/29.txt"
+    },
+    {
+     "id": "E30",
+     "type": "file_write",
+     "path": "out/w/30.txt"
+    },
+    {
+     "id": "E28",
+     "type": "file_read",
+     "path": "in/e28.txt"
+    },
+    {
+     "type": "file_write",
+     "path": "out/w/lock",
+     "hidden": true
+    }
+   ]
+  },
+  {
+   "parallel": [
+    {
+     "id": "E31",
+     "type": "command",
+     "command": "sleep 0.09; echo x > out/e31.txt",
+     "session": "one"
+    },
+    {
+     "type": "command",
+     "command": "sleep 0.03; /bin/date > config/stamp",
+     "hidden": true,
+     "delay": 0.02
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,201 @@
+"""Corners of the linker that breaking it on purpose showed were not tested."""
+
+from __future__ import annotations
+
+import pytest
+
+from tests.builders import Tape, command, on_path
+from tests.test_linker import told
+from turncoat.agentlog import Action
+
+
+def jobs(tape: Tape, right: int, wrong: int, by: float = 5.0) -> list[Action]:
+    """Actions with their processes. The last few actions claim a time that is off by ``by``."""
+    actions = []
+    for n in range(right + wrong):
+        at = 100.0 + 20 * n + 0.0137 * n
+        tape.spawn(at, f"{n + 2}.1", "/bin/sh", "-c", f"job {n}")
+        moved = 0.0 if n < right else -by
+        actions.append(command(f"a{n}", at - 0.1 + moved, at + 0.1 + moved, f"job {n}"))
+    return actions
+
+
+@pytest.mark.parametrize(
+    ("right", "wrong", "certain", "linked", "says"),
+    [
+        (12, 0, 12, 12, ""),
+        (20, 1, 20, 20, "1 of 21"),  # one odd case among many is only mentioned
+        (9, 1, 0, 9, "no link is called certain"),
+        (2, 2, 0, 2, "no link is called certain"),
+        (2, 3, 0, 0, "nothing was linked"),
+        (0, 1, 0, 0, "no link is called certain"),
+    ],
+)
+def test_how_many_misplaced_actions_it_takes(
+    right: int, wrong: int, certain: int, linked: int, says: str
+) -> None:
+    tape = Tape()
+    actions = jobs(tape, right, wrong)
+    links = [
+        link
+        for link, event in zip(tape.link(*actions), tape.events, strict=True)
+        if event.type == "process_start"
+    ]
+    assert sum(link.status == "certain" for link in links) == certain
+    assert sum(link.action_id is not None for link in links) == linked
+    assert says in " ".join(tape.warnings)
+    assert bool(tape.warnings) == bool(says)
+
+
+@pytest.mark.parametrize("by", [5.0, -5.0])
+def test_the_clock_warning_gives_the_size_and_direction(by: float) -> None:
+    tape = Tape()
+    tape.link(*jobs(tape, 0, 3, by))
+    assert f"typically by {by - 0.1 if by > 0 else by + 0.1:+.3f} s" in tape.warnings[0]
+
+
+@pytest.mark.parametrize(
+    ("start", "end", "refused"),
+    [
+        (1.0, 2.0, True),
+        (99.0, 99.5, True),
+        (1.0, 10.5, False),
+        (19.5, 99.0, False),
+        (1.0, None, False),
+    ],
+)
+def test_logs_that_never_overlap_are_refused(
+    start: float, end: float | None, refused: bool
+) -> None:
+    tape = Tape()
+    tape.events.clear()
+    for time in (10.0, 20.0):
+        tape.add(time, "file_open", "1.1", path="/w/a")
+    links = tape.link(Action("x", "other", start, end))
+    assert (links[0].rule == "clocks-differ") == refused
+    assert ("do not overlap" in " ".join(tape.warnings)) == refused
+
+
+def test_repeated_commands_and_targets_say_nothing_about_the_clock() -> None:
+    tape = Tape()
+    tape.spawn(50.0, "2.1", "/bin/sh", "-c", "same")
+    tape.add(50.0, "file_open", "1.1", path="/w/f")
+    tape.link(
+        command("a", 1.0137, 2, "same"),
+        command("b", 3, 4, "same"),
+        on_path("c", "file_read", 1, 2, "f"),
+        on_path("d", "file_read", 3, 4, "f"),
+    )
+    assert tape.warnings == []
+
+
+def test_argument_lists_paths_and_addresses_can_show_a_clock_problem() -> None:
+    tape = Tape()
+    tape.spawn(50.0, "2.1", "tool", "x")
+    tape.add(50.0, "file_open", "1.1", path="/w/f")
+    tape.add(50.0, "connect", "1.1", family="ipv4", address="127.0.0.1", port=80)
+    tape.link(
+        Action("a", "command", 1, 2, argv=("tool", "x")),
+        on_path("b", "file_read", 1, 2, "f"),
+        Action("c", "connect", 1, 2, host="localhost", port=80),
+    )
+    assert "3 of 3 recognisable" in tape.warnings[0]
+
+
+def test_wrapper_without_a_visible_inner_process_still_competes() -> None:
+    tape = Tape()
+    real = tape.spawn(1.0, "2.1", "/bin/bash", "-c", "cd x; echo hi")
+    copy = tape.spawn(1.1, "3.1", "echo", "hi")
+    links = tape.link(command("a", 0.9, 2, "echo hi"))
+    assert (told(links[real]), told(links[copy])) == ((None, "unknown"),) * 2
+    assert links[real].candidates == ("a",)
+    assert "so does 3.1" in links[real].reason
+
+
+def test_agent_started_by_a_launcher_is_recognised() -> None:
+    tape = Tape()  # 1.1 is only the launcher here
+    tape.spawn(0.1, "2.1", "agent")
+    tape.spawn(1.0, "3.1", "/bin/sh", "-c", "make", parent="2.1")
+    opened = tape.add(5.0, "file_open", "2.1", path="/w/f")
+    links = tape.link(command("a", 0.9, 2, "make"), on_path("r", "file_read", 4.9, 5.1, "f"))
+    assert told(links[opened]) == ("r", "certain")
+    assert links[opened].reason.startswith("The agent touched /w/f")
+
+
+def test_wrapper_far_above_the_exact_command() -> None:
+    tape = Tape()
+    outer = tape.spawn(1.0, "2.1", "/bin/bash", "-c", "cd x; make all")
+    middle = tape.spawn(1.1, "3.1", "helper", parent="2.1")
+    inner = tape.spawn(1.2, "4.1", "make", "all", parent="3.1")
+    links = tape.link(command("a", 0.9, 2, "make all"))
+    assert [told(links[i]) for i in (outer, middle, inner)] == [
+        *(("a", "likely"), ("a", "likely"), ("a", "certain"))
+    ]
+    assert "ran a wrapper around" in links[outer].reason
+    assert "ran exactly" in links[inner].reason
+
+
+def test_process_start_that_comes_late_or_has_an_unseen_parent() -> None:
+    tape = Tape()
+    tape.add(1.0, "exec", "2.1", argv=("/bin/sh", "-c", "make"))
+    late = tape.add(1.00001, "process_start", "2.1", parent="1.1")
+    lost = tape.add(1.1, "process_start", "3.1", parent="99.1")
+    links = tape.link(command("a", 0.9, 2, "make"))
+    assert told(links[late]) == ("a", "certain")
+    assert links[lost].reason == "Where process 3.1 came from was not recorded."
+    assert links[0].reason == "This is the recorded program itself."
+
+
+@pytest.mark.parametrize("host", ["::1", "127.0.0.1"])
+def test_literal_addresses_are_compared_exactly(host: str) -> None:
+    tape = Tape()
+    right = tape.add(1.0, "connect", "1.1", family="ipv6", address=host, port=80)
+    wrong = tape.add(1.0, "connect", "1.1", family="ipv6", address="::2", port=80)
+    links = tape.link(Action("c", "connect", 0.9, 1.1, host=host, port=80))
+    assert (told(links[right]), told(links[wrong])) == (("c", "certain"), (None, "unknown"))
+    assert f"touched {host} while" in links[right].reason
+
+
+def test_shell_options_do_not_hide_a_fed_shell() -> None:
+    for argv in (["bash", "-i"], ["/bin/bash", "--norc", "--noprofile"], ["-zsh"]):
+        tape = Tape()
+        tape.spawn(0.1, "2.1", *argv)
+        child = tape.spawn(1.0, "3.1", "mystery", parent="2.1")
+        assert told(tape.link(command("a", 0.9, 2, "$X"))[child]) == ("a", "likely")
+
+
+def test_reasons_name_what_matters() -> None:
+    tape = Tape()
+    one = tape.spawn(1.0, "2.1", "/bin/sh", "-c", "same")
+    tape.spawn(1.2, "3.1", "/bin/sh", "-c", "same")
+    links = tape.link(command("a", 0.9, 2, "same"), command("b", 1.1, 2, "same"))
+    assert "a had the same command" in links[one].reason
+    assert "timing leaves only this pairing" in links[one].reason
+
+    tape = Tape()
+    stray = tape.add(1.0, "file_write", "1.1", path="/w/x")
+    many = [on_path(f"r{n}", "file_read", 0.9, 1.1, f"f{n}") for n in range(7)]
+    assert "r0, r1, r2, r3, r4 and others. None" in tape.link(*many)[stray].reason
+    assert "r0, r1, r2, r3, r4. None" in tape.link(*many[:5])[stray].reason
+
+    tape = Tape()
+    renamed = tape.add(1.0, "file_rename", "1.1", path="/w/old", to_path="/w/new")
+    links = tape.link(on_path("w", "file_write", 0.9, 1.1, "new"), Action("o", "other", 0.9, 1.1))
+    assert "touched /w/new while w" in links[renamed].reason
+    assert "o was also running and does not say what it touched" in links[renamed].reason
+
+    tape = Tape()
+    long = "line one\n" + "x" * 200
+    top = tape.spawn(1.0, "2.1", "/bin/sh", "-c", long)
+    reason = tape.link(command("a", 0.9, 2, long))[top].reason
+    assert "line one x" in reason
+    assert reason.endswith("x...")
+    assert len(reason) < 260
+
+
+def test_a_write_to_the_real_target_keeps_its_own_reason() -> None:
+    tape = Tape()
+    written = tape.add(1.0, "file_write", "1.1", path="/w/a")
+    tape.add(1.05, "file_rename", "1.1", path="/w/a", to_path="/w/b")
+    links = tape.link(on_path("w", "file_write", 0.9, 1.1, "a"))
+    assert links[written].rule == "exact-target"

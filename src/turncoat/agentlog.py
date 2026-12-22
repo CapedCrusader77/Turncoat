@@ -8,7 +8,7 @@ from typing import Any
 
 from turncoat.errors import TurncoatError
 from turncoat.events import CUT_OFF, is_time, read_json_lines
-from turncoat.redact import redact_argv, redact_text
+from turncoat.redact import redact_argv, redact_path, redact_text
 
 ACTION_TYPES = (
     "command",
@@ -66,7 +66,7 @@ def _number(entry: dict[str, Any], name: str) -> float:
 def _started(entry: dict[str, Any]) -> dict[str, Any]:
     kind = entry.get("type")
     if kind not in ACTION_TYPES:
-        raise ValueError(f"unknown action type {kind!r}")
+        raise ValueError("'type' is not a known action type")
     detail = entry.get("detail", {})
     if not isinstance(detail, dict):
         raise ValueError("'detail' is not an object")
@@ -76,6 +76,8 @@ def _started(entry: dict[str, Any]) -> dict[str, Any]:
             if not isinstance(detail[name], expected) or isinstance(detail[name], bool):
                 raise ValueError(f"detail {name!r} has the wrong type")
             values[name] = detail[name]
+    if "path" in values:
+        values["path"] = redact_path(values["path"])
     if "command" in values:
         values["command"] = redact_text(values["command"])
     if "argv" in detail:
@@ -118,7 +120,7 @@ def read_agent_log(path: Path) -> AgentLog:
                 action["end"] = end
                 action["status"] = str(entry.get("status", "")) or None
             else:
-                raise ValueError(f"'event' is {entry.get('event')!r}, not 'start' or 'end'")
+                raise ValueError("'event' is not 'start' or 'end'")
         except ValueError as error:
             raise TurncoatError(f"{where}: {error}") from error
     result = [Action(id=action_id, **values) for action_id, values in actions.items()]

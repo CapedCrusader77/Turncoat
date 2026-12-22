@@ -54,6 +54,10 @@ def record(
     if not strace:
         raise TurncoatError("strace is not installed. On Debian or Ubuntu: apt install strace")
     folder = str((cwd or Path.cwd()).resolve())
+    # strace would say this too, but it would repeat the text, which may be a misplaced secret.
+    program = os.path.join(folder, command[0]) if "/" in command[0] else command[0]
+    if not shutil.which(program):
+        raise TurncoatError("cannot find the program to record. Check what comes after --")
     header = {
         "kind": "header",
         "schema": SCHEMA,

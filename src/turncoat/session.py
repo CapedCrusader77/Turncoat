@@ -75,7 +75,7 @@ def load_session(path: Path) -> Session:
     if not isinstance(data, dict) or data.get("kind") != "linked":
         raise TurncoatError(f"{path}: this is not a linked session")
     if data.get("schema") != SCHEMA:
-        raise TurncoatError(f"{path}: unsupported schema {data.get('schema')!r}")
+        raise TurncoatError(f"{path}: unsupported schema")
     if data.pop("sha256", None) != _checksum(data):  # so what follows is just as we saved it
         raise TurncoatError(f"{path}: the checksum is wrong, so the file is damaged. Link again")
     events = []

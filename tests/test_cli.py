@@ -44,7 +44,7 @@ def test_record_passes_on_the_exit_code(tmp_path: Path) -> None:
         (["record", "run"], "nothing to record"),
         (["link", "run"], "cannot read run/events.jsonl"),
         (["report", "run"], "cannot read run/linked.json"),
-        (["record", "run", "--", "/no/such/program"], "recorded nothing"),
+        (["record", "run", "--", "/no/such/program"], "cannot find the program"),
     ],
 )
 def test_mistakes_get_one_clear_line(

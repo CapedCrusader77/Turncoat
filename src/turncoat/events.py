@@ -81,9 +81,8 @@ def event_from_json(data: object) -> Event:
     """Check and convert one decoded line. Raises ValueError if anything is off."""
     if not isinstance(data, dict):
         raise ValueError("not a JSON object")
-    unknown = data.keys() - set(_FIELD_NAMES)
-    if unknown:
-        raise ValueError(f"unknown field {sorted(unknown)[0]!r}")
+    if data.keys() - set(_FIELD_NAMES):
+        raise ValueError("it has an unknown field")
     for name in ("seq", "time", "type", "proc", "pid", "tid", "ok"):
         if name not in data:
             raise ValueError(f"missing field {name!r}")
@@ -94,7 +93,7 @@ def event_from_json(data: object) -> Event:
     if not is_time(data["time"]):
         raise ValueError("'time' is not a sensible time")
     if data["type"] not in EVENT_TYPES:
-        raise ValueError(f"unknown event type {data['type']!r}")
+        raise ValueError("'type' is not a known event type")
     values = dict(data)
     if "argv" in values:
         if not all(isinstance(arg, str) for arg in values["argv"]):
@@ -155,7 +154,7 @@ def read_recording(path: Path) -> Recording:
             if not isinstance(data, dict) or data.get("kind") != "header":
                 raise TurncoatError(f"{where}: this is not a Turncoat recording (no header)")
             if data.get("schema") != SCHEMA:
-                raise TurncoatError(f"{where}: unsupported schema {data.get('schema')!r}")
+                raise TurncoatError(f"{where}: unsupported schema")
             command = data.get("command", [])
             if not (
                 isinstance(command, list)

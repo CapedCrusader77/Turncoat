@@ -1,0 +1,450 @@
+{
+ "E01": [
+  [
+   "exec",
+   "grep -c x in/e01.txt"
+  ],
+  [
+   "file_open",
+   "in/e01.txt"
+  ],
+  [
+   "file_write",
+   "out/e01.txt"
+  ]
+ ],
+ "E02": [
+  [
+   "file_open",
+   "in/e02.txt"
+  ],
+  [
+   "file_write",
+   "out/e02.txt"
+  ]
+ ],
+ "E03": [
+  [
+   "exec",
+   "sort -r in/e03.txt"
+  ],
+  [
+   "exec",
+   "head -n 1"
+  ],
+  [
+   "file_open",
+   "in/e03.txt"
+  ],
+  [
+   "file_write",
+   "out/e03.txt"
+  ]
+ ],
+ "E04": [
+  [
+   "file_open",
+   "in/e04.txt"
+  ],
+  [
+   "file_write",
+   "out/e04.txt"
+  ]
+ ],
+ "E05": [
+  [
+   "exec",
+   "cat in/e05a.txt in/e05b.txt"
+  ],
+  [
+   "file_open",
+   "in/e05a.txt"
+  ],
+  [
+   "file_write",
+   "out/e05.txt"
+  ]
+ ],
+ "E06": [
+  [
+   "exec",
+   "sleep 0.21"
+  ],
+  [
+   "exec",
+   "/bin/cp in/e06.txt"
+  ],
+  [
+   "file_open",
+   "in/e06.txt"
+  ],
+  [
+   "file_write",
+   "out/e06.txt"
+  ]
+ ],
+ "E07": [
+  [
+   "file_write",
+   "out/e07.txt"
+  ]
+ ],
+ "E08": [
+  [
+   "file_write",
+   "out/e08.txt"
+  ]
+ ],
+ "E09": [
+  [
+   "exec",
+   "tr x y"
+  ],
+  [
+   "file_open",
+   "in/e09.txt"
+  ],
+  [
+   "file_write",
+   "out/e09.txt"
+  ]
+ ],
+ "E10": [
+  [
+   "exec",
+   "sleep 0.071"
+  ],
+  [
+   "exec",
+   "cut -c 1 in/e10.txt"
+  ],
+  [
+   "file_open",
+   "in/e10.txt"
+  ],
+  [
+   "file_write",
+   "out/e10.txt"
+  ]
+ ],
+ "E11": [
+  [
+   "exec",
+   "sleep 0.072"
+  ],
+  [
+   "exec",
+   "cut -c 1 in/e11.txt"
+  ],
+  [
+   "file_open",
+   "in/e11.txt"
+  ],
+  [
+   "file_write",
+   "out/e11.txt"
+  ]
+ ],
+ "E12": [
+  [
+   "exec",
+   "sleep 0.051"
+  ],
+  [
+   "exec",
+   "uniq in/e12.txt"
+  ],
+  [
+   "file_open",
+   "in/e12.txt"
+  ],
+  [
+   "file_write",
+   "out/e12.txt"
+  ]
+ ],
+ "E13": [
+  [
+   "exec",
+   "sleep 0.052"
+  ],
+  [
+   "exec",
+   "uniq in/e13.txt"
+  ],
+  [
+   "file_open",
+   "in/e13.txt"
+  ],
+  [
+   "file_write",
+   "out/e13.txt"
+  ]
+ ],
+ "E14": [
+  [
+   "exec",
+   "sleep 0.053"
+  ],
+  [
+   "exec",
+   "tac in/e14.txt"
+  ],
+  [
+   "file_open",
+   "in/e14.txt"
+  ],
+  [
+   "file_write",
+   "out/e14.txt"
+  ]
+ ],
+ "E15": [
+  [
+   "exec",
+   "nl in/e15.txt"
+  ],
+  [
+   "file_open",
+   "in/e15.txt"
+  ],
+  [
+   "file_write",
+   "out/e15.txt"
+  ]
+ ],
+ "E16": [
+  [
+   "exec",
+   "nl in/e16.txt"
+  ],
+  [
+   "file_open",
+   "in/e16.txt"
+  ],
+  [
+   "file_write",
+   "out/e16.txt"
+  ],
+  [
+   "file_open",
+   "env.sh"
+  ]
+ ],
+ "E17": [
+  [
+   "exec",
+   "wc -l"
+  ],
+  [
+   "file_open",
+   "in/e17.txt"
+  ],
+  [
+   "file_write",
+   "out/e17.txt"
+  ]
+ ],
+ "E18": [
+  [
+   "exec",
+   "tmp/e18.sh"
+  ],
+  [
+   "exec",
+   "/bin/cp in/e18.txt"
+  ],
+  [
+   "file_open",
+   "tmp/e18.sh"
+  ],
+  [
+   "file_open",
+   "in/e18.txt"
+  ],
+  [
+   "file_write",
+   "out/e18.txt"
+  ]
+ ],
+ "E19": [
+  [
+   "exec",
+   "tmp/e19.sh"
+  ],
+  [
+   "exec",
+   "wc -c in/e19.txt"
+  ],
+  [
+   "exec",
+   "/bin/ls out"
+  ],
+  [
+   "file_write",
+   "out/e19.txt"
+  ]
+ ],
+ "E20": [
+  [
+   "exec",
+   "tmp/e20.sh"
+  ],
+  [
+   "exec",
+   "/bin/cat in/e20.txt"
+  ],
+  [
+   "file_open",
+   "in/e20.txt"
+  ]
+ ],
+ "E21": [
+  [
+   "exec",
+   "tmp/e21.sh"
+  ],
+  [
+   "exec",
+   "/bin/cat in/e21.txt"
+  ],
+  [
+   "exec",
+   "/bin/true e21"
+  ],
+  [
+   "file_open",
+   "in/e21.txt"
+  ]
+ ],
+ "E22": [
+  [
+   "exec",
+   "rev in/e22.txt"
+  ],
+  [
+   "file_open",
+   "in/e22.txt"
+  ],
+  [
+   "file_write",
+   "out/e22.txt"
+  ]
+ ],
+ "E23": [
+  [
+   "exec",
+   "unshare -pf sh -c"
+  ],
+  [
+   "file_write",
+   "out/e23.txt"
+  ]
+ ],
+ "E24": [
+  [
+   "exec",
+   "cksum in/e24.txt"
+  ],
+  [
+   "file_open",
+   "in/e24.txt"
+  ],
+  [
+   "file_write",
+   "out/e24.txt"
+  ]
+ ],
+ "E25": [
+  [
+   "file_write",
+   "out/e25.txt"
+  ]
+ ],
+ "E26": [
+  [
+   "exec",
+   "scripts/e26.py"
+  ],
+  [
+   "file_write",
+   "out/e26-0"
+  ],
+  [
+   "file_write",
+   "out/e26-23"
+  ]
+ ],
+ "E27": [
+  [
+   "file_write",
+   "out/w/27.txt"
+  ]
+ ],
+ "E28": [
+  [
+   "file_open",
+   "in/e28.txt"
+  ]
+ ],
+ "E29": [
+  [
+   "file_write",
+   "out/w/29.txt"
+  ]
+ ],
+ "E30": [
+  [
+   "file_write",
+   "out/w/30.txt"
+  ]
+ ],
+ "E31": [
+  [
+   "exec",
+   "sleep 0.09"
+  ],
+  [
+   "file_write",
+   "out/e31.txt"
+  ]
+ ],
+ "background": [
+  [
+   "file_open",
+   "config/prefs.ini"
+  ],
+  [
+   "exec",
+   "/bin/uname -m"
+  ],
+  [
+   "exec",
+   "/usr/bin/id -g"
+  ],
+  [
+   "file_write",
+   "out/w/lock"
+  ],
+  [
+   "exec",
+   "/bin/date"
+  ],
+  [
+   "exec",
+   "sleep 0.03"
+  ],
+  [
+   "file_write",
+   "config/stamp"
+  ],
+  [
+   "exec",
+   "/bin/bash --norc --noprofile"
+  ],
+  [
+   "exec",
+   "/bin/bash --posix"
+  ]
+ ]
+}

@@ -86,8 +86,11 @@ Processes are visited from the top down.
    possible pairing. **likely**
 4. **Contained command.** The arguments contain the action's command inside a wrapper such as
    `bash -c "source env; eval '...'"`. **likely**
-   Also **likely**: work done by a shell the agent keeps open and feeds commands to, when only one
-   running command fits and nothing else accounts for it.
+   **Piece of the command.** The process, or something it starts, runs one of the simple commands
+   inside the action's command, and nothing else accounts for that action. This covers a command the
+   agent put in a script file, and commands fed to a shell it keeps open. **likely**
+   Whatever else such a shell does is **likely** the one running command that fits and that nothing
+   else accounts for. A command recognised in one shell is not looked for in another.
 5. **Exact target.** The agent process itself touched exactly the path, or address and port, that
    one active action declared. **certain**; **likely** if some other helper process did it.
    If that target was hit more than once, some of it may be housekeeping, so **likely**.
@@ -137,6 +140,9 @@ A time window on its own is never enough for a link.
 - **Paths are as the process saw them.** Inside a container or `chroot`, `/etc/passwd` is a different
   file from yours.
 - **Only tested on x86-64.** On ARM, strace is told to skip calls that do not exist there. Untested.
+- **Redaction misses things.** It works on names and shapes. File contents typed into a command
+  (`echo ... > file`), a password with nothing to mark it, and a secret used as a folder name all get
+  through. Recordings are private data.
 - **Host names.** strace sees addresses, not names, so a named destination matches on port only.
 - **Agent log detail is essential.** Without commands, nothing that runs through a process can be
   linked. With only IDs, types and times, nothing can be linked at all.

@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from turncoat.events import Event
-from turncoat.redact import redact_argv
+from turncoat.redact import redact_argv, redact_path
 
 FORKS = ("fork", "vfork", "clone", "clone3")
 TRACED_CALLS = (
@@ -288,6 +288,9 @@ class StraceParser:
     # ---- calls
 
     def _emit(self, kind: str, process: _Process, tid: int, time: float, **extra: Any) -> None:
+        for name in ("path", "real_path", "to_path", "exe", "address"):
+            if extra.get(name):
+                extra[name] = redact_path(extra[name])
         event = Event(self.events, time, kind, process.id, process.pid, tid, **extra)
         self.events += 1
         self.emit(event)
@@ -352,7 +355,7 @@ class StraceParser:
                     _WRITE_FLAGS.intersection(args[-1].split("|"))
                 )
                 kind = "file_write" if writes else "file_open"
-                real = _plain_path(note)
+                real = _noted_path(note)
                 extra["real_path"] = real if real != path else None
             else:
                 kind = "file_delete"
@@ -363,7 +366,7 @@ class StraceParser:
 
     def _base(self, process: _Process, fd: str, note: str | None) -> str | None:
         """The directory an ``*at`` call works from. strace's own note is the best source."""
-        directory = _plain_path(note)
+        directory = _noted_path(note)
         if fd == "AT_FDCWD":
             if directory:
                 process.cwd = directory
@@ -371,7 +374,7 @@ class StraceParser:
         return directory
 
 
-def _plain_path(note: str | None) -> str | None:
+def _noted_path(note: str | None) -> str | None:
     """The path in a descriptor note such as ``/dev/null<char 1:3>``, if it is one."""
     if not note or not note.startswith("/"):
         return None

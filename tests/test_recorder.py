@@ -193,7 +193,7 @@ def test_nothing_private_is_written(tmp_path: Path) -> None:
 
 def test_missing_command_and_existing_output_fail_clearly(tmp_path: Path) -> None:
     out = tmp_path / "events.jsonl"
-    with pytest.raises(TurncoatError, match="recorded nothing"):
+    with pytest.raises(TurncoatError, match="cannot find the program"):
         record(["/no/such/program"], out)
     assert not out.exists()
     out.write_text("keep me")
@@ -240,9 +240,9 @@ def test_cut_off_recording_loads_with_a_warning(tmp_path: Path) -> None:
         (f"{HEADER}\n{footer(HEADER)}\n", "promises 1 events but there are 0"),
         (f"{HEADER}\n{EVENT.replace('1.0', '1.5')}\n{FOOTER}\n", "checksum is wrong"),
         (f"{HEADER}\n{EVENT}\n{FOOTER}\n{EVENT}\n", "after the footer"),
-        (f"{HEADER}\n{EVENT.replace('exec', 'magic')}\n", "unknown event type"),
+        (f"{HEADER}\n{EVENT.replace('exec', 'magic')}\n", "not a known event type"),
         (f"{HEADER}\n{EVENT.replace('1.0', '"soon"')}\n", "'time' has the wrong type"),
-        (f"{HEADER}\n{EVENT.replace('"pid"', '"pidd"')}\n", "unknown field 'pidd'"),
+        (f"{HEADER}\n{EVENT.replace('"pid"', '"pidd"')}\n", "unknown field"),
         (HEADER.replace("1", "2"), "unsupported schema"),
         (HEADER.replace("}", ', "command": 5}') + "\n", "header is damaged"),
         (f"{HEADER}\n{EVENT.replace('1.0', 'NaN')}\n", "not a sensible time"),

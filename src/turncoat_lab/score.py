@@ -182,6 +182,13 @@ def _label(
     for process, claims in touched.items():
         if len(claims) == 1 and BACKGROUND not in claims:
             (process_labels[process],) = claims
+    # Nor does one that only starts one action's programs, which then speak for it.
+    for start in reversed(starts):
+        own = process_labels.get(start.proc)
+        if own and start.parent and start.parent not in process_labels:
+            siblings = {process_labels.get(s.proc) for s in starts if s.parent == start.parent}
+            if siblings == {own}:
+                process_labels[start.parent] = own
     checks = 0
     known = set(process_labels)
     above_agent = {e.proc: e.parent for e in starts}

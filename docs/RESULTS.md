@@ -110,6 +110,18 @@ more often than right, so linker 4 no longer does it. The earlier, higher number
 Linker 4 also recognises logs with coarse times, widens the windows to match, and calls nothing
 certain. Raw numbers: `10-worse-logs-linker3.json` and `11-worse-logs-linker4.json`.
 
+## Trying to leak secrets
+
+`tests/test_leaks.py` plants 21 different fake secrets (in arguments, file contents, environment,
+network traffic, standard input, the agent's log and file names), runs everything, and searches the
+events, links, report and terminal output. It also feeds broken logs that contain a secret and reads
+the error messages.
+
+Found and fixed: a recognisable token used as a file name was recorded as part of the path; seven kinds
+of error message repeated the bad input; and a mistyped command was printed back by strace. Nothing else
+got out. Three known limits remain and are tested so the documentation stays true: contents typed
+into a command, a password nothing marks as one, and a secret used as a plain folder name.
+
 ## Recording slowdown
 
 Ten rounds, random order, on a 4-CPU cloud VM. "Times slower" is the median, with lowest and highest.
