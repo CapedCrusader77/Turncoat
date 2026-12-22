@@ -93,10 +93,11 @@ def _without_one_alternative(pattern: str) -> Iterator[tuple[str, str]]:
 
 HANGS = "it hangs"
 
-# A fault can make a loop endless and fill the memory. The first limit counts memory really in use:
-# limiting addresses instead (--as) makes healthy programs with many threads hang. The second stops
-# a loop even if this program is gone by then.
-LIMITS = ["prlimit", f"--data={1_500_000_000}", "--cpu=60"]
+# A fault can make a loop endless and fill the memory. The first limit is for that. Limiting
+# addresses instead (--as) makes healthy programs with many threads hang. It does count every
+# thread's stack, and machines differ in how large those are, so that is fixed too. The last limit
+# stops a loop even if this program is gone by then.
+LIMITS = ["prlimit", f"--data={1_500_000_000}", f"--stack={8 << 20}", "--cpu=60"]
 
 
 def _run(command: list[str], environment: dict[str, str], seconds: float) -> str:

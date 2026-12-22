@@ -217,6 +217,7 @@ them without showing any data. That is the next piece of work (Part 4 item 10).
 | medium | One test assumed two actions always overlap, which fails on a busy machine | The certain case is tested with fixed times. The live test accepts both right answers |
 | minor | A process killed the moment it was created caused a false "not understood" warning | Recognised. Nothing was ever lost |
 | process | I pushed one commit (`7896717`) while that shaky test was failing, because my command did not stop | The push now refuses unless every check has passed |
+| process | GitHub's own check failed on six pushes before I looked. One new test failed there, because its machines give threads larger stacks, which the limit above counts | The stack size is fixed. I now look at GitHub's result after every push |
 
 The whole test suite was then run 10 times, five at once on four processors, without a failure. The
 recorder was compared with the kernel's own list of processes again on three sets: identical.
