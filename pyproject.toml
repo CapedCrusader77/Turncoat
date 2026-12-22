@@ -27,7 +27,7 @@ addopts = "-q --strict-markers"
 
 [tool.mypy]
 strict = true
-files = ["src", "tests"]
+files = ["src", "tests", "examples"]
 
 [tool.ruff]
 line-length = 100

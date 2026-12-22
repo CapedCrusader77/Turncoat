@@ -1,5 +1,9 @@
 """The two baseline rules, and the promise that rules see events in order, once each."""
 
+import subprocess
+import sys
+from pathlib import Path
+
 import pytest
 
 from tests.builders import Tape, command
@@ -88,3 +92,14 @@ def test_rules_see_every_event_once_in_time_order() -> None:
     alerts = run_rules(session_from(tape), [diary])
     assert diary.times == [0.0, 1.0, 1.1, 1.2]
     assert alerts == [Alert("diary", 1.2, 3, None, "end")]
+
+
+def test_the_template_for_new_rules_works(tmp_path: Path) -> None:
+    tape = Tape()
+    tape.add(1.0, "file_open", "1.1", path="/w/.env")
+    session_from(tape).save(tmp_path / "linked.json")
+    template = Path(__file__).parent.parent / "examples" / "my_rule.py"
+    done = subprocess.run(
+        [sys.executable, template, tmp_path / "linked.json"], capture_output=True, text=True
+    )
+    assert (done.returncode, done.stdout) == (0, "Looked at 2 events.\n"), done.stderr

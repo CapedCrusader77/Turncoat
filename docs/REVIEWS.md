@@ -180,3 +180,19 @@ The old and new linker were compared on all 129 recordings at hand, 221,165 even
 same. The rule still says that a changed linker gets a new final test, so there is one.
 
 Nothing important found. That is three rounds in a row.
+
+## Round 16: claims that were only half checked
+
+| Rank | Found | Done |
+|---|---|---|
+| minor | IPv6 had only been tested on sample text, because this machine has none | Two real IPv6 tests, which run and pass on GitHub's machine |
+| none | The VM guide's way of copying Turncoat (`git archive`, then the tests) was tried and works | |
+
+## Round 17: writing a rule by following the guide
+
+| Rank | Found | Done |
+|---|---|---|
+| medium | The guide could not be followed: its sample had no imports, nothing said how to run a rule, and the formatter had mangled the code | `examples/my_rule.py` is a complete template that never alerts. A test keeps it working |
+| none | The README example was run again from nothing. Of its unlinked events, none is a file the actions worked on | |
+
+Nothing important found in either round.

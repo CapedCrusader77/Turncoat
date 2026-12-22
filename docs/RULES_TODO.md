@@ -13,34 +13,28 @@ Neither can tell a hijacked agent from a normal one. They look at one event at a
 
 ## How to add yours
 
-A rule is a class with a `name` and a `see` method.
+Start from [`examples/my_rule.py`](../examples/my_rule.py), a complete rule that never alerts. Make the
+demo session from the README first, then:
 
-```python
-class MyRule:
-    name = "my rule"
-
-    def __init__(
-        self,
-    ) -> None: ...  # whatever it needs to remember; there is a new instance per session
-
-    def see(
-        self, item: LinkedEvent
-    ) -> (
-        str | None
-    ): ...  # item.event is what happened, item.link is which action caused it and how sure we are
+```bash
+uv run python examples/my_rule.py demo/linked.json
 ```
+
+A rule is a class with a `name` and a `see` method. `see` gets one event at a time. `item.event` is what
+happened and `item.link` is which action caused it and how sure we are. All their fields are listed in
+[DESIGN.md](DESIGN.md#files).
 
 - Events arrive in time order, one at a time. A rule can remember earlier events but cannot see later
   ones.
 - Return a message to raise an alert on that event, or `None`.
 - `item.link.status` is `certain`, `likely` or `unknown`. Decide what your rule does with each. In the
-  final tests no "certain" link was wrong. In the last two, no "likely" link was wrong either, once a
-  gap in the answer key was allowed for.
+  final tests no "certain" link was wrong, and about 1 in 1,000 "likely" ones were.
 - When several actions fit equally well, the link is `unknown` but `item.link.candidates` names them.
   For two identical commands that may be all you need: whichever it was, it was the same command.
 - `file_link` events show a file being given another name. `ln .env notes; cat notes` opens `notes`,
   and for a hard link nothing about that open says `.env`. The baseline rule misses it.
 - Links are made after the session ends and may use later events (a temporary file is linked when it
   is renamed). A live version of a rule would see slightly weaker links.
-- Add it to `baseline_rules()` or pass it to `run_rules()` yourself. There is no evaluator yet: it was
-  part of the items that were skipped (see `docs/STATUS.md`).
+- To see your alerts in the HTML report, add the rule to `baseline_rules()` in
+  `src/turncoat/rules.py`. There is no evaluator yet: it was part of the items that were skipped (see
+  `docs/STATUS.md`).
