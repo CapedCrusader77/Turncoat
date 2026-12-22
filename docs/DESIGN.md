@@ -131,8 +131,11 @@ Being the only action running is never enough for a link.
 - **Shared clock assumed.** A difference that puts recognisable commands outside their windows is
   caught. A small one can hide inside long actions, and with no recognisable actions only a complete
   mismatch is caught.
-- **Not seen at all:** incoming connections, `io_uring` file and network calls (the recorder warns if
-  a process sets io_uring up), UDP sent without `connect`, writes through already-open files, hard and
+- **io_uring hides things.** Programs can read files and use the network through it without any call
+  strace can see. The recorder warns when a process sets it up. Node.js always does, and many agents
+  are Node programs. With Node 22 all the file reads and writes tried here were still visible, so
+  the warning means "possible", not "happened". `docs/VM_GUIDE.md` shows how to turn io_uring off.
+- **Not seen at all:** incoming connections, UDP sent without `connect`, writes through already-open files, hard and
   symbolic link creation, permission changes, memory-mapped access after opening.
 - **One lost call.** If a program is started from a thread that is not the main one, strace's fast
   mode loses the first call the new program makes. The recording warns each time it happens.

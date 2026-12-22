@@ -100,3 +100,19 @@ unknown, as it should.
 | minor | The design listed rules in the wrong order, and left out the one case where "certain" can be wrong | Rewritten: see "Housekeeping in disguise" |
 
 Nothing important found.
+
+## Round 9: recording real programs
+
+Not agents, but real and complicated programs: make and gcc, git clone, Node with a worker thread,
+creating a Python environment, headless Chromium, Perl, tar, find and grep, Go, Java, gdb, and Turncoat
+recording itself. Three times each.
+
+| Rank | Found | Done |
+|---|---|---|
+| important | When a thread died in the middle of a call, the call was dropped. It was reported as "not understood", but it was still lost | Kept, with an unknown result. 0 lines lost in 32 runs of a program made to provoke it |
+| important | Node.js, which many agents run on, sets up io_uring every time. The design mentioned io_uring only in passing | Tested what Node 22 really hides (nothing we tried), and the VM guide now turns io_uring off. Checked that Node works without it |
+| medium | Recording inside a recording cannot work, and claimed "Recorded 1 events" | Fails with a clear message |
+| medium | A socket detail nobody used cost a millisecond per connection | Removed. 1,000 connections went from 33 to 3 times slower |
+| minor | The io_uring warning was repeated for each setup call, and given even when the kernel refused | Once per process, and only if it worked |
+
+gdb cannot debug a program while being recorded, as the design says.

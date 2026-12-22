@@ -195,39 +195,28 @@ into a command, a password nothing marks as one, and a secret used as a plain fo
 
 ## Recording slowdown
 
-Ten rounds, random order, on a 4-CPU cloud VM. "Times slower" is the median, with lowest and highest.
-Raw numbers: `testsets/results/05-slowdown.json`.
+Nine workloads, 20 rounds each in random order, on a quiet 4-CPU cloud VM. "Times slower" is the
+median, with the lowest and highest round. Raw numbers: `15-slowdown-20-rounds-faster.json`.
 
-| Workload | Ordinary strace | Seccomp strace (used) |
+| Workload | Ordinary strace | As recorded now |
 |---|---|---|
-| start 300 processes | 3.6x (3.4 to 4.1) | **1.7x** (1.6 to 1.8) |
-| open 10,000 files | 66x (64 to 74) | **18x** (18 to 20) |
-| 40,000 small reads and writes | 401x (380 to 423) | **2.1x** (2.0 to 2.4) |
-| pure computation | 1.2x (1.1 to 1.2) | **1.0x** (1.0 to 1.1) |
+| pure computation | 1.1x (1.0 to 1.1) | **1.1x** (1.0 to 1.1) |
+| 8 busy processes at once | 4.9x (4.6 to 5.5) | **1.5x** (1.3 to 1.8) |
+| a program with many imports | 2.7x (1.5 to 3.6) | **1.5x** (1.2 to 2.2) |
+| start 300 processes | 3.2x (2.9 to 3.5) | **1.7x** (1.5 to 1.9) |
+| git: add and commit 200 files | 4.3x (2.6 to 6.7) | **1.8x** (1.4 to 2.9) |
+| 40,000 small reads and writes | 38x (32 to 40) | **2.0x** (1.8 to 2.4) |
+| 1,000 connections | 5.9x (2.0 to 9.4) | **3.0x** (1.5 to 4.6) |
+| search a source tree | 6.7x (4.1 to 20) | **3.0x** (2.9 to 8.2) |
+| open 10,000 files | 12x (8.5 to 46) | **6.0x** (4.6 to 21) |
 
-Seccomp mode stops a process only for the calls Turncoat records. Both modes record the same events
-(`tests/test_recorder.py`). Opening files is still slow, about 75 microseconds more per open, because
-strace must stop the process twice each time. Turncoat's own parsing takes about 11 of those and runs
-alongside.
+Two changes made the difference. **Seccomp mode** stops a process only for the calls Turncoat records.
+**Fewer lookups:** strace was asked for details of every socket, which cost over a millisecond per
+connection and was never used. Before that change 1,000 connections were 33x slower
+(`14-slowdown-20-rounds.json`).
 
-## Repeated measurements
-
-Development set, 10 runs on an idle machine and 10 with every processor overbooked twice and constant
-disk writes. Linker as of `63353a8`. Every run is counted. Lowest, median and highest:
-
-| | Idle | Busy |
-|---|---|---|
-| Caused events linked | 88.9%, 88.9%, 88.9% | 88.9%, **99.9%**, 99.9% |
-| Declared effects linked | 92.1%, 92.1%, 92.1% | 92.1%, 97.4%, 98.7% |
-| of these, programs run | 93.3%, 93.3%, 93.3% | 93.3%, 100%, 100% |
-| of these, files opened | 83.3%, 83.3%, 83.3% | 83.3%, 91.7%, 95.8% |
-| of these, writes, renames, deletes, connections | 100% | 100% |
-| Wrong "certain" links per run | 0, 0, 0 | 0, 0, 0 |
-| Background events wrongly linked per run | 0, 0, 1 | 0, 0, 0 |
-
-Wrong "certain" links in all 20 runs together: **0 of 18,761**.
-
-The busy machine scores higher, and that is not a success of the linker. Load delays one of the two
-identical commands by a few milliseconds, and then timing can tell them apart. When they start
-together, as they always do on an idle machine, all 146 of their events are missed. The score on this
-set is mostly a coin toss about one pair of commands.
+**These numbers vary from day to day, or hour to hour.** A first measurement with 10 rounds
+(`05-slowdown.json`) gave a steady 18x for opening files and 401x for small reads and writes under
+ordinary strace. The same programs an hour later gave 6x and 38x, with a wide spread. Nothing in
+Turncoat explains that; stopping and resuming a process costs different amounts depending on how
+the cloud host schedules the two. Treat "file-heavy work is 5 to 20 times slower" as the honest summary.

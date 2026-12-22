@@ -44,6 +44,13 @@ agent is involved:
 uv sync && uv run pytest
 ```
 
+Turn io_uring off. It lets programs use files and the network without strace seeing it, and Node.js,
+which many agents run on, sets it up every time. Node works without it.
+
+```bash
+echo 'kernel.io_uring_disabled = 2' | sudo tee /etc/sysctl.d/90-turncoat.conf && sudo sysctl --system
+```
+
 **Now take a snapshot.** Return to it before every session, so that sessions do not affect each other.
 
 ## 4. Record
@@ -59,8 +66,8 @@ uv run turncoat record session-1 --label "real agent, throwaway VM" -- your-agen
 - Programs that need `sudo` will fail under strace. That is expected.
 - Write down what you asked for and what you saw. That is your answer key.
 
-Read the warnings at the end. A warning about **io_uring** matters most: file and network activity
-that went that way is missing from the recording, so quiet does not mean clean.
+Read the warnings at the end. A warning about **io_uring** matters most. It means the step above did
+not work, and that quiet does not mean clean.
 
 ## 5. The agent's log
 

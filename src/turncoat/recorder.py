@@ -122,10 +122,10 @@ def _record_into(
                 raise
             finally:
                 os.close(source)
-        if parser.events == 0:
+        if not parser.root_ran:
             raise _NothingRecordedError(
-                f"strace recorded nothing (it ended with code {process.returncode}). "
-                "The command may not exist, or this machine may not allow tracing."
+                "strace could not watch the program, so nothing was recorded. This machine may not "
+                "allow tracing, or this is already being recorded or debugged."
             )
         warnings = _wrap_up(parser, stopped_early, signals)
         footer = {

@@ -26,3 +26,5 @@ neither.
 | `11-worse-logs-linker4.json` | linker 4 | development, 5 recordings, worse logs |
 | `12-final-5-linker5.json` | `7434044` | final-5, run once |
 | `13-final-6-linker5.json` | `7434044` | final-6, run once |
+| `14-slowdown-20-rounds.json` | `8cf747d` | slowdown, 9 workloads |
+| `15-slowdown-20-rounds-faster.json` | `b937f74` | slowdown, 9 workloads, after the socket change |

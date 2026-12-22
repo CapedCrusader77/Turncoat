@@ -60,6 +60,29 @@ def test_processes_killed_by_signals_are_seen_to_end(tmp_path: Path) -> None:
     assert sorted(s for s in ended.values() if s) == ["SIGKILL", "SIGSEGV", "SIGTERM"]
 
 
+def test_threads_dying_at_exit_lose_nothing(tmp_path: Path) -> None:
+    code = (
+        "import os, threading, time\n"
+        "def busy():\n"
+        "    while True: os.close(os.open('/etc/hostname', 0))\n"
+        "for _ in range(12): threading.Thread(target=busy, daemon=True).start()\n"
+        "time.sleep(0.03); os._exit(0)\n"
+    )
+    for attempt in range(5):  # it depends on timing
+        out = tmp_path / f"{attempt}.jsonl"
+        assert record([sys.executable, "-c", code], out).warnings == []
+
+
+def test_recording_a_recording_fails_clearly(tmp_path: Path) -> None:
+    inner = [sys.executable, "-m", "turncoat.cli", "record", "inner", "--", "/bin/true"]
+    outer = [sys.executable, "-m", "turncoat.cli", "record", "outer", "--", *inner]
+    done = subprocess.run(outer, cwd=tmp_path, capture_output=True, text=True)
+    assert done.returncode == 2
+    assert "already being recorded" in done.stderr
+    assert not (tmp_path / "inner" / "events.jsonl").exists()
+    assert (tmp_path / "outer" / "events.jsonl").exists()
+
+
 def test_connection_and_threads(tmp_path: Path) -> None:
     code = (
         "import socket, threading\n"

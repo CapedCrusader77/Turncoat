@@ -32,6 +32,7 @@ TRACED_CALLS = (
 _LINE = re.compile(r"(\d+)\s+(\d+\.\d+) (.*)", re.DOTALL)
 _CALL = re.compile(r"(\w+)\((.*)", re.DOTALL)
 _RESUMED = re.compile(r"<\.\.\. (\w+) resumed>(.*)", re.DOTALL)
+_NEVER_RAN = re.compile(r"(?:<\.\.\. )?\?+(?:\(| resumed>)")
 _EXITED = re.compile(r"\+\+\+ (?:exited with (\d+)|killed by (\w+)(?: \(core dumped\))?) \+\+\+")
 _PID_CHANGED = re.compile(r" <pid changed to (\d+) \.\.\.>$")
 _UNFINISHED = re.compile(r"\s*<unfinished \.\.\.>$")
@@ -44,7 +45,9 @@ _FLAGS = r"([\w|]+(?: /\* [^*]* \*/)?)"
 _REST = r"[^\"]*?"
 _ARGV = rf"(\[(?:{_TEXT}(?:\.\.\.)?|[^\"\]])*\]|NULL|0x[0-9a-f]+(?: /\* [^*]* \*/)?)"
 _ERROR = r"(?: (E\w+) \(.*\)| \(errno \d+\))?"
-_RESULT = rf"\)\s+= (\?|-?\d+){_NOTE}{_ERROR}(?: /\* (\d+) in strace's PID NS \*/)?$"
+_RESULT = (
+    rf"\)\s+= (\?|-?\d+)(?: <unavailable>)?{_NOTE}{_ERROR}(?: /\* (\d+) in strace's PID NS \*/)?$"
+)
 
 _PATTERNS = {
     name: re.compile(arguments + _RESULT, re.DOTALL)
@@ -128,6 +131,7 @@ class StraceParser:
     unparsed: Counter[str] = field(default_factory=Counter)
     warnings: list[str] = field(default_factory=list)
     root: str | None = None
+    root_ran: bool = False  # it got as far as running a program
     root_exited: bool = False
     root_exit_code: int | None = None
     events: int = 0
@@ -175,6 +179,8 @@ class StraceParser:
         return sorted({process.id for process in self._threads.values()})
 
     def _line(self, tid: int, time: float, body: str) -> None:
+        if _NEVER_RAN.match(body):
+            return  # killed on the way into a call: strace cannot name it, and the kernel skips it
         if resumed := _RESUMED.fullmatch(body):
             if tid in self._already_done and resumed[1].startswith("execve"):
                 self._already_done.remove(tid)
@@ -297,10 +303,12 @@ class StraceParser:
                 )
             return
         if name == "io_uring_setup":
-            self.warnings.append(
-                f"Process {process.id} set up io_uring. File and network calls made through it "
-                "are invisible to this recording."
+            warning = (
+                f"Process {process.id} set up io_uring. Anything it does to files or the network "
+                "that way is invisible to this recording."
             )
+            if ok is not False and warning not in self.warnings:
+                self.warnings.append(warning)
             return
 
         extra: dict[str, Any] = {"ok": ok, "error": error}
@@ -315,6 +323,7 @@ class StraceParser:
             extra |= destination
         elif name in ("execve", "execveat"):
             kind = "exec"
+            self.root_ran |= process.id == self.root
             base = self._base(process, *args[:2]) if name == "execveat" else process.cwd
             argv = [_string(m[0]) or "" for m in _ONE_STRING.finditer(args[-1])]
             extra |= {"exe": _join(base, args[-2]), "argv": tuple(redact_argv(argv))}

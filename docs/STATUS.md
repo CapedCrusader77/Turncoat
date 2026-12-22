@@ -86,7 +86,7 @@ so Part 3 ended there. More rounds follow under Part 4 item 8.
    shown to change nothing.
 6. [x] **Secret leaks.** Planted fake secrets in many forms, searched for in events, links, report,
    terminal output and error messages. Every leak fixed or written down as a known limit, with a test.
-7. **Slowdown again.** At least 5 kinds of workload and at least 20 paired runs each, reported as
+7. [x] **Slowdown again.** At least 5 kinds of workload and at least 20 paired runs each, reported as
    median with spread.
 8. **More review rounds** from a fresh clone, a different area each round, until the time is up.
 

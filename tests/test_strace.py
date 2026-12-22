@@ -319,8 +319,12 @@ garbage
 
 
 def test_io_uring_is_flagged_as_a_blind_spot() -> None:
-    _, parser = parse(START + "10 2.0 io_uring_setup(8, {flags=0, sq_entries=8}) = 3<anon>\n")
-    assert "invisible to this recording" in parser.warnings[0]
+    line = "io_uring_setup(8, {flags=0, sq_entries=8}) = 3<anon>\n"
+    _, parser = parse(START + f"10 2.0 {line}10 2.1 {line}")
+    (warning,) = parser.warnings  # once per process is enough
+    assert "invisible to this recording" in warning
+    refused = "io_uring_setup(8, {flags=0}) = -1 EPERM (Operation not permitted)\n"
+    assert parse(START + f"10 2.0 {refused}")[1].warnings == []
 
 
 def test_arguments_are_redacted_and_environment_is_absent() -> None:
@@ -384,6 +388,24 @@ def test_calls_that_never_return_are_kept_with_an_unknown_result() -> None:
         ("/w/one", None),
         ("/w/two", None),
     ]
+    assert not parser.unparsed
+
+
+def test_threads_dying_mid_call() -> None:
+    # Copied from strace, recording a program that exits while its threads are busy.
+    events, parser = parse(
+        START
+        + """
+10 2.0 clone3({flags=CLONE_VM|CLONE_THREAD}, 88) = 11
+10 2.1 clone3({flags=CLONE_VM|CLONE_THREAD}, 88) = 12
+11 2.2 openat(AT_FDCWD</w>, "a", O_RDONLY <unfinished ...>
+12 2.3 ???( <unfinished ...>
+11 2.4 <... openat resumed>) = ? <unavailable>
+12 2.5 <... ??? resumed>) = ?
+12 2.6 +++ exited with 0 +++
+"""
+    )
+    assert [(e.path, e.ok) for e in of_type(events, "file_open")] == [("/w/a", None)]
     assert not parser.unparsed
 
 
