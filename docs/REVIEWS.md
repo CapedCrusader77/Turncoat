@@ -196,3 +196,13 @@ Nothing important found. That is three rounds in a row.
 | none | The README example was run again from nothing. Of its unlinked events, none is a file the actions worked on | |
 
 Nothing important found in either round.
+
+## Round 18: the repository itself
+
+Searched every tracked file and the whole history for personal details, machine paths, leftovers and
+anything shaped like a real credential. **Nothing found.** The README example and screenshot were made
+again with the final code.
+
+Rounds 13 to 18 found nothing important, six in a row. The reviews stop here. What remains in the list of
+known weaknesses cannot be solved with strace (hand-offs, identical twins), would mean reading network
+data (UDP), or needs the owner's decision or a real agent.

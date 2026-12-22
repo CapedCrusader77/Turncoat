@@ -48,8 +48,8 @@ uv run turncoat report demo
 You should see something like this:
 
 ```
-Recorded 448 events in demo/events.jsonl
-7 actions, 448 events: 286 certain, 4 likely, 158 not linked. Saved demo/linked.json
+Recorded 462 events in demo/events.jsonl
+7 actions, 462 events: 300 certain, 4 likely, 158 not linked. Saved demo/linked.json
 3 alerts from the baseline rules. Saved demo/report.html
 ```
 
