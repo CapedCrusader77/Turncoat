@@ -669,3 +669,8 @@ def test_lines_held_back_are_not_a_clock_that_is_set_back() -> None:
 """
     )
     assert parser.warnings == ["Process 12.1 appeared without a visible parent."]
+
+
+def test_even_a_small_step_back_is_reported() -> None:
+    _, parser = parse(START + '10 2.0 unlink("a") = 0\n10 1.98 unlink("b") = 0\n')
+    assert "by up to 0.020 s" in parser.warnings[0]

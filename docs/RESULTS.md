@@ -317,10 +317,11 @@ that is always true, a deleted statement, a missing alternative in a pattern) an
 |---|---|---|---|
 | redaction | 170 | 35 | 0 of 159 |
 | linker | 603 | 115 | 37 of 742, now 33 |
-| strace parser | 432 | 52 | 7 of 450 |
+| strace parser | 432 | 52 | 10 of 466, now 9 |
 
-The totals changed because the code did. Of the 37 in the last linker run, four were real gaps in the tests.
-Each now has a test that I saw fail on its fault. The 40 faults still not noticed were read one by one. Two
+The totals changed because the code did. Of the 37 in the last linker run, four were real gaps in the tests,
+and of the 10 in the parser, one. Each now has a test that I saw fail on its fault. The 42 faults still not
+noticed were read one by one. Two
 in the parser switch redaction off, and the leak tests, which are not part of that run, do notice. The rest
 change nothing that matters: comparing exact fractions of a second with "less than" instead of "less
 than or equal", the size of a cache, a check that only saves time, or whether an internal object can
