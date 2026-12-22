@@ -222,9 +222,13 @@ def test_ctrl_c_reaches_the_program_and_not_the_recorder(tmp_path: Path) -> None
         start_new_session=True,
     )
     signal.signal(signal.SIGINT, before)
-    wait_for(tmp_path / "ready")
-    os.killpg(recorder.pid, signal.SIGINT)  # what a terminal does
-    assert recorder.wait(timeout=10) == 5
+    try:
+        wait_for(tmp_path / "ready")
+        os.killpg(recorder.pid, signal.SIGINT)  # what a terminal does
+        assert recorder.wait(timeout=10) == 5
+    finally:
+        if recorder.poll() is None:  # or the program would loop for ever
+            os.killpg(recorder.pid, signal.SIGKILL)
     recording = read_recording(run / "events.jsonl")
     assert recording.warnings == []
     assert any((e.path or "").endswith("/cleaned") for e in recording.events)
