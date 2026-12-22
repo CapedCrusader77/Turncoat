@@ -16,10 +16,16 @@ report.
 - [x] 6 Measure: development 84.4% (misses the 90% target), final-1 98.5% (meets it). See `docs/RESULTS.md`
 - [x] 7 Commands
 - [x] 8 Rule interface and two baseline rules
-- [ ] 9 GitHub Actions
+- [x] 9 GitHub Actions (first run passed)
 
 ## Part 2
 Each item gets its "done" line here before work on it starts.
+
+- [ ] **1 Study every development linking mistake.** Done when: every wrong or unknown link in the
+  development set is traced to a cause and listed in `docs/RESULTS.md`; each cause is either fixed in
+  general form with its own test, or explained as impossible from the evidence; the new linker is
+  committed; a new final set at least as hard as development is written after that and run once; the
+  old result is still shown.
 
 ## Part 3
 Review rounds from a fresh clone, logged in `docs/REVIEWS.md`, until two in a row find nothing

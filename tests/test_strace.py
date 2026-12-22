@@ -48,6 +48,7 @@ def test_child_seen_before_its_fork_returns_gets_the_right_parent() -> None:
     )
     (start,) = of_type(events, "process_start")
     assert (start.proc, start.parent, start.time) == ("11.1", "10.1", 2.0)
+    assert (start.pid, start.tid) == (11, 10)  # the child, and the thread that made it
     assert [e.type for e in events if e.proc == "11.1"] == ["process_start", "exec", "process_exit"]
 
 

@@ -258,7 +258,7 @@ class StraceParser:
             self._threads[child] = parent
         else:
             process = self._new_process(child, parent.cwd)
-            self._emit("process_start", process, child, time, parent=parent.id)
+            self._emit("process_start", process, tid, time, parent=parent.id)
         lifetimes = self._held.get(child)
         if lifetimes:
             lines = lifetimes.pop(0)

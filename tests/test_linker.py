@@ -246,3 +246,77 @@ def test_looped_process_tree_is_refused() -> None:
     tape.spawn(1.1, "3.1", parent="2.1")
     with pytest.raises(TurncoatError, match="its own ancestor"):
         tape.link(command("a", 0.9, 2, "x"))
+
+
+def test_a_shell_fed_with_commands_works_for_the_running_action() -> None:
+    tape = Tape()
+    tape.spawn(0.1, "2.1", "/bin/bash", "--norc")
+    child = tape.spawn(1.0, "3.1", "sort", "f", parent="2.1")
+    itself = tape.add(1.1, "file_write", "2.1", path="/w/out")
+    idle = tape.add(3.0, "file_open", "2.1", path="/w/.history")
+    action = command("a", 0.9, 2, "sort f | uniq > out; echo x > out")
+    links = tape.link(action)
+    assert (told(links[child]), told(links[itself])) == (("a", "likely"),) * 2
+    assert links[child].rule == "session-shell"
+    assert told(links[idle]) == (None, "unknown")
+
+
+def test_a_fed_shell_does_not_take_work_from_a_command_with_its_own_process() -> None:
+    tape = Tape()
+    tape.spawn(0.1, "2.1", "/bin/bash")
+    tape.spawn(1.0, "3.1", "/bin/sh", "-c", "make")
+    stray = tape.spawn(1.1, "4.1", "date", parent="2.1")
+    assert told(tape.link(command("a", 0.9, 2, "make"))[stray]) == (None, "unknown")
+
+
+def test_a_fed_shell_with_two_open_commands_stays_unknown() -> None:
+    tape = Tape()
+    tape.spawn(0.1, "2.1", "/bin/bash")
+    child = tape.spawn(1.0, "3.1", "x", parent="2.1")
+    links = tape.link(command("a", 0.9, 2, "x | y"), command("b", 0.9, 2, "x | z"))
+    assert told(links[child]) == (None, "unknown")
+
+
+def test_back_to_back_shell_commands_are_told_apart_by_the_names_in_them() -> None:
+    tape = Tape()
+    tape.spawn(0.1, "2.1", "/bin/sh")
+    child = tape.spawn(1.0005, "3.1", "/usr/bin/sort", "f", parent="2.1")
+    itself = tape.add(1.0006, "file_write", "2.1", path="/w/two.txt")
+    neither = tape.add(1.0007, "file_write", "2.1", path="/w/two.txt.bak")
+    links = tape.link(
+        command("a", 0.9, 1.0, "sort f > one.txt"), command("b", 1.0, 1.001, "echo x > two.txt")
+    )
+    assert [told(links[i])[0] for i in (child, itself, neither)] == ["a", "b", None]
+
+
+@pytest.mark.parametrize(
+    "argv", [("sh", "-c", "while x"), ("sh", "watch.sh"), ("bash", "-lc", "x")]
+)
+def test_a_shell_running_its_own_script_is_not_a_fed_shell(argv: tuple[str, ...]) -> None:
+    tape = Tape()
+    tape.spawn(0.1, "2.1", *argv)
+    child = tape.spawn(1.0, "3.1", "cat", "config", parent="2.1")
+    assert told(tape.link(command("a", 0.9, 2, "sort f > g"))[child]) == (None, "unknown")
+
+
+def test_opening_dev_null_right_before_a_fork_is_part_of_the_launch() -> None:
+    tape = Tape()
+    setup = tape.add(1.0, "file_write", "1.1", path="/dev/null")
+    tape.spawn(1.1, "2.1", "/bin/sh", "-c", "make")
+    interrupted = tape.add(1.2, "file_write", "1.1", path="/dev/null")
+    tape.add(1.3, "file_open", "1.1", path="/w/config")
+    other_thread = tape.add(1.35, "file_write", "1.1", path="/dev/null", tid=77)
+    tape.spawn(1.4, "3.1", "/bin/sh", "-c", "test")
+    links = tape.link(command("a", 0.9, 2, "make"), command("b", 0.9, 2, "test"))
+    assert told(links[setup]) == ("a", "likely")
+    assert told(links[interrupted]) == (None, "unknown")
+    assert told(links[other_thread]) == (None, "unknown")
+
+
+def test_one_target_opened_by_two_threads_is_only_likely() -> None:
+    tape = Tape()
+    one = tape.add(1.0, "file_open", "1.1", path="/w/a", tid=5)
+    two = tape.add(1.0, "file_open", "1.1", path="/w/a", tid=6)
+    links = tape.link(on_path("r", "file_read", 0.9, 1.1, "a"))
+    assert (told(links[one]), told(links[two])) == (("r", "likely"),) * 2
+    assert "housekeeping" in links[one].reason

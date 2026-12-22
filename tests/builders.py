@@ -19,12 +19,13 @@ class Tape:
 
     def add(self, time: float, kind: str, proc: str, **extra: Any) -> int:
         pid = int(proc.split(".")[0])
-        self.events.append(Event(len(self.events), time, kind, proc, pid, pid, **extra))
+        extra.setdefault("tid", pid)
+        self.events.append(Event(len(self.events), time, kind, proc, pid, **extra))
         return len(self.events) - 1
 
     def spawn(self, time: float, proc: str, *argv: str, parent: str = "1.1") -> int:
         """A fork, and an exec if arguments are given. Returns the fork's index."""
-        index = self.add(time, "process_start", proc, parent=parent)
+        index = self.add(time, "process_start", proc, tid=int(parent.split(".")[0]), parent=parent)
         if argv:
             self.add(time + 0.0001, "exec", proc, argv=argv)
         return index

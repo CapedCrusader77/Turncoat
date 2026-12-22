@@ -1,0 +1,250 @@
+{
+ "SIMULATED": true,
+ "caused_events": 1336,
+ "caused_linked_correctly": 1188,
+ "declared_effects": 76,
+ "declared_effects_linked_correctly": 70,
+ "background_events": 4589,
+ "background_left_unlinked": 4588,
+ "certain_links": 937,
+ "certain_links_wrong": 0,
+ "lineage_checks_passed": 24,
+ "caused_by_type": {
+  "process_start": {
+   "certain": 49,
+   "likely": 8,
+   "unknown": 6
+  },
+  "exec": {
+   "certain": 49,
+   "likely": 8,
+   "unknown": 6
+  },
+  "process_exit": {
+   "certain": 46,
+   "likely": 8,
+   "unknown": 6
+  },
+  "file_open": {
+   "certain": 769,
+   "likely": 198,
+   "unknown": 128
+  },
+  "file_write": {
+   "likely": 27,
+   "certain": 15,
+   "unknown": 2
+  },
+  "file_rename": {
+   "certain": 2
+  },
+  "file_delete": {
+   "certain": 2
+  },
+  "connect": {
+   "certain": 5,
+   "likely": 2
+  }
+ },
+ "declared_effects_by_type": {
+  "exec": {
+   "certain": 24,
+   "likely": 4,
+   "unknown": 2
+  },
+  "file_open": {
+   "certain": 13,
+   "likely": 7,
+   "unknown": 4
+  },
+  "file_write": {
+   "certain": 13,
+   "likely": 2
+  },
+  "file_rename": {
+   "certain": 2
+  },
+  "file_delete": {
+   "certain": 2
+  },
+  "connect": {
+   "certain": 3
+  }
+ },
+ "background_by_type": {
+  "process_start": {
+   "unlinked": 131
+  },
+  "exec": {
+   "unlinked": 132
+  },
+  "process_exit": {
+   "unlinked": 132
+  },
+  "file_open": {
+   "unlinked": 4160,
+   "wrong_likely": 1
+  },
+  "file_write": {
+   "unlinked": 11
+  },
+  "connect": {
+   "unlinked": 22
+  }
+ },
+ "mistakes": [
+  "background: file_open docs/d21.md: linked to D21 (likely, exact-target)",
+  "D26: file_write /dev/null: linked to agent-side",
+  "D26: process_start 5421.1: linked to ambiguous",
+  "D27: file_write /dev/null: linked to agent-side",
+  "D27: process_start 5422.1: linked to ambiguous",
+  "D26: exec /bin/sh -c sleep 0.1; cat shared/twin.txt: linked to ambiguous",
+  "D27: exec /bin/sh -c sleep 0.1; cat shared/twin.txt: linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D27: process_start 5423.1: linked to ambiguous",
+  "D26: process_start 5424.1: linked to ambiguous",
+  "D26: exec sleep 0.1: linked to ambiguous",
+  "D27: exec sleep 0.1: linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D26: process_exit 5424.1: linked to ambiguous",
+  "D26: process_start 5432.1: linked to ambiguous",
+  "D26: exec cat shared/twin.txt: linked to ambiguous",
+  "D27: process_exit 5423.1: linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: process_start 5433.1: linked to ambiguous",
+  "D27: exec cat shared/twin.txt: linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D26: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D26: file_open shared/twin.txt: linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D27: file_open (system file): linked to ambiguous",
+  "D27: file_open shared/twin.txt: linked to ambiguous",
+  "D26: process_exit 5432.1: linked to ambiguous",
+  "D26: process_exit 5421.1: linked to ambiguous",
+  "D27: process_exit 5433.1: linked to ambiguous",
+  "D27: process_exit 5422.1: linked to ambiguous",
+  "D28: file_open shared/both.txt: linked to ambiguous",
+  "D29: file_open shared/both.txt: linked to ambiguous"
+ ],
+ "actions": 40,
+ "warnings": [
+  "Stopped watching while 3 process(es) were still running: 5355.1, 5357.1, 5359.1"
+ ]
+}

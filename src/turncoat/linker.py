@@ -11,7 +11,7 @@ import re
 import shlex
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from turncoat.agentlog import Action
 from turncoat.errors import TurncoatError
@@ -56,6 +56,8 @@ class _Linker:
         self.cwd = cwd or "/"
         self.processes = _build_processes(events)
         self.agent_processes: set[str] = set()
+        self.shells: set[str] = set()  # long-lived shells the agent feeds commands to
+        self.served: set[str | None] = set()  # actions that some process already accounts for
 
     def run(self) -> list[Link]:
         self._link_processes()
@@ -64,6 +66,8 @@ class _Linker:
             if self.processes[event.proc].link is None and event.type.startswith(("file", "conn")):
                 direct[index] = self._link_direct(event)
         self._link_temporary_files(direct)
+        self._link_preparation(direct)
+        self._doubt_crowded_targets(direct)
         return [direct.get(i) or self._process_link(e.proc) for i, e in enumerate(self.events)]
 
     # ---- processes
@@ -93,6 +97,7 @@ class _Linker:
                 if served[action.id] <= below
             ]
         self._settle({p: found for p, found in wrapped.items() if found}, "contained-command")
+        self._link_shell_sessions()
 
         for process in self._agent_side(skip_roots=True):
             blind = self._undeclared(process.start, "command")
@@ -105,6 +110,33 @@ class _Linker:
                     "action. The log does not say what that action ran.",
                 )
         self._inherit()
+
+    def _link_shell_sessions(self) -> None:
+        """What a long-lived shell of the agent does belongs to the command it was fed."""
+        self.served = {p.link.action_id for p in self.processes.values() if p.link}
+        self.shells = {
+            process.id
+            for process in self._agent_side(skip_roots=True)
+            if process.execs and _reads_commands(process.execs[-1])
+        }
+        for process in self._agent_side(skip_roots=True):
+            if process.parent in self.shells:
+                programs = [argv[0] for argv in process.execs]
+                process.link = self._fed_to_shell(process.parent, process.start, programs)
+
+    def _fed_to_shell(self, shell: str | None, time: float, names: list[str]) -> Link | None:
+        waiting = [a for a in self._active(time) if a.type == "command" and a.id not in self.served]
+        if len(waiting) > 1:  # often two quick commands within one millisecond of the log
+            waiting = [a for a in waiting if any(_mentions(a.command, name) for name in names)]
+        if len(waiting) != 1:
+            return None
+        return Link(
+            waiting[0].id,
+            LIKELY,
+            "session-shell",
+            f"Done by {shell}, a shell the agent keeps open. {waiting[0].id} is the only running "
+            "command that fits and that no other process accounts for",
+        )
 
     def _agent_side(self, *, skip_roots: bool) -> list[_Process]:
         """Processes that belong to no action so far, and neither do their ancestors."""
@@ -252,6 +284,10 @@ class _Linker:
             fits = [a for a in active if self._inside_target(event, a)]
             rule, words = "inside-target", "declared the directory this is in"
         if not fits:
+            if event.proc in self.shells:
+                paths = [p for p in (event.path, event.to_path) if p]
+                if fed := self._fed_to_shell(event.proc, event.time, paths):
+                    return fed
             blind = self._undeclared(event.time, event.type)
             if len(blind) == 1 and len(active) == 1:
                 return Link(
@@ -330,6 +366,38 @@ class _Linker:
                         onto.candidates,
                     )
 
+    def _link_preparation(self, direct: dict[int, Link]) -> None:
+        """A thread that opens /dev/null and then forks was setting up the new process."""
+        opened: dict[int, list[int]] = defaultdict(list)
+        for index in sorted(range(len(self.events)), key=lambda i: self.events[i].time):
+            event = self.events[index]
+            if event.path == "/dev/null" and index in direct and not direct[index].action_id:
+                opened[event.tid].append(index)
+                continue
+            waiting = opened.pop(event.tid, [])
+            child = self.processes[event.proc].link if event.type == "process_start" else None
+            if child and child.action_id:
+                for earlier in waiting:
+                    direct[earlier] = Link(
+                        child.action_id,
+                        LIKELY,
+                        "preparation",
+                        f"The next thing this thread did was start {event.proc}. {child.reason}",
+                        child.candidates,
+                    )
+
+    def _doubt_crowded_targets(self, direct: dict[int, Link]) -> None:
+        """If several threads hit one action's target, some may be the agent's own housekeeping."""
+        hits: dict[tuple[str | None, str], list[int]] = defaultdict(list)
+        for index, link in direct.items():
+            if link.rule == "exact-target":
+                hits[link.action_id, self.events[index].type].append(index)
+        for indexes in hits.values():
+            if len({self.events[i].tid for i in indexes}) > 1:
+                for i in indexes:
+                    reason = f"{direct[i].reason}. Several threads did so; one may be housekeeping"
+                    direct[i] = replace(direct[i], status=LIKELY, reason=reason)
+
     # ---- shared
 
     def _active(self, time: float) -> list[Action]:
@@ -394,6 +462,20 @@ def _build_processes(events: Sequence[Event]) -> dict[str, _Process]:
     if lost := sorted(processes.keys() - reachable):
         raise TurncoatError(f"corrupt recording: process {lost[0]} is its own ancestor")
     return processes
+
+
+def _reads_commands(argv: tuple[str, ...]) -> bool:
+    """A shell started without a script or a command, so it takes commands from its input."""
+    name = argv[0].rsplit("/", 1)[-1].lstrip("-")
+    return name in ("sh", "bash", "dash", "zsh", "fish") and all(
+        re.fullmatch(r"-\w+|--\w+", arg) and not re.fullmatch(r"-\w*c", arg) for arg in argv[1:]
+    )
+
+
+def _mentions(command: str | None, name: str) -> bool:
+    """The command text contains this program's or file's own name as a word."""
+    word = re.escape(name.rsplit("/", 1)[-1])
+    return bool(command and re.search(rf"(?<![\w.-]){word}(?![\w.-])", command))
 
 
 def _is_command(argv: tuple[str, ...], action: Action) -> bool:
