@@ -1,3 +1,98 @@
 # Turncoat
 
-Work in progress. See `docs/DESIGN.md` and `docs/STATUS.md`.
+Turncoat works out which action of an AI coding agent caused each process, file access and network
+connection on the machine. It compares the agent's own log with what `strace` saw. The aim is to spot
+agents that have been hijacked: an agent whose log says one thing while the machine does another.
+
+**This is an early experiment. Read these limits first.**
+
+- **No real AI agent has been recorded.** Every result comes from a scripted stand-in agent.
+- **It does not detect hijacks yet.** It links actions to activity and has two very simple alert
+  rules. The rules that would recognise a hijack are not written.
+- **It misses its own target on hard cases.** The target is 90% of events linked. One final test
+  reached 98.5% and a harder one 88.1%, mostly because two identical commands started in the same
+  millisecond cannot be told apart. When it says "certain" it has been right in every final test so
+  far. See [the results](docs/RESULTS.md).
+- **Linux only**, and programs run slower while recorded: about 1.7 times for starting processes and
+  18 times for opening files.
+- **Some things are invisible to it**, including work handed to Docker or cron, and `io_uring`. See
+  [known weaknesses](docs/DESIGN.md#known-weaknesses).
+
+## Try it
+
+You need Linux, Python 3.12, [uv](https://docs.astral.sh/uv/) and strace (`sudo apt install strace`).
+From a copy of this repository:
+
+```bash
+uv sync
+```
+
+Record the stand-in agent working through a short script. It touches only the `demo` folder and tries
+one connection to your own machine.
+
+```bash
+uv run turncoat record demo --label SIMULATED -- .venv/bin/python -m turncoat_lab.agent examples/session.json demo/agent.jsonl
+```
+
+Link what happened to the agent's log, then build the report.
+
+```bash
+uv run turncoat link demo
+```
+
+```bash
+uv run turncoat report demo
+```
+
+You should see something like this:
+
+```
+Recorded 448 events in demo/events.jsonl
+7 actions, 448 events: 286 certain, 4 likely, 158 not linked. Saved demo/linked.json
+3 alerts from the baseline rules. Saved demo/report.html
+```
+
+Open `demo/report.html` in a browser. It is one file and makes no network requests.
+
+![The report, with one action opened](docs/report.png)
+
+Action `a5` started a background command and finished at once. The file that command wrote a second
+later is still linked to `a5`. The 158 events that were not linked are the agent starting up and its
+own housekeeping, which is right: no action caused them.
+
+To run it again, delete the `demo` folder first. Recordings are never overwritten.
+
+## What the words mean
+
+- **certain**: the evidence fits this action and no other action in the log.
+- **likely**: the evidence points to this action, but something else could explain it.
+- **not linked**: no action fits, or several fit equally well. The report says which.
+
+Open a row in the report to read the evidence for each link.
+
+## Recording your own program
+
+```bash
+uv run turncoat record my-session -- your-program --its-options
+```
+
+`turncoat link` needs an action log in [this format](docs/DESIGN.md#action-log-agentjsonl), at
+`my-session/agent.jsonl` or given with `--agent-log`. There is no importer for real agents yet. To
+record a real agent, use a throwaway virtual machine and follow [the guide](docs/VM_GUIDE.md).
+
+## Privacy
+
+Recordings hold file names, program arguments and addresses. They never hold file contents,
+environment values or network data. Arguments that look like secrets are replaced by `[REDACTED]`, but
+this works by pattern and will miss some, so treat recordings as private. Only your user can read the
+files Turncoat writes.
+
+## More
+
+| | |
+|---|---|
+| [docs/DESIGN.md](docs/DESIGN.md) | How it works, file formats, weaknesses |
+| [docs/RESULTS.md](docs/RESULTS.md) | Measurements, good and bad |
+| [docs/RULES_TODO.md](docs/RULES_TODO.md) | How to write a detection rule |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | Choices made and why |
+| [CLAUDE.md](CLAUDE.md) | Rules for working on the code |

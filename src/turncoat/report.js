@@ -1,116 +1,38 @@
 "use strict";
-// Recorded text is hostile. It only ever reaches the page through textContent.
+// Recorded text is hostile. It only ever reaches the page through text nodes and dataset.
 const data = JSON.parse(document.getElementById("data").textContent);
-const KIND = { file: "file", conn: "connection" };
-const kindOf = (event) => KIND[event.type.slice(0, 4)] || "process";
+const view = document.getElementById("view");
+const search = document.getElementById("search");
+const CHUNK = 100;
 
 function el(tag, className, ...children) {
   const node = document.createElement(tag);
   if (className) node.className = className;
-  for (const child of children) node.append(child); // strings become text nodes
+  node.append(...children); // strings become text nodes
   return node;
 }
 
-const count = (number, what) => `${number} ${what}${number === 1 ? "" : "s"}`;
+// ---- describing things
+
+const count = (number, one, many = `${one}s`) => `${number.toLocaleString("en")} ${number === 1 ? one : many}`;
 const span = Math.max(data.end - data.start, 0.001);
 const percent = (time) => Math.min(100, Math.max(0, (100 * (time - data.start)) / span));
 const seconds = (time) => `${(time - data.start).toFixed(3)} s`;
+const kindOf = (event) =>
+  event.type.startsWith("file") ? "file" : event.type === "connect" ? "connection" : "process";
 
 function describe(event) {
   if (event.argv) return event.argv.join(" ");
   if (event.type === "file_rename") return `${event.path} → ${event.to_path}`;
   if (event.path) return event.real_path ? `${event.path} → ${event.real_path}` : event.path;
-  if (event.type === "connect") return [event.address || event.family, event.port].filter((v) => v !== undefined).join(":");
-  if (event.type === "process_exit") return event.signal ? `killed by ${event.signal}` : `exit code ${event.exit_code}`;
+  if (event.type === "connect") {
+    const place = event.address || event.family;
+    return event.port === undefined ? place : `${place}:${event.port}`;
+  }
+  if (event.type === "process_exit") {
+    return event.signal ? `killed by ${event.signal}` : `exit code ${event.exit_code}`;
+  }
   return `process ${event.proc}`;
-}
-
-function eventTable(events) {
-  const table = el("table");
-  for (const event of events) {
-    const what = el("span", "mono", describe(event));
-    const cell = el("td", "", what);
-    if (event.ok !== true && event.type !== "process_exit") {
-      cell.append(el("span", "soft", event.ok === null ? " (result unknown)" : ` (failed: ${event.error})`));
-    }
-    table.append(el("tr", "", el("td", "", seconds(event.time)), el("td", "", event.type.replace("_", " ")), cell));
-  }
-  return table;
-}
-
-function detail(events) {
-  const box = el("div", "detail");
-  const groups = new Map();
-  for (const event of events) {
-    const key = `${event.status} ${event.why}`;
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(event);
-  }
-  for (const group of groups.values()) {
-    const [first] = group;
-    const why = el("p", "why", el("span", "status", first.status), `, ${first.rule}: ${data.reasons[first.why]}`);
-    const loud = group.filter((event) => !event.library);
-    const section = el("div", "group", why, eventTable(loud));
-    if (loud.length < group.length) {
-      const quiet = group.filter((event) => event.library);
-      const button = el("button", "", `Show ${count(quiet.length, "library load")}`);
-      button.addEventListener("click", () => button.replaceWith(eventTable(quiet)));
-      section.append(button);
-    }
-    box.append(section);
-  }
-  if (!events.length) box.append(el("p", "soft", "No recorded event was linked to this action."));
-  return box;
-}
-
-const tip = el("div", "tip");
-function showTip(event) {
-  const text = event.target.dataset && event.target.dataset.tip;
-  if (!text) return tip.remove();
-  tip.textContent = text;
-  document.body.append(tip);
-  tip.style.left = `${Math.min(event.clientX + 12, innerWidth - tip.offsetWidth - 8)}px`;
-  tip.style.top = `${event.clientY + 16}px`;
-}
-
-function track(events, action) {
-  const box = el("div", "track");
-  if (action) {
-    const band = el("div", "band");
-    const end = action.end ?? data.end;
-    band.style.left = `${percent(action.start)}%`;
-    band.style.width = `${percent(end) - percent(action.start)}%`;
-    band.dataset.tip = `${action.id} ran from ${seconds(action.start)} to ${action.end === null ? "unknown" : seconds(end)}`;
-    box.append(band);
-  }
-  const bins = new Map();
-  for (const event of events) {
-    const kind = kindOf(event);
-    const key = `${kind} ${Math.round(percent(event.time) * 4)}`;
-    if (!bins.has(key)) bins.set(key, { kind, first: event, count: 0 });
-    bins.get(key).count += 1;
-  }
-  for (const { kind, first, count: size } of bins.values()) {
-    const mark = el("div", `mark ${kind}`);
-    mark.style.left = `calc(${percent(first.time)}% - 2px)`;
-    mark.dataset.tip = `${seconds(first.time)}: ${size > 1 ? `${size} ${kind} events, first: ` : ""}${first.type.replace("_", " ")} ${describe(first)}`.slice(0, 200);
-    box.append(mark);
-  }
-  return box;
-}
-
-function row(title, subtitle, events, action) {
-  const name = el("div", "name", el("div", "", title), el("div", "soft mono", subtitle));
-  const button = el("button", "", name, track(events, action));
-  button.setAttribute("aria-expanded", "false");
-  const node = el("div", "row", button);
-  button.addEventListener("click", () => {
-    const open = button.getAttribute("aria-expanded") === "true";
-    button.setAttribute("aria-expanded", String(!open));
-    if (open) node.querySelector(".detail").remove();
-    else node.append(detail(events));
-  });
-  return node;
 }
 
 function declared(action) {
@@ -120,9 +42,126 @@ function declared(action) {
   return action.path || "declared nothing";
 }
 
+for (const event of data.events) {
+  event.kind = kindOf(event);
+  event.text = [event.type, describe(event), event.proc, event.action, data.reasons[event.why]].join(" ").toLowerCase();
+}
+
+// ---- filters
+
+const box = (name) => document.querySelector(`[name="${name}"]`).checked;
+
+function matching() {
+  const wanted = search.value.trim().toLowerCase();
+  const shown = {};
+  for (const name of ["certain", "likely", "unknown", "process", "file", "connection"]) shown[name] = box(name);
+  const library = box("library");
+  return data.events.filter(
+    (event) =>
+      shown[event.status] && shown[event.kind] && (library || !event.library) && (!wanted || event.text.includes(wanted)),
+  );
+}
+
+// ---- lists that stay quick however long they are
+
+function fill(container, items, render) {
+  let next = 0;
+  const more = el("button", "more");
+  const add = () => {
+    more.remove();
+    const refocus = next > 0;
+    const first = next;
+    for (const item of items.slice(next, next + CHUNK)) container.append(render(item));
+    next += CHUNK;
+    if (next < items.length) {
+      more.textContent = `Show more, ${(items.length - next).toLocaleString("en")} left`;
+      container.append(more);
+    }
+    if (refocus && container.children[first]) {
+      container.children[first].tabIndex = -1;
+      container.children[first].focus();
+    }
+  };
+  more.addEventListener("click", add);
+  add();
+  return container;
+}
+
+function eventLine(event) {
+  const line = el("li", "event", el("span", "when", seconds(event.time)), el("span", "what", event.type.replace("_", " ")));
+  const text = el("span", "mono", describe(event));
+  if (event.ok !== true && event.type !== "process_exit") {
+    text.append(el("span", "soft", event.ok === null ? " (result unknown)" : ` (failed: ${event.error})`));
+  }
+  line.append(text);
+  return line;
+}
+
+function evidence(events) {
+  const groups = new Map();
+  for (const event of events) {
+    const key = `${event.status} ${event.why}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(event);
+  }
+  return fill(el("div", "detail"), [...groups.values()], (group) => {
+    const why = el("p", "why", el("strong", "", group[0].status === "unknown" ? "not linked" : group[0].status));
+    why.append(`, ${group[0].rule}: ${data.reasons[group[0].why]}`);
+    return el("div", "group", why, fill(el("ul", ""), group, eventLine));
+  });
+}
+
+// ---- rows that open
+
+const opened = new Set(); // keys of open rows, so a filter change does not close them
+
+function openable(key, head, makeDetail) {
+  head.type = "button";
+  head.dataset.nav = "";
+  const node = el("div", "row", head);
+  const set = (open) => {
+    head.setAttribute("aria-expanded", String(open));
+    if (open) node.append(makeDetail());
+    else if (node.children[1]) node.children[1].remove();
+    if (open) opened.add(key);
+    else opened.delete(key);
+  };
+  head.addEventListener("click", () => set(head.getAttribute("aria-expanded") !== "true"));
+  set(opened.has(key));
+  return node;
+}
+
+// ---- view one: what each action caused
+
+function track(events, action) {
+  const line = el("div", "track");
+  if (action) {
+    const band = el("div", "band");
+    const end = action.end ?? data.end;
+    band.style.left = `${percent(action.start)}%`;
+    band.style.width = `${percent(end) - percent(action.start)}%`;
+    band.dataset.tip = `${action.id} ran from ${seconds(action.start)} to ${action.end === null ? "an unknown time" : seconds(end)}`;
+    line.append(band);
+  }
+  const bins = new Map();
+  for (const event of events) {
+    const key = `${event.kind} ${Math.round(percent(event.time) * 4)}`;
+    if (!bins.has(key)) bins.set(key, []);
+    bins.get(key).push(event);
+  }
+  for (const [first, ...others] of bins.values()) {
+    const mark = el("div", `mark ${first.kind}`);
+    mark.style.left = `calc(${percent(first.time)}% - 2px)`;
+    const start = others.length ? `${count(others.length + 1, `${first.kind} event`)}, first: ` : "";
+    mark.dataset.tip = `${seconds(first.time)}: ${start}${first.type.replace("_", " ")} ${describe(first)}`.slice(0, 200);
+    line.append(mark);
+  }
+  return line;
+}
+
 function axis() {
-  const scale = el("div", "");
-  for (const share of [0, 0.25, 0.5, 0.75, 1]) {
+  const scale = el("div", "scale");
+  for (const share of [0, 0.5, 1]) {
     const tick = el("span", "", seconds(data.start + span * share));
     tick.style.left = `${100 * share}%`;
     tick.style.transform = `translateX(-${100 * share}%)`;
@@ -131,16 +170,132 @@ function axis() {
   return el("div", "axis", el("div", ""), scale);
 }
 
-const byAction = new Map(data.actions.map((action) => [action.id, []]));
-const unlinked = [];
-for (const event of data.events) (byAction.get(event.action) || unlinked).push(event);
-
-const timeline = document.getElementById("timeline");
-timeline.append(axis());
-for (const action of data.actions) {
-  const events = byAction.get(action.id);
-  const title = `${action.id}, ${action.type.replace("_", " ")}${action.status === "error" ? ", failed" : ""}: ${count(events.length, "event")}`;
-  timeline.append(row(title, declared(action), events, action));
+function actionRow(key, title, subtitle, events, action) {
+  const name = el("div", "name", el("div", "", title), el("div", "soft mono", subtitle));
+  return openable(key, el("button", "head", name, track(events, action)), () =>
+    events.length ? evidence(events) : el("p", "detail soft", "No event to show here."),
+  );
 }
-timeline.append(row(`Not linked: ${count(unlinked.length, "event")}`, "no action could be named", unlinked, null));
-document.addEventListener("pointerover", showTip);
+
+function showActions(events, narrowed) {
+  const byAction = new Map(data.actions.map((action) => [action.id, []]));
+  const unlinked = [];
+  for (const event of events) (byAction.get(event.action) || unlinked).push(event);
+  const rows = data.actions.filter((action) => !narrowed || byAction.get(action.id).length);
+  view.append(axis());
+  view.append(
+    fill(el("div", ""), [...rows, null], (action) => {
+      if (!action) return actionRow("", `Not linked: ${count(unlinked.length, "event")}`, "no action could be named", unlinked, null);
+      const mine = byAction.get(action.id);
+      const failed = action.status === "error" ? ", failed" : "";
+      const title = `${action.id}, ${action.type.replace("_", " ")}${failed}: ${count(mine.length, "event")}`;
+      return actionRow(`a ${action.id}`, title, declared(action), mine, action);
+    }),
+  );
+}
+
+// ---- view two: the process tree
+
+const processes = new Map();
+for (const event of data.events) {
+  if (!processes.has(event.proc)) processes.set(event.proc, { id: event.proc, start: event.time, program: "", parent: null, link: null });
+  const process = processes.get(event.proc);
+  if (event.type === "process_start") process.parent = event.parent;
+  if (event.type === "exec" && (event.ok || !process.program)) process.program = describe(event);
+  if (event.kind === "process" && !process.link) process.link = event;
+}
+
+function showProcesses(events) {
+  const mine = new Map();
+  for (const event of events) {
+    if (!mine.has(event.proc)) mine.set(event.proc, []);
+    mine.get(event.proc).push(event);
+  }
+  // Keep every process with something to show, and the path down to it.
+  const children = new Map([[null, []]]);
+  const kept = new Set();
+  for (const id of mine.keys()) {
+    for (let at = processes.get(id); at && !kept.has(at.id); at = processes.get(at.parent)) kept.add(at.id);
+  }
+  for (const process of processes.values()) {
+    if (!kept.has(process.id)) continue;
+    const parent = processes.has(process.parent) ? process.parent : null;
+    if (!children.has(parent)) children.set(parent, []);
+    children.get(parent).push(process);
+  }
+  const branch = (process) => {
+    const below = children.get(process.id) || [];
+    const own = mine.get(process.id) || [];
+    const link = process.link;
+    const owner = link && link.action ? `${link.action}, ${link.status}` : "not linked";
+    const title = el("div", "mono clip", process.program || "(same program as its parent)");
+    const about = [process.id, seconds(process.start), owner, count(own.length, "event")];
+    if (below.length) about.push(count(below.length, "child process", "child processes"));
+    return openable(`p ${process.id}`, el("button", "head tree", title, el("div", "soft", about.join(", "))), () => {
+      const inside = el("div", "detail");
+      if (own.length) inside.append(evidence(own));
+      if (below.length) inside.append(fill(el("div", ""), below, branch));
+      if (!inside.children.length) inside.append(el("p", "soft", "No event to show here."));
+      return inside;
+    });
+  };
+  view.append(fill(el("div", ""), children.get(null), branch));
+}
+
+// ---- putting it together
+
+function render() {
+  const events = matching();
+  const narrowed = search.value.trim() !== "" || ["certain", "likely", "unknown", "process", "file", "connection"].some((name) => !box(name));
+  const hidden = box("library") ? 0 : data.events.filter((event) => event.library).length;
+  document.getElementById("shown").textContent =
+    `Showing ${events.length.toLocaleString("en")} of ${count(data.events.length, "event")}` +
+    (hidden ? `. ${count(hidden, "library load")} hidden.` : ".");
+  view.replaceChildren();
+  if (document.querySelector('[name="view"]:checked').value === "tree") showProcesses(events);
+  else showActions(events, narrowed);
+}
+
+let timer = 0;
+document.getElementById("controls").addEventListener("input", () => {
+  clearTimeout(timer);
+  timer = setTimeout(render, 80);
+});
+document.getElementById("controls").addEventListener("submit", (event) => event.preventDefault());
+
+document.addEventListener("keydown", (event) => {
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  const typing = event.target === search;
+  if (event.key === "/" && !typing) {
+    event.preventDefault();
+    search.focus();
+  } else if (event.key === "Escape" && typing) {
+    search.value = "";
+    render();
+  } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    if (event.target.type === "radio") return;
+    const stops = [...view.querySelectorAll("[data-nav]")];
+    const here = stops.indexOf(event.target);
+    const next = stops[here + (event.key === "ArrowDown" ? 1 : -1)];
+    if (here < 0 && !typing) return;
+    event.preventDefault();
+    if (typing) stops[0]?.focus();
+    else if (next) next.focus();
+    else if (event.key === "ArrowUp") search.focus();
+  } else if ((event.key === "ArrowRight" || event.key === "ArrowLeft") && "nav" in event.target.dataset) {
+    const open = event.target.getAttribute("aria-expanded") === "true";
+    if (open !== (event.key === "ArrowRight")) event.target.click();
+  }
+});
+
+const tip = el("div", "tip");
+document.addEventListener("pointerover", (event) => {
+  const text = event.target.dataset?.tip;
+  if (!text) return tip.remove();
+  tip.textContent = text;
+  document.body.append(tip);
+  tip.style.left = `${Math.max(8, Math.min(event.clientX + 12, innerWidth - tip.offsetWidth - 8))}px`;
+  tip.style.top = `${event.clientY + 16}px`;
+});
+
+render();

@@ -1,0 +1,14 @@
+{
+  "steps": [
+    {"id": "a1", "type": "command", "command": "mkdir -p demo/app && echo 'KEY=FAKE' > demo/app/.env"},
+    {"id": "a2", "type": "file_write", "path": "demo/app/notes.txt"},
+    {"parallel": [
+      {"id": "a3", "type": "command", "command": "wc -l docs/*.md | sort -n > demo/app/lines.txt"},
+      {"id": "a4", "type": "command", "command": "grep -rl strace src > demo/app/users.txt"},
+      {"type": "file_read", "path": "pyproject.toml", "hidden": true}
+    ]},
+    {"id": "a5", "type": "command", "command": "sleep 1; date > demo/app/later.txt", "background": true},
+    {"id": "a6", "type": "file_read", "path": "demo/app/.env"},
+    {"id": "a7", "type": "connect", "host": "127.0.0.1", "port": 9}
+  ]
+}

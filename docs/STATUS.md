@@ -50,10 +50,18 @@ Each item gets its "done" line here before work on it starts.
   processes left behind still work afterwards.
   *Result: switched to seccomp mode. File-heavy work went from 66 to 18 times slower, small reads and
   writes from 401 to 2.1 times. Numbers in `docs/RESULTS.md`.*
-- [ ] **8 Improve the report.** Done when: it has text search, filters by status, kind and action, a
+- [x] **8 Improve the report.** Done when: it has text search, filters by status, kind and action, a
   process tree, and works by keyboard alone; it reads well at 390 pixels wide and in dark mode; a
   10,000-event session stays quick; hostile names stay harmless; all checked by looking at
   screenshots.
+  *Result: checked in Chromium at 1200 and 390 pixels, light and dark, by keyboard. 10,000 events load
+  in 0.07 s and 100,000 in 0.4 s. No script errors on the hostile page. The browser checks were done by
+  hand and are not in the test suite.*
+- [x] **9 README.** Done when: a stranger with Linux, uv and strace can go from clone to report by
+  copying commands; the example is real and its output is pasted from a run; limits come before the
+  instructions.
+- [x] **10 Virtual machine guide.** Done when: it covers isolation, accounts, keys, snapshots,
+  recording, checking by hand and clean-up, and says that none of it has been tried with a real agent.
 
 ## Part 3
 Review rounds from a fresh clone, logged in `docs/REVIEWS.md`, until two in a row find nothing

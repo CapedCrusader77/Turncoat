@@ -32,6 +32,24 @@ LIBRARY_FOLDERS = (
 LIBRARY_FILES = ("/etc/ld.so.cache", "/etc/ld.so.preload", "/proc/filesystems")
 
 
+def _box(name: str, text: str, *, on: bool = True, key: bool = False) -> str:
+    mark = f'<span class="key {name}"></span>' if key else ""
+    return f'<label><input type="checkbox" name="{name}"{" checked" * on}>{mark}{text}</label>'
+
+
+_CONTROLS = f"""<form id="controls">
+<input id="search" type="search" placeholder="Search events" aria-label="Search events">
+<fieldset><legend>Show as</legend>
+<label><input type="radio" name="view" value="actions" checked>By action</label>
+<label><input type="radio" name="view" value="tree">Process tree</label></fieldset>
+<fieldset><legend>Link</legend>{_box("certain", "certain")}{_box("likely", "likely")}
+{_box("unknown", "not linked")}</fieldset>
+<fieldset><legend>Kind</legend>{_box("process", "process", key=True)}
+{_box("file", "file", key=True)}{_box("connection", "connection", key=True)}
+{_box("library", "library loads", on=False)}</fieldset>
+</form>"""
+
+
 def build_report(session: Session, alerts: Sequence[Alert] = ()) -> str:
     """The whole page as text."""
     css = files("turncoat").joinpath("report.css").read_text()
@@ -44,8 +62,9 @@ def build_report(session: Session, alerts: Sequence[Alert] = ()) -> str:
     warnings = f'<h2>Warnings</h2><ul class="notes">{notes}</ul>' if notes else ""
     start = _start(session)
     raised = "".join(
-        f"<tr><td>{alert.time - start:.3f} s</td><td>{_text(alert.rule)}</td>"
-        f"<td>{_text(alert.action_id or 'not linked')}</td><td>{_text(alert.message)}</td></tr>"
+        f'<li class="alert"><span class="when">{alert.time - start:.3f} s</span>'
+        f"<span>{_text(alert.rule)}</span><span>{_text(alert.action_id or 'not linked')}</span>"
+        f'<span class="mono">{_text(alert.message)}</span></li>'
         for alert in alerts
     )
     return f"""<!DOCTYPE html>
@@ -66,12 +85,13 @@ def build_report(session: Session, alerts: Sequence[Alert] = ()) -> str:
 {warnings}
 <h2>Alerts</h2>
 <p class="soft">Baseline rules look at one event at a time. An alert is not proof of a hijack.</p>
-<table>{raised or "<tr><td>None</td></tr>"}</table>
+<ul>{raised or "<li>None.</li>"}</ul>
 <h2>What each action caused</h2>
-<p class="soft">Open a row to see each event and the evidence for its link.</p>
-<div class="legend"><span class="process">process</span><span class="file">file</span>
-<span class="connection">connection</span><span>action running</span></div>
-<div id="timeline"></div>
+<p class="soft">Open a row to see each event and the evidence for its link.
+<span class="hint">Keys: / to search, arrows to move, right and left to open and close.</span></p>
+{_CONTROLS}
+<p id="shown" class="soft" role="status"></p>
+<div id="view"></div>
 <noscript><p>This report needs JavaScript. It makes no network requests.</p></noscript>
 <script type="application/json" id="data">{_embed(_page_data(session))}</script>
 <script>{script}</script>
