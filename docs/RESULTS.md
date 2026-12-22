@@ -133,8 +133,8 @@ gets a new final set, so there is a seventh, again with new shapes (linker 6, `a
 |---|---|---|---|---|---|
 | final-7, run once | 38 | 2455/2605 (**94.2%**) meets target | 112/116 (96.6%) | 0/1216 | 0/1239 |
 
-All 148 linkable misses are the one pair of identical simultaneous commands. The two others are events
-the answer key says nothing about, counted as missed.
+148 of the 150 misses are the one pair of identical simultaneous commands. The other two are events the
+answer key says nothing about, counted as missed.
 
 ### Random sessions
 
@@ -193,7 +193,9 @@ together, as they always do on an idle machine, all 146 of their events are miss
 set is mostly a coin toss about one pair of commands.
 
 **The final code again, 10 idle runs each:** development 88.9%, 89.0%, 89.1%, and development-2 100% in
-all ten (`18-` and `19-repeat-idle-*.json`). 0 of 12,562 "certain" links wrong.
+all ten (`18-` and `19-repeat-idle-*.json`). 0 of 12,562 "certain" links wrong. **Ten busy runs each:**
+development 88.9%, 99.9%, 100%, and development-2 100% in all ten (`26-` and `27-repeat-busy-*.json`). 0
+of 12,571 wrong.
 
 ## How much depends on the agent's log
 
@@ -221,6 +223,23 @@ more often than right, so linker 4 no longer does it. The earlier, higher number
 
 Linker 4 also recognises logs with coarse times, widens the windows to match, and calls nothing
 certain. Raw numbers: `10-worse-logs-linker3.json` and `11-worse-logs-linker4.json`.
+
+**The final code again, on both development sets** (`24-` and `25-worse-logs-*.json`). Still no wrong
+"certain" link in any row.
+
+| Agent log | development: linked | wrong | development-2: linked | wrong |
+|---|---|---|---|---|
+| as written | 88.9% | 0% | 100% | 0% |
+| without commands | 1.9% | 0% | 12.8% | 0% |
+| only ID, type, start and end | 0.5% | 0% | 12.5% | 0% |
+| times in steps of 10 ms | 88.9% | 0% | 95.8% | 0% |
+| times in steps of 0.1 s | 88.9% | 0% | 94.2% | **2.9%** |
+| times in steps of 1 s | 78.0% | 0.03% | 97.1% | 0% |
+| clock 5 ms behind | 15.6% (4 of 5 refused) | 0% | refused | |
+| clock 5 ms ahead, or 20 ms or more either way | refused | | refused | |
+
+The little that is linked without commands is work in long-lived shells, when only one command was
+running. With coarse times some "likely" links are wrong, which is why nothing is called certain then.
 
 ## Breaking the code on purpose
 

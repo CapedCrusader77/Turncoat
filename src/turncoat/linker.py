@@ -9,6 +9,7 @@ from __future__ import annotations
 import os.path
 import re
 import shlex
+from bisect import bisect_left
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field, replace
@@ -46,6 +47,9 @@ class _Process:
     start: float
     execs: list[tuple[str, ...]] = field(default_factory=list)
     children: list[str] = field(default_factory=list)
+    # The tree is numbered so that a process and all its descendants are exactly first..last.
+    first: int = 0
+    last: int = 0
     link: Link | None = None  # None: on the agent's side, belongs to no action
 
 
@@ -195,17 +199,17 @@ class _Linker:
         if roots:
             self.agent_processes.add(min(roots, key=lambda p: p.start).id)
         exact = self._fitting(_is_command)
-        ran_by: dict[str, set[str]] = defaultdict(set)
+        ran_by: dict[str, list[int]] = defaultdict(list)
         for name, found in exact.items():
             for action in found:
-                ran_by[action.id].add(name)
+                ran_by[action.id].append(self.processes[name].first)
         wrapped: dict[str, list[Action]] = {}
         for name, found in self._fitting(_contains_command).items():
             if name in exact:
                 continue
-            below = self._descendants(name)
             # If something outside this wrapper ran the exact command, either could be the action.
-            if rivals := [a for a in found if not ran_by[a.id] <= below]:
+            wrapper = self.processes[name]
+            if rivals := [a for a in found if not _holds(wrapper, ran_by[a.id])]:
                 exact[name] = rivals
             else:
                 wrapped[name] = found
@@ -232,30 +236,19 @@ class _Linker:
             for process in self._agent_side()
             if process.execs and _reads_commands(process.execs[-1])
         }
-        done_by: dict[str, set[str]] = defaultdict(set)
+        done_by: dict[str, list[int]] = defaultdict(list)
         for process in self.processes.values():
             if process.link and process.link.action_id:
-                done_by[process.link.action_id].add(process.id)
+                done_by[process.link.action_id].append(process.first)
                 self.origin[process.link.action_id] = process.parent
+        pieces = self._pieces_run()
 
         found: dict[str, list[tuple[_Process, str]]] = defaultdict(list)
-        claimed: set[str] = set()
-        for process in self._agent_side():  # parents come before their children
-            if claimed.intersection(self._ancestors(process.id)):
-                continue
-            waiting = [a for a in self._active(process.start) if a.type == "command"]
-            if not waiting:
-                continue
-            family = {process.id} | self._descendants(process.id)
-            fits = [
-                (action, piece)
-                for action in waiting
-                if done_by[action.id] <= family and (piece := self._piece_run_by(family, action))
-            ]
-            if len(fits) == 1:
-                ((action, piece),) = fits
-                found[action.id].append((process, shlex.join(piece)))
-                claimed.add(process.id)
+        for process in _outermost(
+            self._agent_side(), lambda p: bool(self._piece_in(p, pieces, done_by))
+        ):
+            action_id, piece = self._piece_in(process, pieces, done_by) or ("", ())
+            found[action_id].append((process, shlex.join(piece)))
 
         for action_id, group in found.items():
             origins = {process.parent for process, _ in group}
@@ -277,15 +270,39 @@ class _Linker:
                     (action_id,),
                 )
 
-    def _piece_run_by(self, family: set[str], action: Action) -> tuple[str, ...] | None:
-        """A program these processes ran, in good time, that is part of the action's command."""
-        latest = float("inf") if action.end is None else action.end + SOON
-        for member in sorted(family):
-            process = self.processes[member]
-            for argv in process.execs:
-                if process.start <= latest and _is_piece(argv, action):
-                    return argv
-        return None
+    def _pieces_run(self) -> dict[str, list[tuple[int, tuple[str, ...]]]]:
+        """For each command action, where in the tree, in good time, a piece of its command ran."""
+        found: dict[str, list[tuple[int, tuple[str, ...]]]] = defaultdict(list)
+        commands = [a for a in self.actions if a.type == "command"]
+        for process in sorted(self.processes.values(), key=lambda p: p.first):
+            for action in commands:
+                if action.start - self.early <= process.start and (
+                    action.end is None or process.start <= action.end + SOON
+                ):
+                    for argv in process.execs:
+                        if _is_piece(argv, action):
+                            found[action.id].append((process.first, argv))
+                            break
+        return found
+
+    def _piece_in(
+        self,
+        process: _Process,
+        pieces: dict[str, list[tuple[int, tuple[str, ...]]]],
+        done_by: dict[str, list[int]],
+    ) -> tuple[str, tuple[str, ...]] | None:
+        """The one action, if any, that this process and its descendants alone acted out."""
+        fits = []
+        for action in self._active(process.start):
+            ran = pieces.get(action.id, [])
+            index = bisect_left(ran, (process.first, ()))
+            if (
+                index < len(ran)
+                and ran[index][0] <= process.last
+                and _holds(process, done_by[action.id])
+            ):
+                fits.append((action.id, ran[index][1]))
+        return fits[0] if len(fits) == 1 else None
 
     def _link_fed_shells(self) -> None:
         """Whatever else such a shell does belongs to the one command it can be busy with."""
@@ -314,10 +331,7 @@ class _Linker:
         )
 
     def _agent_side(self) -> list[_Process]:
-        """Started processes that belong to no action so far, and neither do their ancestors.
-
-        Parents come before their children.
-        """
+        """Started processes that belong to no action so far, and neither do their ancestors."""
         found: list[_Process] = []
         queue = [p for p in self.processes.values() if p.parent is None]
         while queue:
@@ -344,11 +358,9 @@ class _Linker:
 
     def _settle(self, choices: dict[str, list[Action]], rule: str) -> None:
         """Pair processes with actions, one process per action, only where there is no choice."""
-        remaining = {process: {a.id for a in found} for process, found in choices.items()}
         # A child of a claimed process follows its parent, so it does not compete.
-        for process in list(remaining):
-            if any(ancestor in remaining for ancestor in self._ancestors(process)):
-                del remaining[process]
+        outermost = _outermost((self.processes[name] for name in choices), lambda _: True)
+        remaining = {process.id: {a.id for a in choices[process.id]} for process in outermost}
         rivals: dict[str, list[str]] = defaultdict(list)
         for process, ids in remaining.items():
             for action_id in ids:
@@ -432,21 +444,6 @@ class _Linker:
                     top.candidates,
                 )
             queue.extend((self.processes[child], source) for child in process.children)
-
-    def _ancestors(self, process: str) -> Iterable[str]:
-        parent = self.processes[process].parent
-        while parent is not None:
-            yield parent
-            parent = self.processes[parent].parent
-
-    def _descendants(self, process: str) -> set[str]:
-        found: set[str] = set()
-        queue = [process]
-        while queue:
-            for child in self.processes[queue.pop()].children:
-                found.add(child)
-                queue.append(child)
-        return found
 
     def _process_link(self, process_id: str) -> Link:
         process = self.processes[process_id]
@@ -632,6 +629,20 @@ def _declares(action: Action) -> bool:
     return any(v is not None for v in (action.command, action.argv, action.path, action.host))
 
 
+def _holds(process: _Process, places: Sequence[int]) -> bool:
+    """Whether all these places in the tree are the process itself or below it."""
+    return not places or (process.first <= min(places) and max(places) <= process.last)
+
+
+def _outermost(processes: Iterable[_Process], wanted: Callable[[_Process], bool]) -> list[_Process]:
+    """The wanted processes, leaving out any that are below another one."""
+    found: list[_Process] = []
+    for process in sorted(processes, key=lambda p: p.first):
+        if not (found and process.first <= found[-1].last) and wanted(process):
+            found.append(process)
+    return found
+
+
 def _build_processes(events: Sequence[Event]) -> dict[str, _Process]:
     processes: dict[str, _Process] = {}
     for event in sorted(events, key=lambda e: e.time):
@@ -650,13 +661,18 @@ def _build_processes(events: Sequence[Event]) -> dict[str, _Process]:
             processes[process.parent].children.append(process.id)
         else:
             process.parent = None
-    reachable = {p.id for p in processes.values() if p.parent is None}
-    queue = list(reachable)
-    while queue:
-        children = processes[queue.pop()].children
-        reachable.update(children)
-        queue.extend(children)
-    if lost := sorted(processes.keys() - reachable):
+    number = 0
+    stack = [(p, False) for p in processes.values() if p.parent is None]
+    while stack:
+        process, done = stack.pop()
+        if done:
+            process.last = number
+            continue
+        number += 1
+        process.first = number
+        stack.append((process, True))
+        stack.extend((processes[child], False) for child in process.children)
+    if lost := sorted(p.id for p in processes.values() if not p.first):
         raise TurncoatError(f"corrupt recording: process {lost[0]} is its own ancestor")
     return processes
 

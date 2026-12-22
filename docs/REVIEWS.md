@@ -168,3 +168,15 @@ nonsense numbers.
 | minor | A folder that cannot be created, or `nan` as a number of seconds, gave a traceback | One clear line |
 
 Nothing important found. That is two rounds in a row.
+
+## Round 15: a cold read of the newest linker code
+
+| Rank | Found | Done |
+|---|---|---|
+| medium | The time to link grew with the square of the depth of the process tree: 29 seconds for a chain of 4,000 processes, and it would have been half an hour for 30,000. A runaway or hostile program could stall `turncoat link` | The tree is numbered once, and "is this below that?" became a comparison. 0.08 seconds now, and two helper functions are gone |
+| none | Files, history and settings of the repository: private, no releases, pages or pull requests, no leftover notes | |
+
+The old and new linker were compared on all 129 recordings at hand, 221,165 events: every link is the
+same. The rule still says that a changed linker gets a new final test, so there is one.
+
+Nothing important found. That is three rounds in a row.

@@ -36,7 +36,7 @@ One JSON object per line. A start and an end line per action, so a crash loses o
 `connect`, `other`. `detail` is optional and holds what the agent said it would do: `command`
 (text) or `argv` (list), `path`, or `host` and `port`, plus `cwd`. It never holds file contents.
 I expect real agents to log this, but have not checked. How much the linker depends on it is
-measured separately, and the answer is: entirely.
+measured separately, and the answer is: almost entirely.
 
 ### Recorded events, `events.jsonl`
 First line is a header, last line is a footer. No footer means the recording was cut short. The
@@ -154,5 +154,5 @@ Being the only action running is never enough for a link.
   (`echo ... > file`), a password with nothing to mark it, and a secret used as a folder name all get
   through. Recordings are private data.
 - **Host names.** strace sees addresses, not names, so a named destination matches on port only.
-- **Agent log detail is essential.** Without commands, nothing that runs through a process can be
-  linked. With only IDs, types and times, nothing can be linked at all.
+- **Agent log detail is essential.** Without the commands, or with only IDs, types and times, almost
+  nothing can be linked.

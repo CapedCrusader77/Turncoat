@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+
 import pytest
 
 from tests.builders import Tape, command, on_path
@@ -69,8 +71,8 @@ def test_logs_that_never_overlap_are_refused(
 ) -> None:
     tape = Tape()
     tape.events.clear()
-    for time in (10.0, 20.0):
-        tape.add(time, "file_open", "1.1", path="/w/a")
+    for at in (10.0, 20.0):
+        tape.add(at, "file_open", "1.1", path="/w/a")
     links = tape.link(Action("x", "other", start, end))
     assert (links[0].rule == "clocks-differ") == refused
     assert ("do not overlap" in " ".join(tape.warnings)) == refused
@@ -312,3 +314,14 @@ def test_confusion_about_one_action_does_not_spread_to_another() -> None:
     links = tape.link(command("a", 0.9, 2, "git status"), command("b", 0.9, 2, "make"))
     assert [told(links[i]) for i in both] == [(None, "unknown")] * 2
     assert told(links[other]) == ("b", "certain")
+
+
+@pytest.mark.parametrize("program", [("step",), ("sort", "f"), ("/bin/sh", "-c", "sort f | uniq")])
+def test_a_very_deep_chain_of_processes_does_not_stall_the_linker(program: tuple[str, ...]) -> None:
+    tape = Tape()
+    tape.spawn(0.1, "2.1", "helper")
+    for depth in range(5000):
+        tape.spawn(1 + depth * 1e-5, f"{depth + 3}.1", *program, parent=f"{depth + 2}.1")
+    began = time.perf_counter()
+    tape.link(command("a", 0.9, 2, "sort f | uniq"), command("b", 0.9, 2, "sort f | tac"))
+    assert time.perf_counter() - began < 3

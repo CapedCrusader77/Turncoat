@@ -36,3 +36,7 @@ neither.
 | `21-random-1000.json` | `435bfc6` | 30 random sessions, seeds 1000 to 1029 |
 | `22-random-2000.json` | `435bfc6` | 30 random sessions, seeds 2000 to 2029 |
 | `23-final-7-linker6.json` | `a9aaa36` | final-7, run once |
+| `24-worse-logs-development-linker6.json` | `b434e3c` | development, 5 recordings, worse logs |
+| `25-worse-logs-development-2-linker6.json` | `b434e3c` | development-2, 5 recordings, worse logs |
+| `26-repeat-busy-development.json` | `b434e3c` | 10 runs, busy |
+| `27-repeat-busy-development-2.json` | `b434e3c` | 10 runs, busy |
