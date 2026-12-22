@@ -26,5 +26,10 @@ neither.
 | `11-worse-logs-linker4.json` | linker 4 | development, 5 recordings, worse logs |
 | `12-final-5-linker5.json` | `7434044` | final-5, run once |
 | `13-final-6-linker5.json` | `7434044` | final-6, run once |
-| `14-slowdown-20-rounds.json` | `8cf747d` | slowdown, 9 workloads |
-| `15-slowdown-20-rounds-faster.json` | `b937f74` | slowdown, 9 workloads, after the socket change |
+| `14-slowdown-20-rounds.json` | `8cf747d` | slowdown, 9 workloads. **Not idle**, as below |
+| `15-slowdown-20-rounds-faster.json` | `b937f74` | slowdown, after the socket change. **Not idle**, as below |
+| `16-repeat-idle-development.json` | `aba6c8d` | 10 runs. **Not idle:** leftovers of a failed test were running |
+| `17-repeat-idle-development-2.json` | `aba6c8d` | the same |
+| `18-repeat-idle-development.json` | `7cfe628` | 10 runs, idle |
+| `19-repeat-idle-development-2.json` | `191fb08` | 10 runs, idle |
+| `20-slowdown-20-rounds-idle.json` | `7cfe628` | slowdown, idle, after a restart of the machine |

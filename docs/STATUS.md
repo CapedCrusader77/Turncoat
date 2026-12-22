@@ -46,7 +46,7 @@ Each item gets its "done" line here before work on it starts.
   ranges are in `docs/RESULTS.md`; an improvement is adopted only if it records the same events and
   processes left behind still work afterwards.
   *Result: switched to seccomp mode. File-heavy work went from 66 to 18 times slower, small reads and
-  writes from 401 to 2.1 times. Numbers in `docs/RESULTS.md`.*
+  writes from 401 to 2.1 times. Later, longer measurements are in `docs/RESULTS.md`.*
 - [ ] **5, 6, 7 are skipped** under the owner's rule, because final-2 misses the target. They were to
   come back only if both of the next two final sets (Part 4 item 2) met both targets. That was fixed
   before those sets were written. *Neither did: 76.8% and 84.7%. So they stay skipped.* Linker 5 later

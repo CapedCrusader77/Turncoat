@@ -15,6 +15,10 @@ Checked on 2026-12-22, by running each thing rather than reading version numbers
 | bpftrace, bpftool, perf, auditd | not installed | not used |
 | IPv6 | no address family support in this VM | **IPv6 parsing is tested on sample text only** |
 
+The machine was restarted by its host at about 22:01 UTC and came back with a slightly different kernel
+build (`6.18.44-fc-v5705`, before that `v4990`). All tests passed again. Results 18 and 20 come from after
+the restart.
+
 ## strace behaviour that shaped the design
 
 These were tested here, not assumed.

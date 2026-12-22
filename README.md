@@ -14,8 +14,8 @@ agents that have been hijacked: an agent whose log says one thing while the mach
   others. Two identical commands started at the same moment can never be told apart.
 - **When it says "certain", it has been right**: 0 of 6,384 such links were wrong in those six tests.
   The rest it calls "likely" or leaves unlinked. See [the results](docs/RESULTS.md).
-- **Linux only**, and programs run slower while recorded: typically 1.5 to 3 times, and 5 to 20 times
-  for work that does nothing but open files.
+- **Linux only**, and programs run slower while recorded: usually 1.5 to 4 times, and 7 to 17 times for
+  work that does little but open files.
 - **Some things are invisible to it**, including work handed to Docker or cron, and `io_uring`. See
   [known weaknesses](docs/DESIGN.md#known-weaknesses).
 
