@@ -7,6 +7,7 @@ from pathlib import Path
 
 from tests.builders import Tape, command, on_path
 from turncoat.report import build_report
+from turncoat.rules import Alert
 from turncoat.session import LinkedEvent, Session, load_session
 
 HOSTILE = (
@@ -39,7 +40,7 @@ def embedded(page: str) -> dict[str, object]:
 
 
 def test_hostile_text_cannot_become_markup() -> None:
-    page = build_report(hostile_session())
+    page = build_report(hostile_session(), [Alert(HOSTILE, 1.0, 0, HOSTILE, HOSTILE)])
     page.encode("utf-8")  # odd names must not break saving
     assert page.lower().count("<script") == 2
     assert page.lower().count("</script") == 2

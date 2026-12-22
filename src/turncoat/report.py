@@ -11,11 +11,13 @@ import base64
 import hashlib
 import json
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import asdict
 from html import escape
 from importlib.resources import files
 from typing import Any
 
+from turncoat.rules import Alert
 from turncoat.session import LinkedEvent, Session
 
 # Files that programs load just to start. Folded away in the report, never dropped.
@@ -30,7 +32,7 @@ LIBRARY_FOLDERS = (
 LIBRARY_FILES = ("/etc/ld.so.cache", "/etc/ld.so.preload", "/proc/filesystems")
 
 
-def build_report(session: Session) -> str:
+def build_report(session: Session, alerts: Sequence[Alert] = ()) -> str:
     """The whole page as text."""
     css = files("turncoat").joinpath("report.css").read_text()
     script = files("turncoat").joinpath("report.js").read_text()
@@ -40,6 +42,12 @@ def build_report(session: Session) -> str:
     label = f'<p class="label">{_text(header["label"])}</p>' if header.get("label") else ""
     notes = "".join(f"<li>{_text(warning)}</li>" for warning in session.warnings)
     warnings = f'<h2>Warnings</h2><ul class="notes">{notes}</ul>' if notes else ""
+    start = _start(session)
+    raised = "".join(
+        f"<tr><td>{alert.time - start:.3f} s</td><td>{_text(alert.rule)}</td>"
+        f"<td>{_text(alert.action_id or 'not linked')}</td><td>{_text(alert.message)}</td></tr>"
+        for alert in alerts
+    )
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -56,6 +64,9 @@ def build_report(session: Session) -> str:
 <p>{len(session.actions)} actions, {len(session.events)} events:
 {counts["certain"]} certain, {counts["likely"]} likely, {counts["unknown"]} not linked.</p>
 {warnings}
+<h2>Alerts</h2>
+<p class="soft">Baseline rules look at one event at a time. An alert is not proof of a hijack.</p>
+<table>{raised or "<tr><td>None</td></tr>"}</table>
 <h2>What each action caused</h2>
 <p class="soft">Open a row to see each event and the evidence for its link.</p>
 <div class="legend"><span class="process">process</span><span class="file">file</span>
@@ -86,15 +97,22 @@ def _hash(text: str) -> str:
 def _page_data(session: Session) -> dict[str, Any]:
     reasons: dict[str, int] = {}
     events = [_event_data(item, reasons) for item in session.events]
-    times = [item.event.time for item in session.events]
-    times += [t for a in session.actions for t in (a.start, a.end) if t is not None]
     return {
-        "start": min(times, default=0),
-        "end": max(times, default=0),
+        "start": _start(session),
+        "end": max(_times(session), default=0),
         "actions": [asdict(action) for action in session.actions],
         "events": events,
         "reasons": list(reasons),
     }
+
+
+def _times(session: Session) -> list[float]:
+    times = [item.event.time for item in session.events]
+    return times + [t for a in session.actions for t in (a.start, a.end) if t is not None]
+
+
+def _start(session: Session) -> float:
+    return min(_times(session), default=0)
 
 
 def _event_data(item: LinkedEvent, reasons: dict[str, int]) -> dict[str, Any]:

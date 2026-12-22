@@ -15,7 +15,7 @@ report.
 - [x] 5 Linker
 - [x] 6 Measure: development 84.4% (misses the 90% target), final-1 98.5% (meets it). See `docs/RESULTS.md`
 - [x] 7 Commands
-- [ ] 8 Rule interface and two baseline rules
+- [x] 8 Rule interface and two baseline rules
 - [ ] 9 GitHub Actions
 
 ## Part 2

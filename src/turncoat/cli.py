@@ -10,6 +10,7 @@ from pathlib import Path
 from turncoat.errors import TurncoatError
 from turncoat.recorder import record
 from turncoat.report import build_report
+from turncoat.rules import baseline_rules, run_rules
 from turncoat.session import link_files, load_session
 
 FOLDER_HELP = "folder holding this session's files"
@@ -43,11 +44,13 @@ def _link(args: argparse.Namespace) -> int:
 
 
 def _report(args: argparse.Namespace) -> int:
-    page = build_report(load_session(args.folder / "linked.json"))
+    session = load_session(args.folder / "linked.json")
+    alerts = run_rules(session, baseline_rules(args.known))
+    page = build_report(session, alerts)
     out = args.folder / "report.html"
     out.touch(mode=0o600)
     out.write_text(page)
-    print(f"Saved {out}")
+    print(f"{len(alerts)} alerts from the baseline rules. Saved {out}")
     return 0
 
 
@@ -87,6 +90,13 @@ def main(argv: list[str] | None = None) -> int:
 
     sub = commands.add_parser("report", help="write the linked session as one HTML page")
     sub.add_argument("folder", type=Path, help=FOLDER_HELP)
+    sub.add_argument(
+        "--known",
+        action="append",
+        default=[],
+        metavar="ADDRESS[:PORT]",
+        help="a destination that is expected and should not raise an alert; repeatable",
+    )
     sub.set_defaults(run=_report)
 
     # Everything after the first -- belongs to the recorded command, whatever it looks like.
