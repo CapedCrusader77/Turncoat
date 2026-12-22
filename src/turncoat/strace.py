@@ -324,7 +324,7 @@ class StraceParser:
                 new = _join(self._base(process, *args[3:5]), args[5])
             extra |= {"path": old, "to_path": new}
         else:
-            at = name.endswith(("at", "at2"))
+            at = name in ("openat", "openat2", "unlinkat")
             base = self._base(process, *args[:2]) if at else process.cwd
             path = _join(base, args[2 if at else 0])
             extra["path"] = path

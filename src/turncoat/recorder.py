@@ -80,6 +80,7 @@ def record(
             finally:
                 os.close(source)
         if parser.events == 0:
+            out.unlink()
             raise TurncoatError(
                 f"strace recorded nothing (it ended with code {process.returncode}). "
                 "The command may not exist, or this machine may not allow tracing."

@@ -1,0 +1,173 @@
+"""The recorder, running real commands under real strace."""
+
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+import pytest
+
+from turncoat.errors import TurncoatError
+from turncoat.events import Event, read_recording
+from turncoat.recorder import record
+
+
+def run(tmp_path: Path, *command: str, linger: float = 10.0) -> list[Event]:
+    work = tmp_path / "work"
+    work.mkdir(exist_ok=True)
+    out = tmp_path / "events.jsonl"
+    record(command, out, cwd=work, linger=linger)
+    return read_recording(out).events
+
+
+def test_files_processes_and_exit_codes(tmp_path: Path) -> None:
+    events = run(
+        tmp_path, "/bin/sh", "-c", "echo x > a; /bin/mv a b; /bin/cat b >&2; /bin/rm b; exit 3"
+    )
+    work = str(tmp_path / "work")
+    ours = [(e.type, e.path, e.to_path) for e in events if (e.path or "").startswith(work)]
+    assert ours == [
+        ("file_write", f"{work}/a", None),
+        ("file_rename", f"{work}/a", f"{work}/b"),
+        ("file_open", f"{work}/b", None),
+        ("file_delete", f"{work}/b", None),
+    ]
+    root = events[0].proc
+    children = {e.proc: e.parent for e in events if e.type == "process_start"}
+    assert set(children.values()) == {root}
+    assert len(children) == 3
+    exits = {e.proc: e.exit_code for e in events if e.type == "process_exit"}
+    assert exits == {root: 3} | dict.fromkeys(children, 0)
+
+
+def test_connection_and_threads(tmp_path: Path) -> None:
+    code = (
+        "import socket, threading\n"
+        "server = socket.create_server(('127.0.0.1', 0))\n"
+        "t = threading.Thread(target=lambda: socket.create_connection(server.getsockname()))\n"
+        "t.start(); t.join()\n"
+        "print(server.getsockname()[1], file=open('port', 'w'))\n"
+    )
+    events = run(tmp_path, sys.executable, "-c", code)
+    port = int((tmp_path / "work" / "port").read_text())
+    (connect,) = [e for e in events if e.type == "connect"]
+    assert (connect.address, connect.port, connect.ok) == ("127.0.0.1", port, True)
+    assert connect.tid != connect.pid
+    assert connect.proc == events[0].proc
+
+
+def test_reused_process_id_on_the_real_machine(tmp_path: Path) -> None:
+    if os.geteuid() != 0 or not os.access("/proc/sys/kernel/ns_last_pid", os.W_OK):
+        pytest.skip("needs root to choose the next process ID")
+    code = (
+        "import os\n"
+        "def child(name):\n"
+        "    pid = os.fork()\n"
+        "    if pid == 0:\n"
+        "        open(name, 'w'); os._exit(0)\n"
+        "    os.waitpid(pid, 0)\n"
+        "    return pid\n"
+        "for i in range(200):\n"
+        "    first = child(f'first{i}')\n"
+        "    open('/proc/sys/kernel/ns_last_pid', 'w').write(str(first - 1))\n"
+        "    if child(f'second{i}') == first: break\n"
+        "else: raise SystemExit('never reused')\n"
+    )
+    events = run(tmp_path, sys.executable, "-c", code)
+    written = [e for e in events if e.type == "file_write" and "/work/" in (e.path or "")]
+    first, second = written[-2:]
+    assert first.pid == second.pid
+    assert first.proc != second.proc
+    assert {first.proc, second.proc} <= {e.proc for e in events if e.type == "process_start"}
+
+
+def test_left_behind_process_is_reported_and_left_unharmed(tmp_path: Path) -> None:
+    out = tmp_path / "events.jsonl"
+    command = ["/bin/sh", "-c", "(/bin/sleep 1.2; echo survived > late) &"]
+    result = record(command, out, cwd=tmp_path, linger=0.2)
+    assert result.exit_code == 0
+    assert "still running" in result.warnings[0]
+    assert read_recording(out).warnings == result.warnings
+    deadline = time.monotonic() + 10
+    while not (tmp_path / "late").exists() and time.monotonic() < deadline:
+        time.sleep(0.05)
+    assert (tmp_path / "late").read_text() == "survived\n"
+
+
+def test_the_recorded_command_cannot_reach_the_trace(tmp_path: Path) -> None:
+    events = run(tmp_path, "/bin/sh", "-c", "/bin/ls -l /proc/self/fd > fds")
+    listing = (tmp_path / "work" / "fds").read_text()
+    assert "turncoat-" not in listing
+    assert "events.jsonl" not in listing
+    assert events
+
+
+def test_nothing_private_is_written(tmp_path: Path) -> None:
+    os.environ["FAKE_ENV_SECRET"] = "FAKE-environment-value"
+    try:
+        (tmp_path / "work").mkdir()
+        (tmp_path / "work" / "f").write_text("FAKE-file-contents")
+        run(
+            tmp_path,
+            *("/bin/sh", "-c", "/bin/cat f; API_TOKEN=FAKE-argument-secret /bin/true"),
+        )
+    finally:
+        del os.environ["FAKE_ENV_SECRET"]
+    saved = (tmp_path / "events.jsonl").read_text()
+    for secret in ("FAKE-environment-value", "FAKE-file-contents", "FAKE-argument-secret"):
+        assert secret not in saved
+    assert (tmp_path / "events.jsonl").stat().st_mode & 0o077 == 0
+
+
+def test_missing_command_and_existing_output_fail_clearly(tmp_path: Path) -> None:
+    out = tmp_path / "events.jsonl"
+    with pytest.raises(TurncoatError, match="recorded nothing"):
+        record(["/no/such/program"], out)
+    assert not out.exists()
+    out.write_text("keep me")
+    with pytest.raises(TurncoatError, match="never overwritten"):
+        record(["/bin/true"], out)
+    assert out.read_text() == "keep me"
+
+
+def test_missing_strace_fails_clearly(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PATH", str(tmp_path))
+    with pytest.raises(TurncoatError, match="strace is not installed"):
+        record(["/bin/true"], tmp_path / "events.jsonl")
+
+
+HEADER = json.dumps({"kind": "header", "schema": 1})
+EVENT = json.dumps(
+    {"seq": 0, "time": 1.0, "type": "exec", "proc": "1.1", "pid": 1, "tid": 1, "ok": True}
+)
+FOOTER = json.dumps({"kind": "footer", "events": 1})
+
+
+def test_cut_off_recording_loads_with_a_warning(tmp_path: Path) -> None:
+    path = tmp_path / "events.jsonl"
+    path.write_text(f"{HEADER}\n{EVENT}\n{EVENT[:20]}")
+    recording = read_recording(path)
+    assert len(recording.events) == 1
+    assert "cut short" in recording.warnings[0]
+
+
+@pytest.mark.parametrize(
+    ("text", "message"),
+    [
+        ("", "empty"),
+        (f"{EVENT}\n", "no header"),
+        (f"{HEADER}\n{EVENT[:20]}\n{EVENT}\n{FOOTER}\n", "line 2: not valid JSON"),
+        (f"{HEADER}\n{FOOTER}\n", "promises 1 events but there are 0"),
+        (f"{HEADER}\n{EVENT}\n{FOOTER}\n{EVENT}\n", "after the footer"),
+        (f"{HEADER}\n{EVENT.replace('exec', 'magic')}\n", "unknown event type"),
+        (f"{HEADER}\n{EVENT.replace('1.0', '"soon"')}\n", "'time' has the wrong type"),
+        (f"{HEADER}\n{EVENT.replace('"pid"', '"pidd"')}\n", "unknown field 'pidd'"),
+        (HEADER.replace("1", "2"), "unsupported schema"),
+    ],
+)
+def test_corrupted_recording_is_refused(tmp_path: Path, text: str, message: str) -> None:
+    path = tmp_path / "events.jsonl"
+    path.write_text(text)
+    with pytest.raises(TurncoatError, match=message):
+        read_recording(path)

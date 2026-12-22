@@ -17,10 +17,11 @@ _NAME = (
     r"|credential|authorization|cookie)[\w.-]*|[\w.-]*[_-](?:auth|key|pass|pwd)|auth|pass|pwd)"
 )
 _QUOTED = r"\"(?:[^\"\\]|\\.)*\"|'[^']*'"
-_VALUE = rf"(?:\\?{_QUOTED}|[^\s\"'&;,|<>)}}]+)"
+_VALUE = rf"(?:{_QUOTED}|\\+\"[^\"]*\"|[^\s\"'&;,|<>)}}]+)"
 
 _HEREDOC = re.compile(
-    r"(<<-?\s*(['\"]?)([\w.-]+)\2[^\n]*\n)(?:.*?\n)??(\s*\3(?=\s|$)|\Z)", re.DOTALL
+    r"((?<!<)<<-?\s*(['\"\\]?)([\w.-]+)['\"]?[^\n]*\n)(.*?)(^[ \t]*\3(?!\w)|\Z)",
+    re.DOTALL | re.MULTILINE,
 )
 _PRIVATE_KEY = re.compile(r"-----BEGIN [^-]*-----.*?(?:-----END [^-]*-----|\Z)", re.DOTALL)
 _KNOWN_SHAPES = re.compile(
@@ -36,7 +37,7 @@ _RANDOM_LOOKING = re.compile(
 _URL_LOGIN = re.compile(r"(\w://)[^/\s@\"']+@")
 _SCHEME = re.compile(r"\b(Bearer|Basic|Digest)(\s+)(?!\[REDACTED\])[\w.~+/=-]{4,}", re.IGNORECASE)
 _ASSIGNMENT = re.compile(
-    rf"(?<![\w.-])({_NAME}\\?[\"']?\s*(?:=|:)\s*)(?!(?:Bearer|Basic|Digest)\s|\[REDACTED\])({_VALUE})",
+    rf"(?<![\w.-])({_NAME}\\*[\"']?\s*(?:=|:)\s*)(?!(?:Bearer|Basic|Digest)\s|\[REDACTED\])({_VALUE})",
     re.IGNORECASE,
 )
 _FLAG = re.compile(rf"(?<!\S)(--?{_NAME}\s+)(?![-\s])({_VALUE})", re.IGNORECASE)
@@ -59,7 +60,7 @@ _PROGRAM_FLAG = re.compile(
 
 def redact_text(text: str) -> str:
     """Redact one string, such as a shell command."""
-    text = _HEREDOC.sub(lambda m: f"{m[1]}[heredoc removed]\n{m[4]}", text)
+    text = _HEREDOC.sub(lambda m: f"{m[1]}[heredoc removed]\n{m[5]}", text)
     text = _PRIVATE_KEY.sub(HIDDEN, text)
     text = _URL_LOGIN.sub(rf"\1{HIDDEN}@", text)
     text = _SCHEME.sub(rf"\1\2{HIDDEN}", text)

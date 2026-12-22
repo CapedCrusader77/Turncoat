@@ -11,7 +11,7 @@ report.
 - [x] 1 Test the machine
 - [x] 2 Rules and design
 - [x] 3 Stand-in agent
-- [ ] 4 Recorder
+- [x] 4 Recorder
 - [ ] 5 Linker
 - [ ] 6 Measure: development set, then final set once
 - [ ] 7 Commands

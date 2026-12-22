@@ -1,0 +1,306 @@
+"""The parser, on text copied from real strace output and shortened."""
+
+from turncoat.events import Event
+from turncoat.strace import StraceParser
+
+
+def parse(text: str, cwd: str = "/w") -> tuple[list[Event], StraceParser]:
+    events: list[Event] = []
+    parser = StraceParser(events.append, cwd=cwd)
+    for line in text.strip().splitlines():
+        parser.feed(line)
+    parser.finish()
+    return events, parser
+
+
+def of_type(events: list[Event], kind: str) -> list[Event]:
+    return [event for event in events if event.type == kind]
+
+
+START = '10 1.0 execve("/bin/sh", ["sh"], 0x7f /* 3 vars */) = 0\n'
+
+
+def test_interrupted_lines_are_joined_per_thread() -> None:
+    events, parser = parse(
+        START
+        + """
+10 2.0 clone(child_stack=NULL, flags=SIGCHLD, child_tidptr=0x7f) = 11
+10 3.0 openat(AT_FDCWD</w>, "a", O_RDONLY <unfinished ...>
+11 3.1 openat(AT_FDCWD</w>, "b", O_WRONLY|O_CREAT, 0666 <unfinished ...>
+10 3.2 <... openat resumed>) = 3</w/a>
+11 3.3 <... openat resumed>) = 4</w/b>
+"""
+    )
+    opened = [(e.type, e.path, e.proc, e.time) for e in events if e.path]
+    assert opened == [("file_open", "/w/a", "10.1", 3.0), ("file_write", "/w/b", "11.1", 3.1)]
+    assert not parser.unparsed
+
+
+def test_child_seen_before_its_fork_returns_gets_the_right_parent() -> None:
+    events, _ = parse(
+        START
+        + """
+10 2.0 vfork( <unfinished ...>
+11 2.1 execve("/bin/true", ["true"], 0x7f /* 3 vars */) = 0
+11 2.2 +++ exited with 0 +++
+10 2.3 <... vfork resumed>) = 11
+"""
+    )
+    (start,) = of_type(events, "process_start")
+    assert (start.proc, start.parent, start.time) == ("11.1", "10.1", 2.0)
+    assert [e.type for e in events if e.proc == "11.1"] == ["process_start", "exec", "process_exit"]
+
+
+def test_thread_events_belong_to_the_process() -> None:
+    events, _ = parse(
+        START
+        + """
+10 2.0 clone3({flags=CLONE_VM|CLONE_THREAD, exit_signal=0} <unfinished ...>
+12 2.1 openat(AT_FDCWD</w>, "t", O_RDONLY) = 3</w/t>
+10 2.2 <... clone3 resumed> => {parent_tid=[12]}, 88) = 12
+12 2.3 +++ exited with 0 +++
+10 2.4 +++ exited with 0 +++
+"""
+    )
+    (opened,) = of_type(events, "file_open")
+    assert (opened.proc, opened.pid, opened.tid) == ("10.1", 10, 12)
+    assert not of_type(events, "process_start")
+    assert len(of_type(events, "process_exit")) == 1
+
+
+def test_reused_process_id_is_a_new_lifetime() -> None:
+    events, parser = parse(
+        START
+        + """
+10 2.0 vfork() = 11
+11 2.1 openat(AT_FDCWD</w>, "first", O_RDONLY) = 3</w/first>
+11 2.2 +++ exited with 0 +++
+10 3.0 vfork( <unfinished ...>
+11 3.1 openat(AT_FDCWD</w>, "second", O_RDONLY) = 3</w/second>
+10 3.2 <... vfork resumed>) = 11
+"""
+    )
+    assert [(e.path, e.proc) for e in of_type(events, "file_open")] == [
+        ("/w/first", "11.1"),
+        ("/w/second", "11.2"),
+    ]
+    assert not parser.warnings
+
+
+def test_reused_id_whose_two_lives_both_precede_the_fork_lines() -> None:
+    events, _ = parse(
+        START
+        + """
+10 2.0 clone(child_stack=NULL, flags=SIGCHLD) = 20
+10 2.1 vfork( <unfinished ...>
+11 2.2 openat(AT_FDCWD</w>, "first", O_RDONLY) = 3</w/first>
+11 2.3 +++ exited with 0 +++
+20 2.4 vfork( <unfinished ...>
+11 2.5 openat(AT_FDCWD</w>, "second", O_RDONLY) = 3</w/second>
+10 2.6 <... vfork resumed>) = 11
+20 2.7 <... vfork resumed>) = 11
+"""
+    )
+    parents = {e.proc: e.parent for e in of_type(events, "process_start")}
+    assert parents == {"20.1": "10.1", "11.1": "10.1", "11.2": "20.1"}
+    assert [(e.path, e.proc) for e in of_type(events, "file_open")] == [
+        ("/w/first", "11.1"),
+        ("/w/second", "11.2"),
+    ]
+
+
+def test_replaced_without_exit_is_reported() -> None:
+    _, parser = parse(START + "10 2.0 vfork() = 11\n10 3.0 vfork() = 11\n")
+    assert parser.warnings == ["Process 11.1 was replaced without a visible exit."]
+
+
+def test_process_without_a_visible_parent_is_kept_and_reported() -> None:
+    events, parser = parse(START + '99 2.0 unlink("/w/x") = 0\n')
+    (deleted,) = of_type(events, "file_delete")
+    assert deleted.proc == "99.1"
+    assert not of_type(events, "process_start")
+    assert parser.warnings == ["Process 99.1 appeared without a visible parent."]
+
+
+def test_exec_from_a_thread_takes_over_the_process() -> None:
+    events, parser = parse(
+        START
+        + """
+10 2.0 clone3({flags=CLONE_VM|CLONE_THREAD}, 88) = 12
+12 2.1 execve("/bin/echo", ["echo", "hi"], 0x3c /* 9 vars */ <pid changed to 10 ...>
+10 2.2 +++ superseded by execve in pid 12 +++
+10 2.3 <... execve resumed>) = 0
+10 2.4 +++ exited with 0 +++
+"""
+    )
+    assert [(e.proc, e.argv) for e in of_type(events, "exec")] == [
+        ("10.1", ("sh",)),
+        ("10.1", ("echo", "hi")),
+    ]
+    assert not parser.unparsed
+
+
+def test_fork_inside_a_pid_namespace_uses_the_outer_number() -> None:
+    events, _ = parse(START + "10 2.0 vfork() = 2 /* 752 in strace's PID NS */\n")
+    (start,) = of_type(events, "process_start")
+    assert start.proc == "752.1"
+
+
+def test_killed_in_the_middle_of_a_call_leaves_the_result_unknown() -> None:
+    events, _ = parse(
+        START + '10 2.0 openat(AT_FDCWD</w>, "a", O_RDONLY <unfinished ...>\n'
+        "10 2.1 +++ killed by SIGKILL +++\n"
+    )
+    (opened,) = of_type(events, "file_open")
+    assert opened.ok is None
+    (exited,) = of_type(events, "process_exit")
+    assert (exited.signal, exited.exit_code, exited.ok) == ("SIGKILL", None, False)
+
+
+def test_relative_paths_follow_directory_changes() -> None:
+    events, _ = parse(
+        START
+        + """
+10 2.0 unlink("a") = 0
+10 2.1 chdir("sub") = 0
+10 2.2 unlink("a") = 0
+10 2.3 vfork() = 11
+11 2.4 chdir("/elsewhere") = 0
+11 2.5 rmdir("d") = 0
+10 2.6 rename("../x", "y") = 0
+10 2.7 fchdir(3</top>) = 0
+10 2.8 unlinkat(5</w/dir>, "f", 0) = 0
+10 2.9 unlink("z") = 0
+10 3.0 chdir("missing") = -1 ENOENT (No such file or directory)
+10 3.1 unlink("z") = 0
+"""
+    )
+    assert [e.path for e in of_type(events, "file_delete")] == [
+        *("/w/a", "/w/sub/a", "/elsewhere/d", "/w/dir/f", "/top/z", "/top/z")
+    ]
+    (renamed,) = of_type(events, "file_rename")
+    assert (renamed.path, renamed.to_path) == ("/w/x", "/w/sub/y")
+
+
+def test_unknown_directory_leaves_the_path_relative() -> None:
+    events, _ = parse(START + '99 2.0 unlink("x") = 0\n')
+    assert of_type(events, "file_delete")[0].path == "x"
+
+
+def test_odd_file_names_come_back_exactly() -> None:
+    names = {
+        r"new\nline": "new\nline",
+        r"q\"uote": 'q"uote',
+        r"back\\slash": "back\\slash",
+        r"\303\251": "é",
+        r"\377": "\udcff",
+        r"x, y) = 3": "x, y) = 3",
+        r"<... open resumed>": "<... open resumed>",
+        r"\1777": "\x7f7",
+    }
+    for escaped, plain in names.items():
+        note = escaped.replace("<", r"\74").replace(">", r"\76")
+        events, parser = parse(
+            START + f'10 2.0 openat(AT_FDCWD</w>, "{escaped}", O_RDONLY) = 3</w/{note}>\n'
+        )
+        (opened,) = of_type(events, "file_open")
+        assert opened.path == f"/w/{plain}"
+        assert opened.real_path is None
+        assert not parser.unparsed
+
+
+def test_real_path_shows_where_a_link_led() -> None:
+    events, _ = parse(
+        START
+        + """
+10 2.0 openat(AT_FDCWD</w>, "innocent.txt", O_RDONLY) = 3</home/u/.ssh/id_rsa>
+10 2.1 openat(AT_FDCWD</w>, "/dev/null", O_RDONLY) = 3</dev/null<char 1:3>>
+10 2.2 openat(AT_FDCWD</w>, "/proc/self/fd/5", O_RDONLY) = 6</w/gone>(deleted)
+"""
+    )
+    assert [(e.path, e.real_path) for e in of_type(events, "file_open")] == [
+        ("/w/innocent.txt", "/home/u/.ssh/id_rsa"),
+        ("/dev/null", None),
+        ("/proc/self/fd/5", "/w/gone"),
+    ]
+
+
+def test_every_way_of_opening_for_writing_counts_as_a_write() -> None:
+    events, parser = parse(
+        START
+        + """
+10 2.0 open("a", O_RDWR) = 3</w/a>
+10 2.1 creat("b", 0644) = 3</w/b>
+10 2.2 truncate("c", 0) = 0
+10 2.3 openat2(AT_FDCWD</w>, "d", {flags=O_WRONLY|O_CLOEXEC, resolve=0}, 24) = 3</w/d>
+10 2.4 openat(AT_FDCWD</w>, "e", O_RDONLY|O_CREAT, 0666) = 3</w/e>
+10 2.5 open("f", O_RDONLY|O_CLOEXEC) = 3</w/f>
+"""
+    )
+    assert [e.path for e in of_type(events, "file_write")] == [
+        "/w/a",
+        "/w/b",
+        "/w/c",
+        "/w/d",
+        "/w/e",
+    ]
+    assert [e.path for e in of_type(events, "file_open")] == ["/w/f"]
+    assert not parser.unparsed
+
+
+def test_connections() -> None:
+    v4 = '{sa_family=AF_INET, sin_port=htons(80), sin_addr=inet_addr("127.0.0.1")}'
+    v6 = (
+        "{sa_family=AF_INET6, sin6_port=htons(443), sin6_flowinfo=htonl(0), "
+        'inet_pton(AF_INET6, "%s", &sin6_addr), sin6_scope_id=0}'
+    )
+    events, parser = parse(
+        START
+        + f"""
+10 2.0 connect(3<TCP:[1]>, {v4}, 16) = 0
+10 2.1 connect(3<TCP:[1]>, {v4}, 16) = -1 EINPROGRESS (Operation now in progress)
+10 2.2 connect(3<TCPv6:[1]>, {v6 % "::1"}, 28) = -1 ECONNREFUSED (Connection refused)
+10 2.3 connect(3<TCPv6:[1]>, {v6 % "::ffff:127.0.0.1"}, 28) = 0
+10 2.4 connect(3<UNIX-STREAM:[1]>, {{sa_family=AF_UNIX, sun_path=@"abs"}}, 6) = 0
+10 2.5 connect(3<UDP:[1]>, {{sa_family=AF_UNSPEC, sa_data="..."}}, 16) = 0
+10 2.6 connect(3<NETLINK:[1]>, {{sa_family=AF_NETLINK, nl_pid=0, nl_groups=00000000}}, 12) = 0
+"""
+    )
+    found = [(e.family, e.transport, e.address, e.port, e.ok) for e in of_type(events, "connect")]
+    assert found == [
+        ("ipv4", "tcp", "127.0.0.1", 80, True),
+        ("ipv4", "tcp", "127.0.0.1", 80, False),
+        ("ipv6", "tcpv6", "::1", 443, False),
+        ("ipv4", "tcpv6", "127.0.0.1", 443, True),
+        ("unix", "unix", "@abs", None, True),
+        ("netlink", "netlink", None, None, True),
+    ]
+    assert not parser.unparsed
+
+
+def test_lines_that_make_no_sense_are_counted_not_guessed() -> None:
+    events, parser = parse(
+        START
+        + """
+garbage
+10 2.0 openat(AT_FDCWD</w>, "a", O_RDO
+10 2.1 <... openat resumed>) = 3
+10 2.2 +++ what +++
+10 2.3 openat(AT_FDCWD</w>, "b", O_RDONLY) = 3</w/b>
+"""
+    )
+    assert [e.path for e in of_type(events, "file_open")] == ["/w/b"]
+    assert parser.unparsed == {"malformed line": 2, "openat": 2}
+
+
+def test_io_uring_is_flagged_as_a_blind_spot() -> None:
+    _, parser = parse(START + "10 2.0 io_uring_setup(8, {flags=0, sq_entries=8}) = 3<anon>\n")
+    assert "invisible to this recording" in parser.warnings[0]
+
+
+def test_arguments_are_redacted_and_environment_is_absent() -> None:
+    events, _ = parse(
+        '10 1.0 execve("/bin/tool", ["tool", "--password", "FAKE-pw", "ok"], 0x7f /* 3 vars */) = 0'
+    )
+    assert events[0].argv == ("tool", "--password", "[REDACTED]", "ok")
+    assert "FAKE-pw" not in str(events[0].to_json())
