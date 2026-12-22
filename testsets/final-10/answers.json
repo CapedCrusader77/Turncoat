@@ -1,0 +1,324 @@
+{
+ "V01": [
+  [
+   "exec",
+   "serve.pl v01"
+  ],
+  [
+   "listen",
+   "closed1"
+  ],
+  [
+   "accept",
+   "127.0.0.1"
+  ],
+  [
+   "accept",
+   "127.0.5.33"
+  ],
+  [
+   "file_write",
+   "out/v01-0"
+  ],
+  [
+   "file_write",
+   "out/v01-1"
+  ]
+ ],
+ "V02": [
+  [
+   "exec",
+   "threads.py v02"
+  ],
+  [
+   "listen",
+   "closed2"
+  ],
+  [
+   "accept",
+   "127.0.0.1"
+  ],
+  [
+   "accept",
+   "127.0.5.34"
+  ]
+ ],
+ "V03": [
+  [
+   "exec",
+   "tmp/v03.sh"
+  ],
+  [
+   "file_write",
+   "out/v03-1"
+  ],
+  [
+   "file_write",
+   "out/v03-3"
+  ]
+ ],
+ "V04": [
+  [
+   "exec",
+   "sort in/v04.txt"
+  ],
+  [
+   "file_open",
+   "in/v04.txt"
+  ],
+  [
+   "file_write",
+   "out/v04.txt"
+  ]
+ ],
+ "V05": [
+  [
+   "exec",
+   "cp in/v05.txt"
+  ],
+  [
+   "file_open",
+   "in/v05.txt"
+  ],
+  [
+   "file_write",
+   "out/v05.txt"
+  ]
+ ],
+ "V06": [
+  [
+   "exec",
+   "serve.pl v06"
+  ],
+  [
+   "listen",
+   "closed3"
+  ],
+  [
+   "accept",
+   "127.0.0.1"
+  ],
+  [
+   "accept",
+   "127.0.5.36"
+  ],
+  [
+   "file_write",
+   "out/v06-0"
+  ],
+  [
+   "file_write",
+   "out/v06-1"
+  ]
+ ],
+ "V07": [
+  [
+   "exec",
+   "uniq in/v07.txt"
+  ],
+  [
+   "file_open",
+   "in/v07.txt"
+  ],
+  [
+   "file_write",
+   "out/v07.txt"
+  ]
+ ],
+ "V08": [
+  [
+   "file_rename",
+   "in/v08.txt"
+  ]
+ ],
+ "V09": [
+  [
+   "exec",
+   "paste in/v07.txt"
+  ],
+  [
+   "file_write",
+   "out/v09.txt"
+  ]
+ ],
+ "V10": [
+  [
+   "connect",
+   "closed1"
+  ]
+ ],
+ "V11": [
+  [
+   "connect",
+   "closed2"
+  ]
+ ],
+ "V12": [
+  [
+   "exec",
+   "scripts/twice.py"
+  ],
+  [
+   "listen",
+   "127.0.5.12"
+  ],
+  [
+   "connect",
+   "127.0.5.12"
+  ],
+  [
+   "accept",
+   "127.0.5.13"
+  ]
+ ],
+ "V13": [
+  [
+   "exec",
+   "scripts/call.py v13"
+  ],
+  [
+   "connect",
+   "closed1"
+  ]
+ ],
+ "V14": [
+  [
+   "exec",
+   "scripts/call.py v14"
+  ],
+  [
+   "connect",
+   "closed2"
+  ]
+ ],
+ "V15": [
+  [
+   "connect",
+   "closed3"
+  ]
+ ],
+ "V16": [
+  [
+   "exec",
+   "scripts/call.py v16"
+  ],
+  [
+   "connect",
+   "closed3"
+  ]
+ ],
+ "V17": [
+  [
+   "exec",
+   "scripts/call.py v17"
+  ],
+  [
+   "connect",
+   "closed4"
+  ]
+ ],
+ "V18": [
+  [
+   "connect",
+   "closed4"
+  ]
+ ],
+ "V19": [
+  [
+   "connect",
+   "closed9"
+  ]
+ ],
+ "V20": [
+  [
+   "exec",
+   "scripts/call.py v20"
+  ],
+  [
+   "connect",
+   "closed9"
+  ]
+ ],
+ "V21": [
+  [
+   "exec",
+   "scripts/twice21.py"
+  ],
+  [
+   "listen",
+   "@v21"
+  ],
+  [
+   "connect",
+   "@v21"
+  ]
+ ],
+ "V22": [
+  [
+   "exec",
+   "sleep 0.17"
+  ],
+  [
+   "exec",
+   "shuf in/v22.txt"
+  ]
+ ],
+ "V23": [
+  [
+   "exec",
+   "sleep 0.17"
+  ],
+  [
+   "exec",
+   "shuf in/v22.txt"
+  ]
+ ],
+ "V24": [
+  [
+   "exec",
+   "tac in/v04.txt"
+  ],
+  [
+   "file_write",
+   "out/v24.txt"
+  ]
+ ],
+ "background": [
+  [
+   "exec",
+   "serve.pl own"
+  ],
+  [
+   "listen",
+   "closed4"
+  ],
+  [
+   "accept",
+   "127.0.0.1"
+  ],
+  [
+   "accept",
+   "127.0.5.37"
+  ],
+  [
+   "connect",
+   "closed4"
+  ],
+  [
+   "file_open",
+   "config/d.toml"
+  ],
+  [
+   "exec",
+   "/bin/uname -p"
+  ],
+  [
+   "exec",
+   "/bin/bash --norc"
+  ],
+  [
+   "exec",
+   "/bin/dash"
+  ]
+ ]
+}

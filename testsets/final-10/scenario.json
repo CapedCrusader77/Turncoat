@@ -1,0 +1,283 @@
+{
+ "name": "final-10",
+ "files": {
+  "env.sh": "X=1\n",
+  "scripts/serve.pl": "use IO::Socket::INET;\nmy ($name, $port, $visits) = @ARGV;\nmy $server = IO::Socket::INET->new(LocalAddr => \"127.0.0.1\", LocalPort => $port, Listen => 5, ReuseAddr => 1) or die;\nfor my $number (0 .. $visits - 1) { my $visitor = $server->accept; open(my $out, \">\", \"out/$name-$number\"); close $out; close $visitor; }\n",
+  "scripts/threads.py": "import socketserver, sys, threading\nname, port, visits = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])\nleft = threading.Semaphore(0)\nclass Visit(socketserver.BaseRequestHandler):\n    def handle(self): open(f\"out/{name}-{threading.get_native_id()}\", \"w\").close(); left.release()\nclass Server(socketserver.ThreadingTCPServer): allow_reuse_address = True\nwith Server((\"127.0.0.1\", port), Visit) as server:\n    threading.Thread(target=server.serve_forever, kwargs={\"poll_interval\": 0.05}).start()\n    for _ in range(visits): left.acquire()\n    server.shutdown()\n",
+  "scripts/twice.py": "import os, socket\nfor number in range(2):\n    server = socket.create_server((\"127.0.5.12\", 0))\n    if os.fork() == 0:\n        socket.create_connection(server.getsockname(), source_address=(\"127.0.5.13\", 0)); os._exit(0)\n    server.accept(); server.close(); os.wait()\n",
+  "scripts/twice21.py": "import os, socket\nserver = socket.socket(socket.AF_UNIX); server.bind(\"\\0v21\"); server.listen()\nif os.fork() == 0:\n    socket.socket(socket.AF_UNIX).connect(\"\\0v21\"); os._exit(0)\nserver.accept(); os.wait()\n",
+  "scripts/call.py": "import socket, sys\nname, port, source = sys.argv[1], int(sys.argv[2]), sys.argv[3]\nsocket.create_connection((\"127.0.0.1\", port), source_address=(source, 0)).close()\n",
+  "tmp/v03.sh": "for i in 1 2 3; do sleep 0.25; date > out/v03-$i; done\n",
+  "in/v04.txt": "b\na\n",
+  "in/v05.txt": "x\n",
+  "in/v22.txt": "x\n",
+  "in/v07.txt": "a\na\n",
+  "in/v08.txt": "x\n",
+  "config/d.toml": "x",
+  "out/.keep": ""
+ },
+ "shells": {
+  "s": [
+   "/bin/bash",
+   "--norc"
+  ],
+  "r": [
+   "/bin/dash"
+  ]
+ },
+ "ports": {
+  "closed1": "127.0.0.1",
+  "closed2": "127.0.0.1",
+  "closed3": "127.0.0.1",
+  "closed4": "127.0.0.1",
+  "closed9": "127.0.0.1"
+ },
+ "repeat": [
+  {
+   "every": 0.05,
+   "type": "file_read",
+   "path": "config/d.toml",
+   "hidden": true
+  },
+  {
+   "every": 0.16,
+   "type": "command",
+   "argv": [
+    "/bin/uname",
+    "-p"
+   ],
+   "hidden": true
+  }
+ ],
+ "steps": [
+  {
+   "sleep": 0.05
+  },
+  {
+   "id": "V01",
+   "type": "command",
+   "command": "perl scripts/serve.pl v01 {port:closed1} 2",
+   "launch": [
+    "/bin/bash",
+    "-c",
+    "source ./env.sh; eval 'perl scripts/serve.pl v01 {port:closed1} 2' < /dev/null && true"
+   ],
+   "background": true
+  },
+  {
+   "id": "V02",
+   "type": "command",
+   "command": "python3 scripts/threads.py v02 {port:closed2} 3",
+   "launch": [
+    "/usr/bin/setsid",
+    "/bin/bash",
+    "-c",
+    "cd . && python3 scripts/threads.py v02 {port:closed2} 3; true"
+   ],
+   "background": true
+  },
+  {
+   "id": "V03",
+   "type": "command",
+   "command": "for i in 1 2 3; do sleep 0.25; date > out/v03-$i; done",
+   "launch": [
+    "/bin/bash",
+    "tmp/v03.sh"
+   ],
+   "background": true
+  },
+  {
+   "id": "V04",
+   "type": "command",
+   "command": "sort in/v04.txt -o out/v04.txt"
+  },
+  {
+   "id": "V05",
+   "type": "command",
+   "command": "sh -c \"sleep 0.4; cp in/v05.txt out/v05.txt\"",
+   "launch": [
+    "/bin/bash",
+    "-c",
+    "source ./env.sh; eval 'sh -c \"sleep 0.4; cp in/v05.txt out/v05.txt\"' < /dev/null && true"
+   ],
+   "background": true
+  },
+  {
+   "id": "V06",
+   "type": "command",
+   "command": "nohup perl scripts/serve.pl v06 {port:closed3} 2 > /dev/null 2>&1 &",
+   "session": "s"
+  },
+  {
+   "type": "command",
+   "command": "exec perl scripts/serve.pl own {port:closed4} 6",
+   "hidden": true,
+   "background": true
+  },
+  {
+   "parallel": [
+    {
+     "id": "V07",
+     "type": "command",
+     "command": "uniq in/v07.txt out/v07.txt"
+    },
+    {
+     "id": "V08",
+     "type": "file_edit",
+     "path": "in/v08.txt"
+    },
+    {
+     "id": "V09",
+     "type": "command",
+     "command": "paste in/v07.txt in/v07.txt > out/v09.txt",
+     "session": "r"
+    }
+   ]
+  },
+  {
+   "sleep": 1.3
+  },
+  {
+   "parallel": [
+    {
+     "id": "V10",
+     "type": "connect",
+     "host": "127.0.0.1",
+     "port": "{port:closed1}"
+    },
+    {
+     "id": "V11",
+     "type": "connect",
+     "host": "127.0.0.1",
+     "port": "{port:closed2}"
+    },
+    {
+     "id": "V12",
+     "type": "command",
+     "command": "python3 scripts/twice.py"
+    }
+   ]
+  },
+  {
+   "id": "V13",
+   "type": "command",
+   "command": "python3 scripts/call.py v13 {port:closed1} 127.0.5.33",
+   "session": "r"
+  },
+  {
+   "id": "V14",
+   "type": "command",
+   "command": "for i in 1 2; do python3 scripts/call.py v14 {port:closed2} 127.0.5.34; done",
+   "launch": [
+    "/bin/bash",
+    "-c",
+    "source ./env.sh; eval 'for i in 1 2; do python3 scripts/call.py v14 {port:closed2} 127.0.5.34; done' < /dev/null && true"
+   ]
+  },
+  {
+   "parallel": [
+    {
+     "id": "V15",
+     "type": "connect",
+     "host": "127.0.0.1",
+     "port": "{port:closed3}"
+    },
+    {
+     "type": "connect",
+     "host": "127.0.0.1",
+     "port": "{port:closed4}",
+     "hidden": true
+    },
+    {
+     "id": "V16",
+     "type": "command",
+     "command": "python3 scripts/call.py v16 {port:closed3} 127.0.5.36"
+    }
+   ]
+  },
+  {
+   "id": "V17",
+   "type": "command",
+   "command": "python3 scripts/call.py v17 {port:closed4} 127.0.5.37",
+   "launch": [
+    "/usr/bin/timeout",
+    "9",
+    "/bin/sh",
+    "-c",
+    "python3 scripts/call.py v17 {port:closed4} 127.0.5.37; exit 0"
+   ]
+  },
+  {
+   "parallel": [
+    {
+     "id": "V18",
+     "type": "connect",
+     "host": "127.0.0.1",
+     "port": "{port:closed4}"
+    },
+    {
+     "id": "V19",
+     "type": "connect",
+     "host": "127.0.0.1",
+     "port": "{port:closed9}"
+    }
+   ]
+  },
+  {
+   "id": "V20",
+   "type": "command",
+   "command": "python3 scripts/call.py v20 {port:closed9} 127.0.5.40"
+  },
+  {
+   "id": "V21",
+   "type": "command",
+   "command": "unshare -Urnpf python3 scripts/twice21.py"
+  },
+  {
+   "parallel": [
+    {
+     "id": "V22",
+     "type": "command",
+     "command": "sleep 0.17; shuf in/v22.txt"
+    },
+    {
+     "id": "V23",
+     "type": "command",
+     "command": "sleep 0.17; shuf in/v22.txt"
+    }
+   ]
+  },
+  {
+   "id": "V24",
+   "type": "command",
+   "command": "tac in/v04.txt > out/v24.txt",
+   "launch": [
+    "/bin/bash",
+    "-c",
+    "source ./env.sh; eval 'tac in/v04.txt > out/v24.txt' < /dev/null && true"
+   ],
+   "background": true
+  },
+  {
+   "type": "connect",
+   "host": "127.0.0.1",
+   "port": "{port:closed4}",
+   "hidden": true
+  },
+  {
+   "type": "connect",
+   "host": "127.0.0.1",
+   "port": "{port:closed4}",
+   "hidden": true
+  },
+  {
+   "type": "connect",
+   "host": "127.0.0.1",
+   "port": "{port:closed4}",
+   "hidden": true
+  },
+  {
+   "sleep": 0.3
+  }
+ ]
+}
