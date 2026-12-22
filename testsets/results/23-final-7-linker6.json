@@ -1,0 +1,255 @@
+{
+ "SIMULATED": true,
+ "caused_events": 2603,
+ "caused_linked_correctly": 2455,
+ "declared_effects": 116,
+ "declared_effects_linked_correctly": 112,
+ "background_events": 542,
+ "background_left_unlinked": 542,
+ "certain_links": 1216,
+ "certain_links_wrong": 0,
+ "likely_links": 1239,
+ "likely_links_wrong": 0,
+ "lineage_checks_passed": 29,
+ "assumed_background_events": 2,
+ "caused_by_type": {
+  "process_start": {
+   "likely": 43,
+   "certain": 37,
+   "unknown": 6
+  },
+  "exec": {
+   "likely": 42,
+   "certain": 40,
+   "unknown": 6
+  },
+  "process_exit": {
+   "likely": 43,
+   "certain": 37,
+   "unknown": 6
+  },
+  "file_open": {
+   "likely": 1067,
+   "certain": 1014,
+   "unknown": 128
+  },
+  "file_write": {
+   "likely": 36,
+   "certain": 72,
+   "unknown": 2
+  },
+  "file_rename": {
+   "certain": 3
+  },
+  "file_link": {
+   "likely": 2
+  },
+  "file_delete": {
+   "certain": 8
+  },
+  "connect": {
+   "likely": 6,
+   "certain": 5
+  }
+ },
+ "declared_effects_by_type": {
+  "exec": {
+   "likely": 36,
+   "certain": 14,
+   "unknown": 2
+  },
+  "file_open": {
+   "likely": 11,
+   "certain": 10,
+   "unknown": 2
+  },
+  "file_write": {
+   "likely": 17,
+   "certain": 13
+  },
+  "file_rename": {
+   "certain": 3
+  },
+  "file_link": {
+   "likely": 2
+  },
+  "file_delete": {
+   "certain": 3
+  },
+  "connect": {
+   "certain": 3
+  }
+ },
+ "background_by_type": {
+  "process_start": {
+   "unlinked": 15
+  },
+  "exec": {
+   "unlinked": 16
+  },
+  "process_exit": {
+   "unlinked": 16
+  },
+  "file_open": {
+   "unlinked": 468
+  },
+  "file_write": {
+   "unlinked": 16
+  },
+  "connect": {
+   "unlinked": 11
+  }
+ },
+ "mistakes": [
+  "M36: file_write /dev/null: linked to agent-side",
+  "M35: file_write /dev/null: linked to agent-side",
+  "M36: process_start 25412.1: linked to ambiguous",
+  "M35: process_start 25413.1: linked to ambiguous",
+  "M36: exec /bin/sh -c sleep 0.19; cksum shared/m35.txt: linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: process_start 25414.1: linked to ambiguous",
+  "M36: exec sleep 0.19: linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M35: exec /bin/sh -c sleep 0.19; cksum shared/m35.txt: linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M35: process_start 25416.1: linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M35: exec sleep 0.19: linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M35: process_exit 25416.1: linked to ambiguous",
+  "M35: process_start 25419.1: linked to ambiguous",
+  "M35: exec cksum shared/m35.txt: linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M36: process_exit 25414.1: linked to ambiguous",
+  "M36: process_start 25420.1: linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M36: exec cksum shared/m35.txt: linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open (system file): linked to ambiguous",
+  "M36: file_open shared/m35.txt: linked to ambiguous",
+  "M36: process_exit 25420.1: linked to ambiguous",
+  "M36: process_exit 25412.1: linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open (system file): linked to ambiguous",
+  "M35: file_open shared/m35.txt: linked to ambiguous",
+  "M35: process_exit 25419.1: linked to ambiguous",
+  "M35: process_exit 25413.1: linked to ambiguous"
+ ],
+ "actions": 38,
+ "warnings": []
+}

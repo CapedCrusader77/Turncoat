@@ -123,6 +123,38 @@ them as missed.
 Most links in these sets are "likely", not "certain". That is by design: a wrapped or fed command never
 proves itself completely.
 
+### One more, for the final code
+
+The linker changed slightly after finals 5 and 6: it now recognises long-lived shells started with
+options such as `--rcfile FILE`, and explains itself more exactly. The rule is that a changed linker
+gets a new final set, so there is a seventh, again with new shapes (linker 6, `a9aaa36`):
+
+| Set | Actions | Caused events linked | Declared effects linked | Wrong "certain" links | Wrong "likely" links |
+|---|---|---|---|---|---|
+| final-7, run once | 38 | 2455/2605 (**94.2%**) meets target | 112/116 (96.6%) | 0/1216 | 0/1239 |
+
+All 148 linkable misses are the one pair of identical simultaneous commands. The two others are events
+the answer key says nothing about, counted as missed.
+
+### Random sessions
+
+Hand-written sets show what their author thought of. `turncoat-lab random` makes sessions at random: 11
+kinds of command and 5 of built-in action, launched directly, wrapped, from a script file or through a
+long-lived shell, alone or overlapping. In 15 to 30% of cases, housekeeping does exactly the same thing
+at the same moment, which is meant to fool the linker. They went through the real recorder.
+
+60 sessions of 25 actions, linker 6, nothing changed afterwards:
+
+| | |
+|---|---|
+| Caused events linked | 62,671 of 65,940 (95.0%). By session: 65% to 100% |
+| Declared effects linked | 2,786 of 2,895 (96.2%) |
+| Wrong "certain" links | **0 of 35,466** |
+| Wrong "likely" links | 25 of 27,230 (0.09%), all housekeeping copies of a read or a connection |
+
+Nearly 9 in 10 of the misses are actions that housekeeping copied exactly, where "unknown" is the right
+answer. Most of the rest are script files containing only shell built-ins.
+
 ### All final sets together
 
 | Set | Linker | Caused events linked | Wrong "certain" |
@@ -133,8 +165,9 @@ proves itself completely.
 | final-4 | 3 | 84.7% | 0/1237 |
 | final-5 | 5 | 91.0% | 0/525 |
 | final-6 | 5 | 91.6% | 0/755 |
+| final-7 | 6 | 94.2% | 0/1216 |
 
-**0 of 6,384 "certain" links were wrong.** The percentages are not a trend line. The sets differ in
+**0 of 7,600 "certain" links were wrong.** The percentages are not a trend line. The sets differ in
 difficulty, and I wrote both the sets and the linker.
 
 ## Repeated measurements

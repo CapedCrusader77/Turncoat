@@ -33,3 +33,6 @@ neither.
 | `18-repeat-idle-development.json` | `7cfe628` | 10 runs, idle |
 | `19-repeat-idle-development-2.json` | `191fb08` | 10 runs, idle |
 | `20-slowdown-20-rounds-idle.json` | `7cfe628` | slowdown, idle, after a restart of the machine |
+| `21-random-1000.json` | `435bfc6` | 30 random sessions, seeds 1000 to 1029 |
+| `22-random-2000.json` | `435bfc6` | 30 random sessions, seeds 2000 to 2029 |
+| `23-final-7-linker6.json` | `a9aaa36` | final-7, run once |
