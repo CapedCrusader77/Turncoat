@@ -16,6 +16,7 @@ from turncoat.session import LinkedEvent, Session
 from turncoat_lab.break_it import break_module
 from turncoat_lab.degrade import degrade, show_degraded
 from turncoat_lab.measure import load_set, measure
+from turncoat_lab.random_sessions import run_random
 from turncoat_lab.repeat import repeat, show_repeats
 from turncoat_lab.runner import fresh_folder, run_scenario
 from turncoat_lab.score import score, show
@@ -85,6 +86,18 @@ def _break(args: argparse.Namespace) -> int:
     return 0
 
 
+def _random(args: argparse.Namespace) -> int:
+    if _exists(args.save):
+        return 2
+    result = run_random(args.sessions, args.actions, args.seed, args.run)
+    _save(args.save, result)
+    for text in result.pop("wrong"):
+        print(text)
+    for name, value in result.items():
+        print(f"{name.replace('_', ' '):<42}{value}")
+    return 0
+
+
 def _exists(path: Path | None) -> bool:
     if path and path.exists():
         print(f"{path} exists. Results are never overwritten.", file=sys.stderr)
@@ -124,6 +137,13 @@ def main() -> int:
     sub.add_argument("--run", type=Path, default=Path("runs/degrade"), help="where to put them")
     sub.add_argument("--save", type=Path, help="save the numbers here; never overwrites")
     sub.set_defaults(run_command=_degrade)
+    sub = commands.add_parser("random", help="run random sessions with known answers")
+    sub.add_argument("--sessions", type=int, default=10)
+    sub.add_argument("--actions", type=int, default=25)
+    sub.add_argument("--seed", type=int, default=0, help="seed of the first session")
+    sub.add_argument("--run", type=Path, default=Path("runs/random"), help="where to put them")
+    sub.add_argument("--save", type=Path, help="save the numbers here; never overwrites")
+    sub.set_defaults(run_command=_random)
     sub = commands.add_parser("break", help="make small faults and see if the tests notice")
     sub.add_argument("module", help="linker, strace or redact")
     sub.add_argument("tests", nargs="+", help="test files that should notice")

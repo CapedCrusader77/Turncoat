@@ -151,7 +151,7 @@ class Agent:
         before = time.time()
         shell = subprocess.Popen(argv, env=CHILD_ENV, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
         self._shells[name] = shell
-        self._write_truth(action=None, pid=shell.pid, t0=before)
+        self._write_truth(action=None, pid=shell.pid, t0=before, shell=True)
 
     def _run_in_session(self, op: Op) -> bool:
         """Send the command to one long-lived shell, as some agents do."""

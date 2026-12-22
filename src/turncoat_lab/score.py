@@ -188,6 +188,8 @@ def _label_processes(
     parents = {e.proc: e.parent for e in starts}
     owners: dict[str, str | None] = {agent: None}
 
+    fed_shells: set[str] = set()
+
     # 1. The stand-in agent said which processes it started for what.
     for entry in truth:
         if "pid" in entry:
@@ -195,6 +197,8 @@ def _label_processes(
                 e for e in starts if e.pid == entry["pid"] and e.time >= entry["t0"] - 0.001
             )
             owners[first.proc] = entry["action"]
+            if entry.get("shell"):
+                fed_shells.add(first.proc)
     above: str | None = agent
     while above := parents.get(above or ""):
         owners[above] = None  # whatever launched the agent
@@ -231,18 +235,21 @@ def _label_processes(
     assumed: set[str] = set()
     for start in starts:
         owner = owners.get(start.parent or "")
+        fed_here = start.parent in fed_shells
+        if fed_here and owners.get(start.proc, BACKGROUND) is None:
+            fed_shells.add(start.proc)  # such as a shell inside a sandbox
         if start.proc in owners:
             if owner is not None:
                 if owners[start.proc] != owner:
                     raise AssertionError(f"{start.proc} is not {owner}'s, but its parent is")
                 checks += 1
             continue
-        if owner is None and start.proc in undecided:
-            # Fed to a shell, which does one thing at a time while the agent waits for it.
+        if fed_here and start.proc in undecided:
+            # Such a shell does one thing at a time, while the agent waits for it.
             then = {e["action"] for e in truth if "tid" in e and e["t0"] <= start.time <= e["t1"]}
             fed = then & undecided[start.proc]
             owner = fed.pop() if len(fed) == 1 else None
-        if owner is None:
+        if owner is None and BACKGROUND not in undecided.get(start.proc, ()):
             assumed.add(start.proc)
         owners[start.proc] = owner
     for event in events:
