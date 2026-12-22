@@ -33,8 +33,12 @@ class MyRule:
 - Events arrive in time order, one at a time. A rule can remember earlier events but cannot see later
   ones.
 - Return a message to raise an alert on that event, or `None`.
-- `item.link.status` is `certain`, `likely` or `unknown`. Decide what your rule does with each.
+- `item.link.status` is `certain`, `likely` or `unknown`. Decide what your rule does with each. In the
+  final tests no "certain" link was wrong. In the last two, no "likely" link was wrong either, once a
+  gap in the answer key was allowed for.
+- When several actions fit equally well, the link is `unknown` but `item.link.candidates` names them.
+  For two identical commands that may be all you need: whichever it was, it was the same command.
 - Links are made after the session ends and may use later events (a temporary file is linked when it
   is renamed). A live version of a rule would see slightly weaker links.
-- Add it to `baseline_rules()` or pass it to `run_rules()` yourself. `turncoat-lab evaluate` takes the
-  same list.
+- Add it to `baseline_rules()` or pass it to `run_rules()` yourself. There is no evaluator yet: it was
+  part of the items that were skipped (see `docs/STATUS.md`).

@@ -68,7 +68,7 @@ _PATTERNS = {
         "unlinkat": rf"{_FD}, {_STR}, {_REST}",
         "chdir": _STR,
         "fchdir": _FD,
-        "connect": rf"{_FD}, (\{{.*\}}|NULL|0x[0-9a-f]+), \d+",
+        "connect": rf"{_FD}, (\{{.*\}}), \d+",
         "io_uring_setup": r".*",
     }.items()
 }
@@ -234,7 +234,6 @@ class StraceParser:
 
     def _exec_from_thread(self, tid: int, leader: int) -> None:
         """A thread that execs takes over the process ID, and every other thread ends."""
-        self._complete_without_result(leader)
         process = self._threads[tid]
         self._end_threads(process)
         self._threads[leader] = process
@@ -376,8 +375,6 @@ def _join(base: str | None, token: str) -> str | None:
     path = _string(token)
     if path is None:
         return None
-    if path == "":
-        return base  # AT_EMPTY_PATH: the descriptor itself
     joined = os.path.join(base, path) if base else path
     normal = os.path.normpath(joined)
     return normal[1:] if normal.startswith("//") else normal

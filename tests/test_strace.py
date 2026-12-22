@@ -472,11 +472,12 @@ def test_unreadable_and_empty_paths() -> None:
 10 2.2 execve("/bin/x", NULL, NULL) = -1 EFAULT (Bad address)
 10 2.3 execveat(5</bin/tool>, "", ["tool", "a"], 0x7f /* 3 vars */, AT_EMPTY_PATH) = 0
 10 2.4 execveat(6</opt>, "bin/b", ["b"], 0x7f /* 3 vars */, 0) = 0
+10 2.5 execve("./c", ["c"], 0x7f /* 3 vars */) = 0
 """
     )
     assert [e.path for e in of_type(events, "file_open")] == [None, None]
     assert [(e.exe, e.argv) for e in of_type(events, "exec")][1:] == [
-        *(("/bin/x", ()), ("/bin/tool", ("tool", "a")), ("/opt/bin/b", ("b",)))
+        *(("/bin/x", ()), ("/bin/tool", ("tool", "a")), ("/opt/bin/b", ("b",)), ("/w/c", ("c",)))
     ]
     assert not parser.unparsed
 
