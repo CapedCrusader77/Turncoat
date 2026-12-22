@@ -287,3 +287,25 @@ def test_program_with_no_readable_arguments() -> None:
     index = tape.add(1.0, "process_start", "2.1", parent="1.1")
     tape.add(1.1, "exec", "2.1", argv=())
     assert told(tape.link(command("a", 0.9, 2, "x"))[index]) == (None, "unknown")
+
+
+def test_every_piece_of_a_pipeline_from_one_fed_shell_is_recognised() -> None:
+    tape = Tape()
+    tape.spawn(0.1, "2.1", "/bin/bash")
+    parts = [tape.spawn(1.0, f"{n + 3}.1", *argv, parent="2.1") for n, argv in enumerate(PIPELINE)]
+    links = tape.link(command("a", 0.9, 2, "sort f | uniq -c | tee g"))
+    assert [(told(links[i]), links[i].rule) for i in parts] == [
+        (("a", "likely"), "piece-of-command")
+    ] * 3
+
+
+PIPELINE = (("sort", "f"), ("uniq", "-c"), ("tee", "g"))
+
+
+def test_confusion_about_one_action_does_not_spread_to_another() -> None:
+    tape = Tape()
+    both = [tape.spawn(1.0, f"{pid}.1", "git", "status") for pid in (2, 3)]
+    other = tape.spawn(1.0, "4.1", "make")
+    links = tape.link(command("a", 0.9, 2, "git status"), command("b", 0.9, 2, "make"))
+    assert [told(links[i]) for i in both] == [(None, "unknown")] * 2
+    assert told(links[other]) == ("b", "certain")

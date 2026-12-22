@@ -271,9 +271,9 @@ class _Linker:
                     action_id,
                     LIKELY,
                     "piece-of-command",
-                    f"Process {process.id} started while {action_id} was running and ran "
-                    f"{_short(ran)}, which is part of that action's command. Nothing else "
-                    "accounts for it",
+                    f"Process {process.id} started while {action_id} was running. It, or something "
+                    f"it started, ran {_short(ran)}, which is part of that action's command. "
+                    "Nothing else accounts for that action",
                     (action_id,),
                 )
 

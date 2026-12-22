@@ -172,10 +172,17 @@ that is always true, a deleted statement, a missing alternative in a pattern) an
 | Module | Faults | Not noticed at first | Not noticed now |
 |---|---|---|---|
 | redaction | 170 | 35 | 0 of 159 |
-| linker | 603 | 115 | LINKERNOW |
-| strace parser | STRACE | STRACEFIRST | STRACENOW |
+| linker | 603 | 115 | 35 of 697 |
+| strace parser | 432 | 52 | 11 of 393 |
 
-The faults still not noticed were read one by one. REMAINING
+The totals changed because the code did. The 46 faults still not noticed were read one by one. They
+change nothing that matters: comparing exact fractions of a second with "less than" instead of "less
+than or equal", the size of a cache, a check that only saves time, or whether an internal object can
+be modified.
+
+One run of this tool reported "0 of 393 not noticed" for the parser. That was false: a test was failing
+for another reason, so every fault looked noticed. The tool now refuses to start unless the tests
+pass on the unbroken code.
 
 What this found besides missing tests: an attached password such as `-pX` could hide the argument after
 it, and several lines that did nothing and were deleted. One broken parser grew to a gigabyte within

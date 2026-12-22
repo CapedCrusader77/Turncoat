@@ -81,7 +81,7 @@ so Part 3 ended there. More rounds follow under Part 4 item 8.
    unknown, wrong and wrong-"certain" for each.
 4. [x] **More property-test examples.** At least 50 times the normal number of examples per property.
    Every failure found becomes a plain, permanent test. If none are found, say so.
-5. **Break the code on purpose.** A list of small deliberate faults in the linker, parser and
+5. [x] **Break the code on purpose.** A list of small deliberate faults in the linker, parser and
    redaction, each run against the tests. Every fault is either caught, or gets a new test, or is
    shown to change nothing.
 6. [x] **Secret leaks.** Planted fake secrets in many forms, searched for in events, links, report,
