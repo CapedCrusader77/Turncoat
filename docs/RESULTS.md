@@ -364,3 +364,20 @@ my own leftovers: a failed test had left 13 small loops running. On an idle mach
 steady and agree with the first measurement (`05-slowdown.json`, 18x). Recording seems to be
 *cheaper* on a machine that is already awake, probably because an idle processor takes time to wake
 at every stop. That last part is a guess.
+
+## Real programs and long sessions
+
+Not simulated agents, but real build tools, run offline by hand to see if the recorder keeps up. While
+each ran, the kernel's own feed of process events was collected separately and compared afterwards.
+
+| Program | Events | Processes started, kernel and recording | Exits and exit codes |
+|---|---|---|---|
+| `make -j12` with gcc, 151 files | 41,525 | 614 and 614, same parents | identical |
+| Go build | 37,909 | 441 and 441, same parents | identical |
+| Python worker pools: fork, spawn, forkserver, threads | 3,978 | 340 and 340, same parents | identical |
+| Node: `exec`, and `spawnSync` in worker threads | 1,189 | 200 and 200, same parents | identical |
+| `cargo test`; `javac` and `java` | 902 | 9 and 9, same parents | identical |
+
+**A long session.** The stand-in agent caused 502,963 events in 45 seconds. Recording used 40 MB of memory,
+linking 12 s and 1.1 GB, making the report 12 s and 1.3 GB. The report is 117 MB, and opened in Chromium in
+1.5 s, with searches and filters answering at once. All of these grow in step with the number of events.

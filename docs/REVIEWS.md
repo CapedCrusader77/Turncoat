@@ -221,3 +221,9 @@ them without showing any data. That is the next piece of work (Part 4 item 10).
 
 The whole test suite was then run 10 times, five at once on four processors, without a failure. The
 recorder was compared with the kernel's own list of processes again on three sets: identical.
+
+## Round 20: ready for a real session?
+
+What would the owner meet first when recording a real agent? Real build tools and far longer sessions than
+tried so far. Both were tried, without finding a problem: see "Real programs and long sessions" in RESULTS.
+The VM guide now says how much memory linking needs.

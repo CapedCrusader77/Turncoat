@@ -76,7 +76,12 @@ not work, and that quiet does not mean clean.
 
 `turncoat link` needs the agent's actions in the format described in
 [DESIGN.md](DESIGN.md#action-log-agentjsonl). There is no importer yet, so it has to be converted by
-hand or by a small script. Leave out file contents when you do. Check three things:
+hand or by a small script. Leave out file contents when you do.
+
+Linking and the report each need about 2.5 GB of memory per million events. If the session is very long,
+link it on a larger machine.
+
+Check three things:
 
 1. Times are from the same machine's clock, in seconds. If the linker says the clocks differ, find out
    why before using `--clock-offset`.

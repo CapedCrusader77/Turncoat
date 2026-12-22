@@ -94,7 +94,8 @@ so Part 3 ended there. More rounds follow under Part 4 item 8.
    itself from the log, its program is; ordinary logging
    by the agent raises none; the design says what still gets past.
 8. [x] **More review rounds** from a fresh clone, a different area each round. *Rounds 13 to 18 found
-   nothing important.*
+   nothing important. Round 19 did, by doubting my own tools. Round 20 tried real build tools and a very
+   long session, and found nothing.*
 10. [x] **Incoming connections, the next weakness that strace can reach.** (Chosen at 22:36 UTC, after I
     had wrongly written that nothing was left.) Done when: a program that opens a port or accepts a
     connection is recorded, with the address, no data, and the time the connection arrived rather than
