@@ -1,0 +1,113 @@
+# Design
+
+```
+ agent (scripted stand-in today)
+   |  writes its own action log            strace watches it and every child
+   v                                        v
+ agent.jsonl                             events.jsonl      <- recorder
+        \                                 /
+         +---------> linker <------------+                 <- reads these two files, nothing else
+                       |
+                       v
+                  linked.json  --->  rules  --->  report.html
+```
+
+**The question:** for each thing that happened on the machine, which agent action caused it?
+
+**What "caused" means here:** the action's own code did it, or a process the action started did it,
+or a descendant of that process did it, however much later. If action A starts a server and action B
+sends it a request, files the server then opens belong to A. Influence through sockets, pipes or
+files is not traced.
+
+**What we trust:** the harness that writes the action log, and the kernel. We do not trust the
+model inside the agent. If the harness lies, Turncoat is wrong.
+
+## Files
+
+### Action log, `agent.jsonl`
+One JSON object per line. A start and an end line per action, so a crash loses only ends.
+
+```json
+{"event":"start","action_id":"a7","type":"command","time":1797970313.1,"detail":{"command":"make test"}}
+{"event":"end","action_id":"a7","time":1797970319.4,"status":"ok"}
+```
+
+`type` is one of `command`, `file_read`, `file_write`, `file_edit`, `file_delete`, `search`,
+`connect`, `other`. `detail` is optional and holds what the agent said it would do: `command`
+(text) or `argv` (list), `path`, or `host` and `port`, plus `cwd`. It never holds file contents.
+Real agents do log this. How much the linker depends on it is measured separately.
+
+### Recorded events, `events.jsonl`
+First line is a header, last line is a footer. No footer means the recording was cut short.
+
+| type | meaning | extra fields |
+|---|---|---|
+| `process_start` | a new process (threads are not processes) | `parent` |
+| `exec` | a process started running a program, or tried to | `exe`, `argv` (redacted) |
+| `process_exit` | it ended | `exit_code` or `signal` |
+| `file_open` | opened read-only | `path`, `real_path` |
+| `file_write` | **opened with write access** or truncated | `path`, `real_path` |
+| `file_rename` | renamed | `path`, `to_path` |
+| `file_delete` | file or empty directory removed | `path` |
+| `connect` | connection attempted | `family`, `address`, `port` |
+
+Every event also has `seq`, `time` (seconds, wall clock), `pid`, `tid`, `ok`, `error`, and `proc`.
+`proc` names one process *lifetime*: `812.1` is the first process seen with ID 812 and `812.2` is a
+later one that reused the number.
+
+`file_write` does not prove bytes were written. Seeing that would mean tracing `write`, and strace
+would then hand us file contents.
+
+Failed attempts are kept (`ok: false`) because a failed attempt on a secret is still interesting.
+
+### Links, `linked.json`
+Each event gets `action_id` (or null), `status`, `rule` (a short code), and `reason` (a sentence).
+
+## How the recorder works
+It runs the command under `strace -f`, reading strace's output through a pipe. Raw strace text
+holds unredacted arguments, so it is parsed in memory and never written to disk. The parser:
+
+- joins `<unfinished ...>` and `<... resumed>` halves per thread;
+- waits for a fork to return before deciding who a new process's parent is;
+- starts a new lifetime when a process ID comes back after an exit;
+- counts lines it cannot parse and reports them. It never skips silently.
+
+## How linking works
+Processes are visited from the top down.
+
+1. **Inherited.** The parent process belongs to an action, so the child does too, even after the
+   action has ended. Same status as the parent.
+2. **Exact command.** The parent is on the agent's side (belongs to no action), and the program
+   arguments equal the command of exactly one action active at that moment, and no other process
+   matches that action. **certain**
+3. **Elimination.** Several actions with the same command overlap, but timing leaves only one
+   possible pairing. **likely**
+4. **Contained command.** The arguments contain the action's command inside a wrapper such as
+   `bash -c "source env; eval '...'"`. **likely**
+5. **Exact target.** The agent process itself touched exactly the path, or address and port, that
+   one active action declared. **certain**; **likely** if some other helper process did it.
+6. **Renamed onto target.** A temporary file that was then renamed onto an action's path.
+7. **Inside target.** A path under the directory a `search` action declared. **likely**
+8. Anything else is **unknown**, with the candidates listed.
+
+*Certain* means: given a truthful log and correct clocks, the evidence fits this action and no other
+action in the log. *Likely* means the evidence points one way but another explanation exists.
+*Unknown* counts as not linked.
+
+A time window on its own is never enough for a link when the action declared something else.
+
+## Known weaknesses
+- **Hand-offs escape.** Work given to something already running (Docker, systemd, cron, `at`, a
+  language server, a tool server) is not a descendant of the action.
+- **Same thing at the same time.** Two actions reading one file at once cannot be told apart. The
+  agent's own housekeeping touching an action's exact path during that action will be linked to it,
+  wrongly.
+- **Shared clock assumed.** Different clocks for log and recording break the time windows.
+- **Not seen at all:** `io_uring` file and network calls (the recorder warns if a process sets
+  io_uring up), UDP sent without `connect`, writes through already-open files, hard and symbolic
+  link creation, permission changes, memory-mapped access after opening.
+- **strace is visible and slow.** Processes can detect it, `sudo` and other setuid programs lose
+  their privileges under it, and debuggers fail.
+- **Host names.** strace sees addresses, not names, so a named destination matches on port only.
+- **Agent log detail matters.** Without command and path details most links between the agent and
+  its direct children cannot be made safely.
