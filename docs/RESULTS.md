@@ -414,8 +414,12 @@ recorded while listening to that: the builds above, a shell, `grep` over a sourc
 files at once, and the stand-in agent's final-10 session. The kernel reported 38,967 different pairs of
 process and file. **All 38,967 were in the recording, and the recording had none that the kernel did not.**
 (In two of them a folder was renamed just after the open, and the kernel's report showed the later name.)
-This covers opens that worked, on the main disk. Failed opens, renames, deletes and connections have no such
-independent check.
+This covers opens that worked, on the main disk.
+
+**Renames and deletes.** The same, by process and name, for six programs: make, Go, cargo, git, a few shell
+commands, and 12 threads renaming at once. The kernel reported 1,058 different ones. All were recorded, and
+nothing else was. Failed attempts have no such second witness. Connections were compared with what the other
+end saw, not with the kernel.
 
 **A long session.** The stand-in agent caused 502,963 events in 45 seconds. Recording used 40 MB of memory,
 linking 12 s and 1.1 GB, making the report 12 s and 1.3 GB. The report is 117 MB, and opened in Chromium in

@@ -94,8 +94,9 @@ so Part 3 ended there. More rounds follow under Part 4 item 8.
    itself from the log, its program is; ordinary logging
    by the agent raises none; the design says what still gets past.
 8. [x] **More review rounds** from a fresh clone, a different area each round. *Rounds 13 to 18 found
-   nothing important. Round 19 did, by doubting my own tools. Round 20 tried real build tools and a very
-   long session, and found nothing.*
+   nothing important. Round 19 did, by doubting my own tools. Rounds 20 to 30 looked at what the owner
+   will meet next: real build tools, long sessions, other versions of strace, converting a log, the VM
+   guide, how strong the claims are. Most found something.*
 10. [x] **Incoming connections, the next weakness that strace can reach.** (Chosen at 22:36 UTC, after I
     had wrongly written that nothing was left.) Done when: a program that opens a port or accepts a
     connection is recorded, with the address, no data, and the time the connection arrived rather than
@@ -107,4 +108,9 @@ so Part 3 ended there. More rounds follow under Part 4 item 8.
     all (linker 8), and final-10 was written for it: 92.1%, no wrong link.*
 
 At the end: rerun everything from a fresh clone, update `docs/MORNING_REPORT.md` with actual start
-and end times, commit, push, stop.
+and end times, commit, push, stop. *Done.*
+
+## Where to resume
+Everything asked for is finished except Part 2 items 5 to 7, which wait for the owner's decision (DECISIONS
+13, 19 and 21). The other open questions are in `docs/MORNING_REPORT.md` under "Decide first". The most
+valuable next step is a few short recordings of a real agent, following `docs/VM_GUIDE.md`.
