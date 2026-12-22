@@ -20,6 +20,7 @@ EVENT_TYPES = (
     "file_open",
     "file_write",
     "file_rename",
+    "file_link",
     "file_delete",
     "connect",
 )

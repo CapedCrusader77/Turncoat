@@ -330,7 +330,8 @@ def test_corrupted_recording_is_refused(tmp_path: Path, text: str, message: str)
 def test_fast_and_ordinary_tracing_record_the_same_events(tmp_path: Path) -> None:
     code = (
         "import os, socket, subprocess, threading\n"
-        "open('a', 'w'); os.rename('a', 'b'); os.unlink('b')\n"
+        "open('a', 'w'); os.link('a', 'c'); os.symlink('a', 'd'); os.unlink('c'); os.unlink('d')\n"
+        "os.rename('a', 'b'); os.unlink('b')\n"
         "threading.Thread(target=open, args=('/etc/hostname',)).start()\n"
         "socket.socket().connect_ex(('127.0.0.1', 9))\n"
         "subprocess.run(['/bin/sh', '-c', '/bin/cat missing; /bin/true & exec /bin/true'])\n"

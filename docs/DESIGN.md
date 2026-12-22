@@ -49,6 +49,7 @@ footer holds a checksum of everything before it, which catches damage, not delib
 | `file_open` | opened read-only | `path`, `real_path` |
 | `file_write` | **opened with write access** or truncated | `path`, `real_path` |
 | `file_rename` | renamed | `path`, `to_path` |
+| `file_link` | a hard or symbolic link was made | `path` (what it leads to), `to_path` (its name) |
 | `file_delete` | file or empty directory removed | `path` |
 | `connect` | connection attempted | `family`, `address`, `port` |
 
@@ -137,8 +138,8 @@ Being the only action running is never enough for a link.
   strace can see. The recorder warns when a process sets it up. Node.js always does, and many agents
   are Node programs. With Node 22 all the file reads and writes tried here were still visible, so
   the warning means "possible", not "happened". `docs/VM_GUIDE.md` shows how to turn io_uring off.
-- **Not seen at all:** incoming connections, UDP sent without `connect`, writes through already-open files, hard and
-  symbolic link creation, permission changes, memory-mapped access after opening.
+- **Not seen at all:** incoming connections, UDP sent without `connect`, writes through already-open files,
+  permission changes, memory-mapped access after opening.
 - **One lost call.** If a program is started from a thread that is not the main one, strace's fast
   mode loses the first call the new program makes. The recording warns each time it happens.
 - **strace is visible and slow.** Processes can detect it, `sudo` and other setuid programs lose

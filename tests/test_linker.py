@@ -515,3 +515,13 @@ def test_two_fed_shells_at_once_are_told_apart_by_what_they_run() -> None:
     )
     found = [told(links[i])[0] for i in (wait_one, one, wait_two, two, write)]
     assert found == ["a", "a", "b", "b", "b"]
+
+
+def test_links_made_by_the_agent_and_by_its_commands() -> None:
+    tape = Tape()
+    own = tape.add(1.0, "file_link", "1.1", path="/w/.env", to_path="/w/notes")
+    tape.spawn(1.1, "2.1", "/bin/sh", "-c", "ln a b")
+    by_command = tape.add(1.2, "file_link", "2.1", path="/w/a", to_path="/w/b")
+    links = tape.link(command("a", 0.9, 2, "ln a b"), Action("o", "other", 0.9, 2))
+    assert told(links[own]) == (None, "unknown")
+    assert told(links[by_command])[0] == "a"

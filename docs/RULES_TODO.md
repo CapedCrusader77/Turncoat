@@ -38,6 +38,8 @@ class MyRule:
   gap in the answer key was allowed for.
 - When several actions fit equally well, the link is `unknown` but `item.link.candidates` names them.
   For two identical commands that may be all you need: whichever it was, it was the same command.
+- `file_link` events show a file being given another name. `ln .env notes; cat notes` opens `notes`,
+  and for a hard link nothing about that open says `.env`. The baseline rule misses it.
 - Links are made after the session ends and may use later events (a temporary file is linked when it
   is renamed). A live version of a rule would see slightly weaker links.
 - Add it to `baseline_rules()` or pass it to `run_rules()` yourself. There is no evaluator yet: it was

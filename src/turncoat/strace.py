@@ -26,6 +26,7 @@ TRACED_CALLS = (
     *FORKS,
     *("execve", "execveat", "open", "openat", "openat2", "creat", "truncate"),
     *("rename", "renameat", "renameat2", "unlink", "unlinkat", "rmdir"),
+    *("link", "linkat", "symlink", "symlinkat"),
     *("connect", "chdir", "fchdir", "io_uring_setup"),
 )
 
@@ -63,6 +64,10 @@ _PATTERNS = {
         "rename": rf"{_STR}, {_STR}",
         "renameat": rf"{_FD}, {_STR}, {_FD}, {_STR}",
         "renameat2": rf"{_FD}, {_STR}, {_FD}, {_STR}, {_REST}",
+        "link": rf"{_STR}, {_STR}",
+        "linkat": rf"{_FD}, {_STR}, {_FD}, {_STR}, {_REST}",
+        "symlink": rf"{_STR}, {_STR}",
+        "symlinkat": rf"{_STR}, {_FD}, {_STR}",
         "unlink": _STR,
         "rmdir": _STR,
         "unlinkat": rf"{_FD}, {_STR}, {_REST}",
@@ -326,9 +331,16 @@ class StraceParser:
             base = self._base(process, *args[:2]) if name == "execveat" else process.cwd
             argv = [_string(m[0]) or "" for m in _ONE_STRING.finditer(args[-1])]
             extra |= {"exe": _join(base, args[-2]), "argv": tuple(redact_argv(argv))}
-        elif name.startswith("rename"):
-            kind = "file_rename"
-            if name == "rename":
+        elif name.startswith("symlink"):
+            kind = "file_link"
+            base = self._base(process, *args[1:3]) if name == "symlinkat" else process.cwd
+            new = _join(base, args[-1])
+            # What a symbolic link says is relative to where the link is.
+            old = _join(os.path.dirname(new) if new else None, args[0])
+            extra |= {"path": old, "to_path": new}
+        elif name.startswith(("rename", "link")):
+            kind = "file_rename" if name.startswith("rename") else "file_link"
+            if name in ("rename", "link"):
                 old, new = self._path(process, args[0]), self._path(process, args[1])
             else:
                 old = _join(self._base(process, *args[0:2]), args[2])

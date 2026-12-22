@@ -116,3 +116,14 @@ recording itself. Three times each.
 | minor | The io_uring warning was repeated for each setup call, and given even when the kernel refused | Once per process, and only if it worked |
 
 gdb cannot debug a program while being recorded, as the design says.
+
+## Round 10: numbers in the documents, very long sessions, packaging
+
+| Rank | Found | Done |
+|---|---|---|
+| none | Every number in `docs/RESULTS.md` was compared with the saved files by script. All match, apart from the corrections explained there | |
+| none | A session of 300,000 events and 1,500 actions links in 5 s and needs 656 MB of memory at most | |
+| none | A copy installed from a wheel, away from the source, records, links and reports | |
+
+Nothing found. Afterwards two known weaknesses were worked on: tampering with the evidence is now
+noticed in the obvious cases, and creating links is recorded.

@@ -509,3 +509,26 @@ def test_working_directory_is_learned_from_the_calls_themselves() -> None:
 def test_impossible_escape_is_not_a_crash() -> None:
     events, _ = parse(START + r'10 2.0 unlink("/w/\777") = 0' + "\n")
     assert of_type(events, "file_delete")[0].path == "/w/\udcff"
+
+
+def test_links_show_what_they_lead_to() -> None:
+    events, parser = parse(
+        START
+        + """
+10 2.0 link(".env", "notes") = 0
+10 2.1 linkat(AT_FDCWD</w>, ".env", 5</tmp>, "x", 0) = 0
+10 2.2 symlink("../.env", "sub/plain") = 0
+10 2.3 symlink("/etc/shadow", "/tmp/y") = 0
+10 2.4 symlinkat("a", 5</tmp>, "z") = 0
+10 2.5 link("gone", "never") = -1 ENOENT (No such file or directory)
+"""
+    )
+    assert [(e.to_path, e.path, e.ok) for e in of_type(events, "file_link")] == [
+        ("/w/notes", "/w/.env", True),
+        ("/tmp/x", "/w/.env", True),
+        ("/w/sub/plain", "/w/.env", True),
+        ("/tmp/y", "/etc/shadow", True),
+        ("/tmp/z", "/tmp/a", True),
+        ("/w/never", "/w/gone", False),
+    ]
+    assert not parser.unparsed

@@ -24,6 +24,7 @@ const kindOf = (event) =>
 function describe(event) {
   if (event.argv) return event.argv.join(" ");
   if (event.type === "file_rename") return `${event.path} → ${event.to_path}`;
+  if (event.type === "file_link") return `${event.to_path} now leads to ${event.path}`;
   if (event.path) return event.real_path ? `${event.path} → ${event.real_path}` : event.path;
   if (event.type === "connect") {
     const place = event.address || event.family;

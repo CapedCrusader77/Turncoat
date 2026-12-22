@@ -609,6 +609,7 @@ _COULD_DO = {
     "file_open": ("file_read", "file_write", "file_edit", "search", "other"),
     "file_write": ("file_write", "file_edit", "other"),
     "file_rename": ("file_write", "file_edit", "other"),
+    "file_link": ("other",),
     "file_delete": ("file_write", "file_edit", "file_delete", "other"),
     "connect": ("connect", "other"),
 }
