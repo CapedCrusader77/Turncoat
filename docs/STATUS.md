@@ -12,7 +12,7 @@ report.
 - [x] 2 Rules and design
 - [x] 3 Stand-in agent
 - [x] 4 Recorder
-- [ ] 5 Linker
+- [x] 5 Linker
 - [ ] 6 Measure: development set, then final set once
 - [ ] 7 Commands
 - [ ] 8 Rule interface and two baseline rules

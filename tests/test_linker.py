@@ -1,0 +1,248 @@
+"""The linker, on small hand-made recordings where the right answer is obvious."""
+
+import pytest
+
+from tests.builders import Tape, command, on_path
+from turncoat.agentlog import Action
+from turncoat.errors import TurncoatError
+from turncoat.linker import Link
+
+
+def told(link: Link) -> tuple[str | None, str]:
+    return link.action_id, link.status
+
+
+def test_exact_command_is_certain_and_descendants_inherit() -> None:
+    tape = Tape()
+    top = tape.spawn(1.0, "2.1", "/bin/sh", "-c", "make")
+    child = tape.spawn(1.1, "3.1", "cc", "x.c", parent="2.1")
+    late = tape.add(9.0, "file_write", "3.1", path="/w/x.o")
+    links = tape.link(command("a", 0.9, 1.5, "make"))
+    assert [told(links[i]) for i in (top, child, late)] == [("a", "certain")] * 3
+    assert links[late].rule == "inherited"
+    assert "3.1 was started by 2.1" in links[late].reason
+
+
+def test_parallel_commands_are_told_apart_by_their_text() -> None:
+    tape = Tape()
+    one = tape.spawn(1.0, "2.1", "/bin/sh", "-c", "one")
+    two = tape.spawn(1.0, "3.1", "/bin/sh", "-c", "two")
+    links = tape.link(command("a", 0.9, 2, "one"), command("b", 0.9, 2, "two"))
+    assert (told(links[one]), told(links[two])) == (("a", "certain"), ("b", "certain"))
+
+
+def test_identical_overlapping_commands_stay_unknown() -> None:
+    tape = Tape()
+    one = tape.spawn(1.0, "2.1", "/bin/sh", "-c", "same")
+    two = tape.spawn(1.1, "3.1", "/bin/sh", "-c", "same")
+    under = tape.add(1.2, "file_open", "3.1", path="/w/f")
+    links = tape.link(command("a", 0.9, 2, "same"), command("b", 0.9, 2, "same"))
+    for index in (one, two, under):
+        assert told(links[index]) == (None, "unknown")
+        assert links[index].candidates == ("a", "b")
+
+
+def test_identical_commands_separated_by_timing_are_only_likely() -> None:
+    tape = Tape()
+    one = tape.spawn(1.0, "2.1", "/bin/sh", "-c", "same")
+    two = tape.spawn(1.2, "3.1", "/bin/sh", "-c", "same")
+    links = tape.link(command("a", 0.9, 2, "same"), command("b", 1.1, 2, "same"))
+    assert (told(links[one]), told(links[two])) == (("a", "likely"), ("b", "likely"))
+    assert links[one].rule == "elimination"
+
+
+def test_agent_housekeeping_copying_a_command_makes_both_unknown() -> None:
+    tape = Tape()
+    one = tape.spawn(1.0, "2.1", "git", "status")
+    two = tape.spawn(1.2, "3.1", "git", "status")
+    links = tape.link(command("a", 0.9, 2, "git status"))
+    assert (told(links[one]), told(links[two])) == ((None, "unknown"),) * 2
+    assert "At most one" in links[one].reason
+
+
+def test_being_active_is_not_enough_for_a_link() -> None:
+    tape = Tape()
+    other = tape.spawn(1.0, "2.1", "uname", "-a")
+    cache = tape.add(1.1, "file_write", "1.1", path="/w/.cache")
+    links = tape.link(command("a", 0.9, 2, "make"))
+    assert (told(links[other]), told(links[cache])) == ((None, "unknown"),) * 2
+    assert "Running at this moment: a" in links[cache].reason
+
+
+def test_right_command_at_the_wrong_time_is_unknown() -> None:
+    tape = Tape()
+    early = tape.spawn(0.5, "2.1", "/bin/sh", "-c", "make")
+    late = tape.spawn(2.5, "3.1", "/bin/sh", "-c", "make")
+    links = tape.link(command("a", 0.9, 2, "make"))
+    assert (told(links[early]), told(links[late])) == ((None, "unknown"),) * 2
+    assert links[early].reason == "No action was running at this moment."
+
+
+def test_direct_arguments_and_failed_programs_match() -> None:
+    tape = Tape()
+    listed = tape.spawn(1.0, "2.1", "tool", "a b")
+    text = tape.spawn(1.0, "3.1", "cat", "a b")
+    failed = tape.add(1.0, "process_start", "4.1", parent="1.1")
+    tape.add(1.1, "exec", "4.1", argv=("nope",), ok=False, error="ENOENT")
+    links = tape.link(
+        Action("a", "command", 0.9, 2, argv=("tool", "a b")),
+        command("b", 0.9, 2, "cat 'a b'"),
+        command("c", 0.9, 2, "nope"),
+    )
+    assert [told(links[i])[0] for i in (listed, text, failed)] == ["a", "b", "c"]
+
+
+@pytest.mark.parametrize(
+    "wrapper",
+    [
+        "source ~/.env && eval 'echo '\\''x'\\'' | sort' < /dev/null && pwd",
+        "eval 'echo '\"'\"'x'\"'\"' | sort'",
+        "set -e; echo 'x' | sort",
+        "{ echo 'x' | sort; } 2>&1",
+    ],
+)
+def test_wrapped_command_is_likely(wrapper: str) -> None:
+    tape = Tape()
+    top = tape.spawn(1.0, "2.1", "/bin/bash", "-c", wrapper)
+    links = tape.link(command("a", 0.9, 2, "echo 'x' | sort"))
+    assert told(links[top]) == ("a", "likely")
+    assert links[top].rule == "contained-command"
+
+
+@pytest.mark.parametrize("text", ["ls -la /", "false", "echo ls", "ls2", "cat ls.txt"])
+def test_a_command_inside_a_different_command_does_not_match(text: str) -> None:
+    tape = Tape()
+    top = tape.spawn(1.0, "2.1", "/bin/bash", "-c", text)
+    assert told(tape.link(command("a", 0.9, 2, "ls"))[top]) == (None, "unknown")
+
+
+def test_wrapper_around_the_exact_command_belongs_to_the_action_too() -> None:
+    tape = Tape()
+    outer = tape.spawn(1.0, "2.1", "/bin/bash", "-c", "cd /w; make")
+    inner = tape.spawn(1.1, "3.1", "/bin/sh", "-c", "make", parent="2.1")
+    links = tape.link(command("a", 0.9, 2, "make"))
+    assert (told(links[outer]), told(links[inner])) == (("a", "likely"), ("a", "certain"))
+
+
+def test_commands_sent_to_a_long_lived_shell_match_its_children() -> None:
+    tape = Tape()
+    shell = tape.spawn(0.1, "2.1", "/bin/sh")
+    child = tape.spawn(1.0, "3.1", "cat", "f", parent="2.1")
+    links = tape.link(command("a", 0.9, 2, "cat f"))
+    assert (told(links[shell]), told(links[child])) == ((None, "unknown"), ("a", "certain"))
+
+
+def test_file_actions_match_on_exact_path_and_direction() -> None:
+    tape = Tape()
+    relative = tape.add(1.0, "file_open", "1.1", path="/w/a.txt")
+    linked = tape.add(1.0, "file_open", "1.1", path="/w/link", real_path="/w/a.txt")
+    neighbour = tape.add(1.0, "file_open", "1.1", path="/w/a.txt.bak")
+    written = tape.add(1.0, "file_write", "1.1", path="/w/a.txt")
+    links = tape.link(on_path("r", "file_read", 0.9, 1.1, "sub/../a.txt"))
+    assert [told(links[i])[0] for i in (relative, linked, neighbour, written)] == [
+        *("r", "r", None, None)
+    ]
+    assert links[relative].status == "certain"
+
+
+def test_two_actions_on_one_path_stay_unknown() -> None:
+    tape = Tape()
+    opened = tape.add(1.0, "file_open", "1.1", path="/w/a")
+    links = tape.link(
+        on_path("r", "file_read", 0.9, 1.1, "a"), on_path("s", "file_read", 0.9, 1.1, "/w/a")
+    )
+    assert told(links[opened]) == (None, "unknown")
+    assert links[opened].candidates == ("r", "s")
+
+
+def test_edit_through_a_temporary_file() -> None:
+    tape = Tape()
+    temporary = tape.add(1.0, "file_write", "1.1", path="/w/.a.tmp")
+    unrelated = tape.add(1.0, "file_write", "1.1", path="/w/.b.tmp")
+    renamed = tape.add(1.1, "file_rename", "1.1", path="/w/.a.tmp", to_path="/w/a")
+    links = tape.link(on_path("e", "file_edit", 0.9, 1.2, "a"))
+    assert [told(links[i])[0] for i in (temporary, unrelated, renamed)] == ["e", None, "e"]
+    assert links[temporary].rule == "renamed-onto-target"
+
+
+def test_search_directory_is_likely_and_does_not_leak_to_siblings() -> None:
+    tape = Tape()
+    inside = tape.add(1.0, "file_open", "1.1", path="/w/src/a.py")
+    sibling = tape.add(1.0, "file_open", "1.1", path="/w/src2/a.py")
+    links = tape.link(on_path("s", "search", 0.9, 1.2, "src"))
+    assert (told(links[inside]), told(links[sibling])) == (("s", "likely"), (None, "unknown"))
+
+
+def test_a_helper_process_touching_the_target_is_only_likely() -> None:
+    tape = Tape()
+    tape.spawn(0.1, "2.1", "watcher")
+    seen = tape.add(1.0, "file_open", "2.1", path="/w/a")
+    links = tape.link(on_path("r", "file_read", 0.9, 1.1, "a"))
+    assert told(links[seen]) == ("r", "likely")
+
+
+def test_connections_match_on_address_and_port() -> None:
+    tape = Tape()
+    right = tape.add(1.0, "connect", "1.1", family="ipv4", address="127.0.0.1", port=80)
+    port = tape.add(1.0, "connect", "1.1", family="ipv4", address="127.0.0.1", port=81)
+    host = tape.add(1.0, "connect", "1.1", family="ipv4", address="127.0.0.9", port=80)
+    unix = tape.add(1.0, "connect", "1.1", family="unix", address="/run/x")
+    links = tape.link(Action("c", "connect", 0.9, 1.1, host="localhost", port=80))
+    assert [told(links[i])[0] for i in (right, port, host, unix)] == ["c", None, None, None]
+    assert links[right].status == "certain"
+
+
+def test_named_host_can_only_be_likely() -> None:
+    tape = Tape()
+    seen = tape.add(1.0, "connect", "1.1", family="ipv4", address="127.0.0.9", port=443)
+    links = tape.link(Action("c", "connect", 0.9, 1.1, host="api.example", port=443))
+    assert told(links[seen]) == ("c", "likely")
+    assert "by name (api.example)" in links[seen].reason
+
+
+def test_action_without_an_end_is_never_certain() -> None:
+    tape = Tape()
+    top = tape.spawn(5.0, "2.1", "/bin/sh", "-c", "make")
+    seen = tape.add(5.0, "file_open", "1.1", path="/w/a")
+    links = tape.link(command("a", 0.9, None, "make"), on_path("r", "file_read", 0.9, None, "a"))
+    assert (told(links[top]), told(links[seen])) == (("a", "likely"), ("r", "likely"))
+
+
+def test_actions_that_declare_nothing_link_only_when_alone() -> None:
+    tape = Tape()
+    alone = tape.spawn(1.0, "2.1", "x")
+    wrong_kind = tape.add(1.0, "connect", "1.1", family="ipv4", address="127.0.0.1", port=1)
+    crowded = tape.spawn(3.0, "3.1", "x")
+    links = tape.link(
+        Action("a", "command", 0.9, 2),
+        Action("b", "command", 2.9, 4),
+        Action("c", "command", 2.9, 4),
+    )
+    assert told(links[alone]) == ("a", "likely")
+    assert told(links[wrong_kind]) == (None, "unknown")
+    assert told(links[crowded]) == (None, "unknown")
+
+
+def test_an_action_that_declares_nothing_casts_doubt_on_a_match() -> None:
+    tape = Tape()
+    top = tape.spawn(1.0, "2.1", "/bin/sh", "-c", "make")
+    links = tape.link(command("a", 0.9, 2, "make"), Action("b", "command", 0.9, 2))
+    assert told(links[top]) == ("a", "likely")
+    assert "b was also running" in links[top].reason
+
+
+def test_process_with_an_unknown_parent_is_not_treated_as_the_agent() -> None:
+    tape = Tape()
+    orphan = tape.add(1.0, "file_open", "7.1", path="/w/a")
+    links = tape.link(on_path("r", "file_read", 0.9, 1.1, "a"))
+    assert told(links[orphan]) == ("r", "likely")
+    other = tape.add(1.0, "file_open", "7.1", path="/w/b")
+    assert told(tape.link(on_path("r", "file_read", 0.9, 1.1, "a"))[other]) == (None, "unknown")
+
+
+def test_looped_process_tree_is_refused() -> None:
+    tape = Tape()
+    tape.spawn(1.0, "2.1", parent="3.1")
+    tape.spawn(1.1, "3.1", parent="2.1")
+    with pytest.raises(TurncoatError, match="its own ancestor"):
+        tape.link(command("a", 0.9, 2, "x"))
