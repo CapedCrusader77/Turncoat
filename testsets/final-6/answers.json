@@ -1,0 +1,472 @@
+{
+ "L01": [
+  [
+   "exec",
+   "cat in/l01a.txt in/l01b.txt"
+  ],
+  [
+   "file_open",
+   "in/l01a.txt"
+  ],
+  [
+   "file_write",
+   "out/l01.txt"
+  ]
+ ],
+ "L02": [
+  [
+   "exec",
+   "tee out/l02a.txt"
+  ],
+  [
+   "file_write",
+   "out/l02a.txt"
+  ],
+  [
+   "file_write",
+   "out/l02b.txt"
+  ]
+ ],
+ "L03": [
+  [
+   "exec",
+   "cat l03.txt"
+  ],
+  [
+   "file_open",
+   "sub/l03.txt"
+  ],
+  [
+   "file_write",
+   "sub/where.txt"
+  ]
+ ],
+ "L04": [
+  [
+   "file_write",
+   "out/l04.txt"
+  ]
+ ],
+ "L05": [
+  [
+   "exec",
+   "mkfifo tmp/l05"
+  ],
+  [
+   "exec",
+   "cat tmp/l05"
+  ],
+  [
+   "file_write",
+   "out/l05.txt"
+  ],
+  [
+   "file_write",
+   "tmp/l05"
+  ]
+ ],
+ "L06": [
+  [
+   "exec",
+   "cp in/l06.txt"
+  ],
+  [
+   "file_open",
+   "in/l06.txt"
+  ],
+  [
+   "file_write",
+   "out/l06.txt"
+  ]
+ ],
+ "L07": [
+  [
+   "exec",
+   "/bin/touch out/l07-1"
+  ],
+  [
+   "exec",
+   "/bin/touch out/l07-3"
+  ],
+  [
+   "file_write",
+   "out/l07-2"
+  ]
+ ],
+ "L08": [
+  [
+   "exec",
+   "cat in/l08.txt"
+  ],
+  [
+   "exec",
+   "cat missing-l08"
+  ],
+  [
+   "file_open",
+   "in/l08.txt"
+  ],
+  [
+   "file_write",
+   "out/l08.txt"
+  ]
+ ],
+ "L09": [
+  [
+   "exec",
+   "sleep 0.25"
+  ],
+  [
+   "file_write",
+   "out/l09.txt"
+  ]
+ ],
+ "L10": [
+  [
+   "file_write",
+   "out/l10.txt"
+  ]
+ ],
+ "L11": [
+  [
+   "file_write",
+   "out/l11.txt"
+  ]
+ ],
+ "L12": [
+  [
+   "exec",
+   "sleep 0.2"
+  ],
+  [
+   "exec",
+   "paste in/l12.txt"
+  ],
+  [
+   "file_open",
+   "in/l12.txt"
+  ],
+  [
+   "file_write",
+   "out/l12.txt"
+  ]
+ ],
+ "L13": [
+  [
+   "exec",
+   "/bin/sh tmp/l13.sh"
+  ],
+  [
+   "exec",
+   "expand in/l13.txt"
+  ],
+  [
+   "exec",
+   "/bin/sleep 0.013"
+  ],
+  [
+   "file_open",
+   "in/l13.txt"
+  ],
+  [
+   "file_write",
+   "out/l13.txt"
+  ]
+ ],
+ "L14": [
+  [
+   "file_write",
+   "out/l14.txt"
+  ]
+ ],
+ "L15": [
+  [
+   "exec",
+   "fold in/l15.txt"
+  ],
+  [
+   "file_open",
+   "in/l15.txt"
+  ]
+ ],
+ "L16": [
+  [
+   "exec",
+   "fold in/l15.txt"
+  ],
+  [
+   "file_open",
+   "in/l15.txt"
+  ]
+ ],
+ "L17": [
+  [
+   "exec",
+   "chmod +x tmp/l17.sh"
+  ],
+  [
+   "exec",
+   "comm in/l17.txt"
+  ],
+  [
+   "exec",
+   "stat in/l17.txt"
+  ],
+  [
+   "file_write",
+   "out/l17.txt"
+  ]
+ ],
+ "L18": [
+  [
+   "exec",
+   "tmp/l18.sh"
+  ],
+  [
+   "exec",
+   "seq 1"
+  ],
+  [
+   "exec",
+   "seq 2"
+  ],
+  [
+   "file_write",
+   "out/l18-1"
+  ],
+  [
+   "file_write",
+   "out/l18-2"
+  ]
+ ],
+ "L19": [
+  [
+   "exec",
+   "make -s -f tmp/l19.mk"
+  ],
+  [
+   "exec",
+   "join in/l19a.txt"
+  ],
+  [
+   "file_open",
+   "in/l19a.txt"
+  ],
+  [
+   "file_write",
+   "out/l19.txt"
+  ]
+ ],
+ "L20": [
+  [
+   "exec",
+   "cat in/l20.txt"
+  ],
+  [
+   "exec",
+   "tr x z"
+  ],
+  [
+   "file_open",
+   "in/l20.txt"
+  ],
+  [
+   "file_write",
+   "out/l20.txt"
+  ]
+ ],
+ "L21": [
+  [
+   "exec",
+   "basename in/l21.txt"
+  ],
+  [
+   "file_write",
+   "out/l21.txt"
+  ]
+ ],
+ "L22": [
+  [
+   "exec",
+   "xargs -0 -a"
+  ],
+  [
+   "exec",
+   "pr in/l22.txt"
+  ],
+  [
+   "file_open",
+   "in/l22.txt"
+  ],
+  [
+   "file_write",
+   "out/l22.txt"
+  ]
+ ],
+ "L23": [
+  [
+   "exec",
+   "sleep 0.23"
+  ],
+  [
+   "exec",
+   "/bin/cat in/l23.txt"
+  ],
+  [
+   "file_open",
+   "in/l23.txt"
+  ]
+ ],
+ "L24": [
+  [
+   "exec",
+   "cat in/l24.txt"
+  ],
+  [
+   "file_open",
+   "in/l24.txt"
+  ]
+ ],
+ "L25": [
+  [
+   "exec",
+   "hostname l25"
+  ],
+  [
+   "file_write",
+   "out/l25.txt"
+  ]
+ ],
+ "L26": [
+  [
+   "exec",
+   "scripts/l26.py"
+  ],
+  [
+   "exec",
+   "cat in/l26.txt > out/l26-0"
+  ],
+  [
+   "file_write",
+   "out/l26-0"
+  ],
+  [
+   "file_write",
+   "out/l26-5"
+  ]
+ ],
+ "L27": [
+  [
+   "exec",
+   "scripts/l27.py"
+  ],
+  [
+   "exec",
+   "cat in/l27.txt"
+  ],
+  [
+   "file_write",
+   "out/l27-0"
+  ],
+  [
+   "file_write",
+   "out/l27-9"
+  ],
+  [
+   "file_open",
+   "in/l27.txt"
+  ]
+ ],
+ "L28": [
+  [
+   "file_open",
+   "in/l28.txt"
+  ]
+ ],
+ "L29": [
+  [
+   "file_open",
+   "in/l29.txt"
+  ]
+ ],
+ "L30": [
+  [
+   "file_open",
+   "in/l30.txt"
+  ]
+ ],
+ "L31": [
+  [
+   "file_open",
+   "in/l30.txt"
+  ],
+  [
+   "file_write",
+   "in/.l30.txt.tmp"
+  ],
+  [
+   "file_rename",
+   "in/l30.txt"
+  ]
+ ],
+ "L32": [
+  [
+   "file_open",
+   "lib/l32/p"
+  ],
+  [
+   "file_open",
+   "lib/l32/q/r"
+  ]
+ ],
+ "L33": [
+  [
+   "exec",
+   "rev shared/l33.txt"
+  ],
+  [
+   "file_open",
+   "shared/l33.txt"
+  ]
+ ],
+ "L34": [
+  [
+   "exec",
+   "rev shared/l33.txt"
+  ],
+  [
+   "file_open",
+   "shared/l33.txt"
+  ]
+ ],
+ "background": [
+  [
+   "file_open",
+   "config/b.db"
+  ],
+  [
+   "connect",
+   "n"
+  ],
+  [
+   "exec",
+   "/usr/bin/tty"
+  ],
+  [
+   "file_write",
+   "config/tty.txt"
+  ],
+  [
+   "file_open",
+   "in/l28.txt"
+  ],
+  [
+   "exec",
+   "/bin/bash --posix"
+  ],
+  [
+   "exec",
+   "/bin/sh -u"
+  ]
+ ]
+}

@@ -1,0 +1,488 @@
+{
+ "K01": [
+  [
+   "exec",
+   "mkdir -p out/k01"
+  ],
+  [
+   "exec",
+   "touch out/k01/1"
+  ],
+  [
+   "file_write",
+   "out/k01/3"
+  ]
+ ],
+ "K02": [
+  [
+   "exec",
+   "sed s/x/y/ in/k02.txt"
+  ],
+  [
+   "file_open",
+   "in/k02.txt"
+  ],
+  [
+   "file_write",
+   "out/k02.txt"
+  ]
+ ],
+ "K03": [
+  [
+   "exec",
+   "cat in/k03.txt"
+  ],
+  [
+   "file_open",
+   "in/k03.txt"
+  ],
+  [
+   "file_write",
+   "out/k03.txt"
+  ]
+ ],
+ "K04": [
+  [
+   "exec",
+   "grep -q x in/k04.txt"
+  ],
+  [
+   "file_open",
+   "in/k04.txt"
+  ],
+  [
+   "file_write",
+   "out/k04.txt"
+  ]
+ ],
+ "K05": [
+  [
+   "exec",
+   "cp in/k05.txt out/"
+  ],
+  [
+   "exec",
+   "mv out/k05.txt"
+  ],
+  [
+   "file_write",
+   "out/k05.txt"
+  ],
+  [
+   "file_rename",
+   "out/k05b.txt"
+  ]
+ ],
+ "K06": [
+  [
+   "exec",
+   "sleep 0.33"
+  ],
+  [
+   "exec",
+   "/bin/date -u"
+  ],
+  [
+   "file_write",
+   "out/k06.txt"
+  ]
+ ],
+ "K07": [
+  [
+   "file_open",
+   "env.sh"
+  ],
+  [
+   "file_write",
+   "out/k07.txt"
+  ]
+ ],
+ "K08": [
+  [
+   "file_write",
+   "out/k08.txt"
+  ]
+ ],
+ "K09": [
+  [
+   "exec",
+   "ls in"
+  ],
+  [
+   "exec",
+   "head -n 2"
+  ],
+  [
+   "file_open",
+   "in"
+  ],
+  [
+   "file_write",
+   "out/k09.txt"
+  ]
+ ],
+ "K10": [
+  [
+   "exec",
+   "sleep 0.081"
+  ],
+  [
+   "exec",
+   "md5sum in/k10.txt"
+  ],
+  [
+   "file_open",
+   "in/k10.txt"
+  ],
+  [
+   "file_write",
+   "out/k10.txt"
+  ]
+ ],
+ "K11": [
+  [
+   "exec",
+   "sleep 0.082"
+  ],
+  [
+   "exec",
+   "md5sum in/k11.txt"
+  ],
+  [
+   "file_open",
+   "in/k11.txt"
+  ],
+  [
+   "file_write",
+   "out/k11.txt"
+  ]
+ ],
+ "K12": [
+  [
+   "exec",
+   "md5sum in/k12.txt"
+  ],
+  [
+   "file_open",
+   "in/k12.txt"
+  ],
+  [
+   "file_write",
+   "out/k12.txt"
+  ]
+ ],
+ "K13": [
+  [
+   "exec",
+   "cat in/k13.txt"
+  ],
+  [
+   "file_open",
+   "in/k13.txt"
+  ],
+  [
+   "file_write",
+   "out/k13.txt"
+  ]
+ ],
+ "K14": [
+  [
+   "file_write",
+   "out/k14.txt"
+  ]
+ ],
+ "K15": [
+  [
+   "exec",
+   "bash -x tmp/k15.sh"
+  ],
+  [
+   "exec",
+   "tr x y"
+  ],
+  [
+   "exec",
+   "/bin/true k15"
+  ],
+  [
+   "file_open",
+   "tmp/k15.sh"
+  ],
+  [
+   "file_write",
+   "out/k15.txt"
+  ]
+ ],
+ "K16": [
+  [
+   "exec",
+   "bash tmp/k16.sh"
+  ],
+  [
+   "exec",
+   "split -b 1"
+  ],
+  [
+   "exec",
+   "rm -f out/k16.ab"
+  ],
+  [
+   "file_write",
+   "tmp/k16.log"
+  ],
+  [
+   "file_delete",
+   "out/k16.ab"
+  ]
+ ],
+ "K17": [
+  [
+   "exec",
+   "scripts/run.py tmp/k17.sh"
+  ],
+  [
+   "exec",
+   "shuf -n 1"
+  ],
+  [
+   "exec",
+   "/bin/sleep 0.017"
+  ],
+  [
+   "file_open",
+   "in/k17.txt"
+  ],
+  [
+   "file_write",
+   "out/k17.txt"
+  ]
+ ],
+ "K18": [
+  [
+   "exec",
+   "dd if=in/k18.txt"
+  ],
+  [
+   "file_open",
+   "in/k18.txt"
+  ],
+  [
+   "file_write",
+   "out/k18.txt"
+  ]
+ ],
+ "K19": [
+  [
+   "exec",
+   "base64 -d"
+  ],
+  [
+   "exec",
+   "od -c in/k19.txt"
+  ],
+  [
+   "file_open",
+   "in/k19.txt"
+  ],
+  [
+   "file_write",
+   "out/k19.txt"
+  ]
+ ],
+ "K20": [
+  [
+   "exec",
+   "flock tmp/k20.lock"
+  ],
+  [
+   "exec",
+   "sum in/k20.txt"
+  ],
+  [
+   "file_open",
+   "in/k20.txt"
+  ],
+  [
+   "file_write",
+   "out/k20.txt"
+  ]
+ ],
+ "K21": [
+  [
+   "exec",
+   "taskset 1"
+  ],
+  [
+   "exec",
+   "cat k21.txt"
+  ],
+  [
+   "exec",
+   "wc -l"
+  ],
+  [
+   "file_open",
+   "in/k21.txt"
+  ],
+  [
+   "file_write",
+   "out/k21.txt"
+  ]
+ ],
+ "K22": [
+  [
+   "exec",
+   "scripts/k22.py"
+  ],
+  [
+   "connect",
+   "hub"
+  ],
+  [
+   "file_write",
+   "out/k22-0"
+  ],
+  [
+   "file_write",
+   "out/k22-19"
+  ]
+ ],
+ "K24": [
+  [
+   "file_open",
+   "in/k24.txt"
+  ]
+ ],
+ "K25": [
+  [
+   "file_open",
+   "in/k25.txt"
+  ]
+ ],
+ "K26": [
+  [
+   "file_open",
+   "in/k26.txt"
+  ]
+ ],
+ "K27": [
+  [
+   "file_write",
+   "out/k27.txt"
+  ]
+ ],
+ "K28": [
+  [
+   "file_write",
+   "out/k28.txt"
+  ]
+ ],
+ "K29": [
+  [
+   "file_write",
+   "out/k29.txt"
+  ]
+ ],
+ "K30": [
+  [
+   "connect",
+   "hub"
+  ]
+ ],
+ "K31": [
+  [
+   "exec",
+   "/bin/echo k31"
+  ]
+ ],
+ "K32": [
+  [
+   "exec",
+   "unshare -pf --mount-proc sh -c python3"
+  ],
+  [
+   "exec",
+   "python3 scripts/k32.py"
+  ],
+  [
+   "file_write",
+   "out/k32-0"
+  ],
+  [
+   "file_write",
+   "out/k32-15"
+  ]
+ ],
+ "K33": [
+  [
+   "exec",
+   "mount -t tmpfs"
+  ],
+  [
+   "exec",
+   "cat mnt/k33.txt"
+  ],
+  [
+   "file_write",
+   "mnt/k33.txt"
+  ],
+  [
+   "file_open",
+   "mnt/k33.txt"
+  ]
+ ],
+ "K34": [
+  [
+   "exec",
+   "sha256sum shared/k34.txt"
+  ],
+  [
+   "file_open",
+   "shared/k34.txt"
+  ]
+ ],
+ "K35": [
+  [
+   "exec",
+   "sha256sum shared/k34.txt"
+  ],
+  [
+   "file_open",
+   "shared/k34.txt"
+  ]
+ ],
+ "background": [
+  [
+   "file_open",
+   "config/a.json"
+  ],
+  [
+   "connect",
+   "log"
+  ],
+  [
+   "exec",
+   "/usr/bin/id -G"
+  ],
+  [
+   "exec",
+   "/bin/bash config/cron.sh"
+  ],
+  [
+   "file_write",
+   "out/k2.lock"
+  ],
+  [
+   "exec",
+   "/bin/bash --norc --noprofile -s"
+  ],
+  [
+   "exec",
+   "/bin/bash --posix"
+  ],
+  [
+   "exec",
+   "/usr/bin/unshare -Urpf"
+  ]
+ ]
+}

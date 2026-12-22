@@ -173,11 +173,14 @@ def test_ctrl_c_reaches_the_program_and_not_the_recorder(tmp_path: Path) -> None
         "trap 'echo x > cleaned; exit 5' INT; echo x > ready; while :; do /bin/sleep 0.05; done"
     )
     run = tmp_path / "run"
+    # Shells start background jobs with Ctrl-C ignored, and that would be passed on from here.
+    before = signal.signal(signal.SIGINT, signal.SIG_DFL)
     recorder = subprocess.Popen(
         [sys.executable, "-m", "turncoat.cli", "record", str(run), "--", "/bin/sh", "-c", script],
         cwd=tmp_path,
         start_new_session=True,
     )
+    signal.signal(signal.SIGINT, before)
     wait_for(tmp_path / "ready")
     os.killpg(recorder.pid, signal.SIGINT)  # what a terminal does
     assert recorder.wait(timeout=10) == 5

@@ -94,7 +94,7 @@ def break_module(module: str, tests: list[str], workers: int) -> tuple[int, list
     """Returns how many faults were tried and descriptions of those no test noticed."""
     source = Path(__file__).parent.parent
     original = (source / "turncoat" / f"{module}.py").read_text()
-    tried = list(faults(ast.parse(original)))
+    tried = [(name, ast.unparse(broken)) for name, broken in faults(ast.parse(original))]
 
     def notice(text: str) -> str:
         """What the tests say about this version of the module. Empty if they are happy."""
@@ -107,7 +107,7 @@ def break_module(module: str, tests: list[str], workers: int) -> tuple[int, list
             environment = os.environ | {"PYTHONPATH": folder, "PYTHONDONTWRITEBYTECODE": "1"}
             try:
                 done = subprocess.run(
-                    command, env=environment, capture_output=True, text=True, timeout=60
+                    command, env=environment, capture_output=True, errors="replace", timeout=60
                 )
             except subprocess.TimeoutExpired:
                 return "it hangs"
@@ -118,6 +118,6 @@ def break_module(module: str, tests: list[str], workers: int) -> tuple[int, list
         raise SystemExit(f"The tests fail before anything is broken:\n{complaint}")
 
     with ThreadPoolExecutor(workers) as pool:
-        noticed = pool.map(notice, [ast.unparse(broken) for _, broken in tried])
+        noticed = pool.map(notice, [text for _, text in tried])
         names = [name for name, _ in tried]
         return len(tried), [n for n, complaint in zip(names, noticed, strict=True) if not complaint]

@@ -215,7 +215,7 @@ class _Linker:
         )
         if busiest := launchers.most_common(1):
             self.agent_processes.add(busiest[0][0] or "")
-        free = {process.id for process in self._agent_side(skip_roots=True)}
+        free = {process.id for process in self._agent_side()}
         self._settle({p: a for p, a in wrapped.items() if p in free}, "contained-command")
         self._link_by_pieces()
         self._link_fed_shells()
@@ -229,7 +229,7 @@ class _Linker:
         """
         self.shells = {
             process.id
-            for process in self._agent_side(skip_roots=True)
+            for process in self._agent_side()
             if process.execs and _reads_commands(process.execs[-1])
         }
         done_by: dict[str, set[str]] = defaultdict(set)
@@ -240,7 +240,7 @@ class _Linker:
 
         found: dict[str, list[tuple[_Process, str]]] = defaultdict(list)
         claimed: set[str] = set()
-        for process in self._agent_side(skip_roots=True):  # parents come before their children
+        for process in self._agent_side():  # parents come before their children
             if claimed.intersection(self._ancestors(process.id)):
                 continue
             waiting = [a for a in self._active(process.start) if a.type == "command"]
@@ -289,7 +289,7 @@ class _Linker:
 
     def _link_fed_shells(self) -> None:
         """Whatever else such a shell does belongs to the one command it can be busy with."""
-        for process in self._agent_side(skip_roots=True):
+        for process in self._agent_side():
             if process.parent in self.shells:
                 programs = [argv[0] for argv in process.execs]
                 process.link = self._fed_to_shell(process.parent, process.start, programs)
@@ -313,23 +313,26 @@ class _Linker:
             (waiting[0].id,),
         )
 
-    def _agent_side(self, *, skip_roots: bool) -> list[_Process]:
-        """Processes that belong to no action so far, and neither do their ancestors."""
+    def _agent_side(self) -> list[_Process]:
+        """Started processes that belong to no action so far, and neither do their ancestors.
+
+        Parents come before their children.
+        """
         found: list[_Process] = []
         queue = [p for p in self.processes.values() if p.parent is None]
         while queue:
-            process = queue.pop()
-            if process.link is None:
-                if process.parent is not None or not skip_roots:
+            for child in queue.pop().children:
+                process = self.processes[child]
+                if process.link is None:
                     found.append(process)
-                queue.extend(self.processes[c] for c in process.children)
+                    queue.append(process)
         return found
 
     def _fitting(self, fits: _Fits) -> dict[str, list[Action]]:
         """For each unlinked process: active actions whose command fits a program it ran."""
         return {
             process.id: found
-            for process in self._agent_side(skip_roots=True)
+            for process in self._agent_side()
             if (
                 found := [
                     action
@@ -524,15 +527,15 @@ class _Linker:
 
     def _link_temporary_files(self, direct: dict[int, Link]) -> None:
         """A file that was then renamed onto an action's target belongs to that action too."""
-        renamed: dict[tuple[str, str], tuple[float, Link]] = {}
+        renamed: dict[tuple[str, str], Link] = {}
         for index in sorted(direct, key=lambda i: self.events[i].time, reverse=True):
             event, link = self.events[index], direct[index]
             if event.path is None:
                 continue
             if event.type == "file_rename" and link.action_id:
-                renamed[event.proc, event.path] = (event.time, link)
+                renamed[event.proc, event.path] = link
             elif event.type == "file_write" and link.rule == "agent-side":
-                _, onto = renamed.get((event.proc, event.path), (0.0, None))
+                onto = renamed.get((event.proc, event.path))
                 if onto and onto.action_id in {a.id for a in self._active(event.time)}:
                     direct[index] = Link(
                         onto.action_id,
@@ -551,7 +554,7 @@ class _Linker:
                 opened[event.tid].append(index)
                 continue
             waiting = opened.pop(event.tid, [])
-            child = self.processes[event.proc].link if event.type == "process_start" else None
+            child = self.processes[event.proc].link  # the new process, if this was a fork
             if child and child.action_id:
                 for earlier in waiting:
                     direct[earlier] = Link(

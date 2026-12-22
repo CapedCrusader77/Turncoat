@@ -263,3 +263,27 @@ def test_a_piece_counts_as_evidence_only_soon_after_the_action(delay: float, lin
     tape.spawn(2.0 + delay, "3.1", "sort", "f", parent="2.1")
     links = tape.link(command("a", 0.9, 2.0, "sort f > g"))
     assert (told(links[top]) == ("a", "likely")) == linked
+
+
+def test_pieces_work_for_an_action_that_never_ended() -> None:
+    tape = Tape()
+    top = tape.spawn(1.0, "2.1", "/bin/bash", "/tmp/x.sh")
+    tape.spawn(9.0, "3.1", "sort", "f", parent="2.1")
+    assert told(tape.link(command("a", 0.9, None, "sort f > g"))[top]) == ("a", "likely")
+
+
+def test_opening_the_searched_folder_itself_stays_certain() -> None:
+    tape = Tape()
+    folder = tape.add(1.0, "file_open", "1.1", path="/w/src")
+    inside = [tape.add(1.01, "file_open", "1.1", path=f"/w/src/{n}") for n in range(2)]
+    links = tape.link(on_path("s", "search", 0.9, 1.1, "src"))
+    assert told(links[folder]) == ("s", "certain")
+    assert [told(links[i]) for i in inside] == [("s", "likely")] * 2
+    assert "housekeeping" not in links[inside[0]].reason
+
+
+def test_program_with_no_readable_arguments() -> None:
+    tape = Tape()
+    index = tape.add(1.0, "process_start", "2.1", parent="1.1")
+    tape.add(1.1, "exec", "2.1", argv=())
+    assert told(tape.link(command("a", 0.9, 2, "x"))[index]) == (None, "unknown")

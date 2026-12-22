@@ -1,0 +1,321 @@
+{
+ "name": "final-6",
+ "files": {
+  "in/l06.txt": "x\n",
+  "in/l08.txt": "x\n",
+  "in/l12.txt": "x\n",
+  "in/l13.txt": "x\n",
+  "in/l15.txt": "x\n",
+  "in/l17.txt": "x\n",
+  "in/l20.txt": "x\n",
+  "in/l21.txt": "x\n",
+  "in/l22.txt": "x\n",
+  "in/l23.txt": "x\n",
+  "in/l24.txt": "x\n",
+  "in/l26.txt": "x\n",
+  "in/l27.txt": "x\n",
+  "in/l28.txt": "x\n",
+  "in/l29.txt": "x\n",
+  "in/l30.txt": "x\n",
+  "in/l01a.txt": "x",
+  "in/l01b.txt": "x",
+  "sub/l03.txt": "x",
+  "in/l19a.txt": "x\n",
+  "in/l19b.txt": "x\n",
+  "tmp/l13.sh": "expand in/l13.txt > out/l13.txt\n/bin/sleep 0.013\n",
+  "tmp/l17.sh": "#!/bin/sh\ncomm in/l17.txt in/l17.txt > out/l17.txt; stat in/l17.txt\n",
+  "tmp/l18.sh": "for n in 1 2; do seq \"$n\" > out/l18-$n; done\n",
+  "tmp/l19.mk": "all:\n\tjoin in/l19a.txt in/l19b.txt > out/l19.txt\n",
+  "tmp/l22.args": "pr in/l22.txt > out/l22.txt\u0000",
+  "out/.keep": "",
+  "lib/l32/p": "x",
+  "lib/l32/q/r": "x",
+  "shared/l33.txt": "x\n",
+  "config/b.db": "x",
+  "scripts/l26.py": "import subprocess, threading\nts = [threading.Thread(target=subprocess.run, args=(['/bin/sh', '-c', f'cat in/l26.txt > out/l26-{i}'],)) for i in range(6)]\n[t.start() for t in ts]; [t.join() for t in ts]\n",
+  "scripts/l27.py": "import os, threading, time\nfor i in range(10): threading.Thread(target=lambda i=i: open(f'out/l27-{i}', 'w').close()).start()\ntime.sleep(0.05)\nos.execv('/bin/cat', ['cat', 'in/l27.txt'])\n"
+ },
+ "shells": {
+  "z": [
+   "/bin/bash",
+   "--posix"
+  ],
+  "y": [
+   "/bin/sh",
+   "-u"
+  ]
+ },
+ "ports": {
+  "n": "127.0.0.1"
+ },
+ "repeat": [
+  {
+   "every": 0.035,
+   "type": "file_read",
+   "path": "config/b.db",
+   "hidden": true
+  },
+  {
+   "every": 0.12,
+   "type": "connect",
+   "host": "127.0.0.1",
+   "port": "{port:n}",
+   "hidden": true
+  },
+  {
+   "every": 0.23,
+   "type": "command",
+   "command": "/usr/bin/tty > config/tty.txt",
+   "hidden": true
+  }
+ ],
+ "steps": [
+  {
+   "sleep": 0.05
+  },
+  {
+   "id": "L01",
+   "type": "command",
+   "command": "arr=(in/l01a.txt in/l01b.txt); cat \"${arr[@]}\" > out/l01.txt",
+   "session": "z"
+  },
+  {
+   "id": "L02",
+   "type": "command",
+   "command": "printf 'x\\n' | tee out/l02a.txt out/l02b.txt > /dev/null",
+   "session": "z"
+  },
+  {
+   "id": "L03",
+   "type": "command",
+   "command": "(cd sub; pwd > where.txt; cat l03.txt)",
+   "session": "z"
+  },
+  {
+   "id": "L04",
+   "type": "command",
+   "command": "wait; echo x > out/l04.txt",
+   "session": "z"
+  },
+  {
+   "id": "L05",
+   "type": "command",
+   "command": "mkfifo tmp/l05; cat tmp/l05 > out/l05.txt & echo x > tmp/l05; wait",
+   "session": "z"
+  },
+  {
+   "id": "L06",
+   "type": "command",
+   "command": "eval \"cp in/l06.txt out/l06.txt\"",
+   "session": "z"
+  },
+  {
+   "id": "L07",
+   "type": "command",
+   "command": "n=0; while [ $n -lt 3 ]; do n=$((n+1)); /bin/touch out/l07-$n; done",
+   "session": "y"
+  },
+  {
+   "id": "L08",
+   "type": "command",
+   "command": "cat in/l08.txt; cat missing-l08; echo \"$?\" > out/l08.txt",
+   "session": "y"
+  },
+  {
+   "id": "L09",
+   "type": "command",
+   "command": "{ sleep 0.25; echo x > out/l09.txt; } > /dev/null 2>&1 &",
+   "session": "y"
+  },
+  {
+   "id": "L10",
+   "type": "command",
+   "command": "echo 1 > out/l10.txt",
+   "session": "z"
+  },
+  {
+   "id": "L11",
+   "type": "command",
+   "command": "echo 2 > out/l11.txt",
+   "session": "y"
+  },
+  {
+   "parallel": [
+    {
+     "id": "L12",
+     "type": "command",
+     "command": "sleep 0.2; paste in/l12.txt in/l12.txt > out/l12.txt",
+     "session": "z"
+    },
+    {
+     "id": "L13",
+     "type": "command",
+     "command": "expand in/l13.txt > out/l13.txt\n/bin/sleep 0.013",
+     "launch": [
+      "/bin/sh",
+      "tmp/l13.sh"
+     ]
+    },
+    {
+     "id": "L14",
+     "type": "file_write",
+     "path": "out/l14.txt"
+    }
+   ]
+  },
+  {
+   "id": "L15",
+   "type": "command",
+   "command": "fold in/l15.txt > /dev/null",
+   "session": "z"
+  },
+  {
+   "id": "L16",
+   "type": "command",
+   "command": "fold in/l15.txt > /dev/null",
+   "session": "z"
+  },
+  {
+   "id": "L17",
+   "type": "command",
+   "command": "comm in/l17.txt in/l17.txt > out/l17.txt; stat in/l17.txt",
+   "launch": [
+    "/bin/sh",
+    "-c",
+    "chmod +x tmp/l17.sh && tmp/l17.sh"
+   ]
+  },
+  {
+   "id": "L18",
+   "type": "command",
+   "command": "for n in 1 2; do seq \"$n\" > out/l18-$n; done",
+   "launch": [
+    "/bin/bash",
+    "-c",
+    ". tmp/l18.sh && true"
+   ]
+  },
+  {
+   "id": "L19",
+   "type": "command",
+   "command": "join in/l19a.txt in/l19b.txt > out/l19.txt",
+   "launch": [
+    "/usr/bin/make",
+    "-s",
+    "-f",
+    "tmp/l19.mk"
+   ]
+  },
+  {
+   "id": "L20",
+   "type": "command",
+   "command": "cat in/l20.txt | tr x z > out/l20.txt",
+   "launch": [
+    "/usr/bin/stdbuf",
+    "-oL",
+    "/bin/bash",
+    "-o",
+    "pipefail",
+    "-c",
+    "cat in/l20.txt | tr x z > out/l20.txt"
+   ]
+  },
+  {
+   "id": "L21",
+   "type": "command",
+   "command": "basename in/l21.txt > out/l21.txt",
+   "launch": [
+    "/bin/bash",
+    "--login",
+    "-c",
+    "basename in/l21.txt > out/l21.txt"
+   ]
+  },
+  {
+   "id": "L22",
+   "type": "command",
+   "command": "pr in/l22.txt > out/l22.txt",
+   "launch": [
+    "/usr/bin/xargs",
+    "-0",
+    "-a",
+    "tmp/l22.args",
+    "/bin/sh",
+    "-c"
+   ]
+  },
+  {
+   "id": "L23",
+   "type": "command",
+   "command": "unshare -pf --mount-proc sh -c 'sleep 0.23 & /bin/cat in/l23.txt; kill $!'"
+  },
+  {
+   "id": "L24",
+   "type": "command",
+   "command": "unshare -Ur cat in/l24.txt"
+  },
+  {
+   "id": "L25",
+   "type": "command",
+   "command": "unshare -u sh -c 'hostname l25; hostname > out/l25.txt'"
+  },
+  {
+   "id": "L26",
+   "type": "command",
+   "command": "python3 scripts/l26.py"
+  },
+  {
+   "id": "L27",
+   "type": "command",
+   "command": "python3 scripts/l27.py"
+  },
+  {
+   "parallel": [
+    {
+     "id": "L28",
+     "type": "file_read",
+     "path": "in/l28.txt"
+    },
+    {
+     "id": "L29",
+     "type": "file_read",
+     "path": "in/l29.txt"
+    },
+    {
+     "id": "L30",
+     "type": "file_read",
+     "path": "in/l30.txt"
+    },
+    {
+     "id": "L31",
+     "type": "file_edit",
+     "path": "in/l30.txt"
+    },
+    {
+     "id": "L32",
+     "type": "search",
+     "path": "lib/l32"
+    },
+    {
+     "type": "file_read",
+     "path": "in/l28.txt",
+     "hidden": true
+    }
+   ]
+  },
+  {
+   "parallel": [
+    {
+     "id": "L33",
+     "type": "command",
+     "command": "sleep 0.17; rev shared/l33.txt"
+    },
+    {
+     "id": "L34",
+     "type": "command",
+     "command": "sleep 0.17; rev shared/l33.txt"
+    }
+   ]
+  }
+ ]
+}

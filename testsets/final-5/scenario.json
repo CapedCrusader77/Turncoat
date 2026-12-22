@@ -1,0 +1,338 @@
+{
+ "name": "final-5",
+ "files": {
+  "in/k02.txt": "x\n",
+  "in/k03.txt": "x\n",
+  "in/k04.txt": "x\n",
+  "in/k05.txt": "x\n",
+  "in/k10.txt": "x\n",
+  "in/k11.txt": "x\n",
+  "in/k12.txt": "x\n",
+  "in/k13.txt": "x\n",
+  "in/k15.txt": "x\n",
+  "in/k16.txt": "x\n",
+  "in/k17.txt": "x\n",
+  "in/k18.txt": "x\n",
+  "in/k19.txt": "x\n",
+  "in/k20.txt": "x\n",
+  "in/k21.txt": "x\n",
+  "in/k24.txt": "x\n",
+  "in/k25.txt": "x\n",
+  "in/k26.txt": "x\n",
+  "in/dir/z": "x",
+  "env.sh": "X=1",
+  "tmp/k15.sh": "fix() { tr x y < \"$1\" > out/k15.txt; }\nfix in/k15.txt\n/bin/true k15\n",
+  "tmp/k16.sh": "split -b 1 in/k16.txt out/k16.\nrm -f out/k16.ab\n",
+  "tmp/k17.sh": "shuf -n 1 in/k17.txt > out/k17.txt; /bin/sleep 0.017\n",
+  "out/.keep": "",
+  "mnt/.keep": "",
+  "shared/k34.txt": "x",
+  "config/a.json": "{}",
+  "config/cron.sh": "/bin/ls in/dir; /bin/date\n",
+  "scripts/run.py": "import subprocess, sys\nsys.exit(subprocess.run(['/bin/sh', sys.argv[1]]).returncode)\n",
+  "scripts/k22.py": "import socket, sys, threading\ndef job(i):\n    socket.create_connection(('127.0.0.1', int(sys.argv[1]))).close(); open(f'out/k22-{i}', 'w').close()\nts = [threading.Thread(target=job, args=(i,)) for i in range(20)]\n[t.start() for t in ts]; [t.join() for t in ts]\n",
+  "scripts/k32.py": "import threading\nts = [threading.Thread(target=lambda i=i: open(f'out/k32-{i}', 'w').close()) for i in range(16)]\n[t.start() for t in ts]; [t.join() for t in ts]\n"
+ },
+ "shells": {
+  "a": [
+   "/usr/bin/env",
+   "PS1=",
+   "/bin/bash",
+   "--norc",
+   "--noprofile",
+   "-s"
+  ],
+  "b": [
+   "/bin/dash"
+  ],
+  "boxed": [
+   "/usr/bin/unshare",
+   "-Urpf",
+   "--mount-proc",
+   "/bin/bash",
+   "--posix"
+  ]
+ },
+ "ports": {
+  "hub": "127.0.0.1",
+  "log": "127.0.0.5"
+ },
+ "repeat": [
+  {
+   "every": 0.045,
+   "type": "file_read",
+   "path": "config/a.json",
+   "hidden": true
+  },
+  {
+   "every": 0.1,
+   "type": "connect",
+   "host": "127.0.0.5",
+   "port": "{port:log}",
+   "hidden": true
+  },
+  {
+   "every": 0.19,
+   "type": "command",
+   "command": "/usr/bin/id -G > /dev/null",
+   "hidden": true
+  }
+ ],
+ "steps": [
+  {
+   "sleep": 0.05
+  },
+  {
+   "id": "K01",
+   "type": "command",
+   "command": "mkdir -p out/k01 && touch out/k01/{1,2,3}",
+   "session": "a"
+  },
+  {
+   "id": "K02",
+   "type": "command",
+   "command": "if [ -s in/k02.txt ]; then sed s/x/y/ in/k02.txt > out/k02.txt; fi",
+   "session": "a"
+  },
+  {
+   "id": "K03",
+   "type": "command",
+   "command": "cat in/k03.txt | while read -r x; do printf '%s' \"$x\"; done > out/k03.txt",
+   "session": "a"
+  },
+  {
+   "id": "K04",
+   "type": "command",
+   "command": "time grep -q x in/k04.txt && echo yes > out/k04.txt",
+   "session": "a"
+  },
+  {
+   "id": "K05",
+   "type": "command",
+   "command": "cp in/k05.txt out/ ; mv out/k05.txt out/k05b.txt",
+   "session": "a"
+  },
+  {
+   "id": "K06",
+   "type": "command",
+   "command": "nohup sh -c \"sleep 0.33; /bin/date -u > out/k06.txt\" > /dev/null 2>&1 &",
+   "session": "a"
+  },
+  {
+   "id": "K07",
+   "type": "command",
+   "command": ". ./env.sh; echo \"$X\" > out/k07.txt",
+   "session": "b"
+  },
+  {
+   "id": "K08",
+   "type": "command",
+   "command": "exec 3> out/k08.txt; echo x >&3; exec 3>&-",
+   "session": "b"
+  },
+  {
+   "id": "K09",
+   "type": "command",
+   "command": "ls in | sort | head -n 2 > out/k09.txt",
+   "session": "b"
+  },
+  {
+   "parallel": [
+    {
+     "id": "K10",
+     "type": "command",
+     "command": "sleep 0.081; md5sum in/k10.txt > out/k10.txt",
+     "session": "a"
+    },
+    {
+     "id": "K11",
+     "type": "command",
+     "command": "sleep 0.082; md5sum in/k11.txt > out/k11.txt",
+     "session": "b"
+    },
+    {
+     "id": "K12",
+     "type": "command",
+     "command": "md5sum in/k12.txt > out/k12.txt"
+    }
+   ]
+  },
+  {
+   "id": "K13",
+   "type": "command",
+   "command": "cat in/k13.txt > out/k13.txt",
+   "session": "boxed"
+  },
+  {
+   "id": "K14",
+   "type": "command",
+   "command": "echo x > out/k14.txt",
+   "session": "boxed"
+  },
+  {
+   "id": "K15",
+   "type": "command",
+   "command": "fix() { tr x y < \"$1\" > out/k15.txt; }\nfix in/k15.txt\n/bin/true k15",
+   "launch": [
+    "/bin/bash",
+    "-x",
+    "tmp/k15.sh"
+   ]
+  },
+  {
+   "id": "K16",
+   "type": "command",
+   "command": "split -b 1 in/k16.txt out/k16.\nrm -f out/k16.ab",
+   "launch": [
+    "/bin/sh",
+    "-c",
+    "bash tmp/k16.sh > tmp/k16.log 2>&1"
+   ]
+  },
+  {
+   "parallel": [
+    {
+     "id": "K17",
+     "type": "command",
+     "command": "shuf -n 1 in/k17.txt > out/k17.txt; /bin/sleep 0.017",
+     "launch": [
+      "/usr/bin/python3",
+      "scripts/run.py",
+      "tmp/k17.sh"
+     ]
+    },
+    {
+     "type": "command",
+     "argv": [
+      "/bin/bash",
+      "config/cron.sh"
+     ],
+     "hidden": true
+    }
+   ]
+  },
+  {
+   "id": "K18",
+   "type": "command",
+   "command": "dd if=in/k18.txt of=out/k18.txt",
+   "launch": [
+    "/bin/bash",
+    "-c",
+    "bash <<'X'\ndd if=in/k18.txt of=out/k18.txt\nX\n"
+   ]
+  },
+  {
+   "id": "K19",
+   "type": "command",
+   "command": "od -c in/k19.txt > out/k19.txt",
+   "launch": [
+    "/bin/sh",
+    "-c",
+    "echo b2QgLWMgaW4vazE5LnR4dCA+IG91dC9rMTkudHh0 | base64 -d | sh"
+   ]
+  },
+  {
+   "id": "K20",
+   "type": "command",
+   "command": "sum in/k20.txt > out/k20.txt",
+   "launch": [
+    "/usr/bin/flock",
+    "tmp/k20.lock",
+    "/bin/sh",
+    "-c",
+    "sum in/k20.txt > out/k20.txt"
+   ]
+  },
+  {
+   "id": "K21",
+   "type": "command",
+   "command": "cd in && cat k21.txt | wc -l > ../out/k21.txt",
+   "launch": [
+    "/usr/bin/taskset",
+    "1",
+    "/bin/bash",
+    "-c",
+    "set -o pipefail; cd in && cat k21.txt | wc -l > ../out/k21.txt"
+   ]
+  },
+  {
+   "id": "K22",
+   "type": "command",
+   "command": "python3 scripts/k22.py {port:hub}"
+  },
+  {
+   "parallel": [
+    {
+     "id": "K24",
+     "type": "file_read",
+     "path": "in/k24.txt"
+    },
+    {
+     "id": "K25",
+     "type": "file_read",
+     "path": "in/k25.txt"
+    },
+    {
+     "id": "K26",
+     "type": "file_read",
+     "path": "in/k26.txt"
+    },
+    {
+     "id": "K27",
+     "type": "file_write",
+     "path": "out/k27.txt"
+    },
+    {
+     "id": "K28",
+     "type": "file_write",
+     "path": "out/k28.txt"
+    },
+    {
+     "id": "K29",
+     "type": "file_write",
+     "path": "out/k29.txt"
+    },
+    {
+     "id": "K30",
+     "type": "connect",
+     "host": "127.0.0.1",
+     "port": "{port:hub}"
+    },
+    {
+     "id": "K31",
+     "type": "command",
+     "command": "/bin/echo k31"
+    },
+    {
+     "type": "file_write",
+     "path": "out/k2.lock",
+     "hidden": true
+    }
+   ]
+  },
+  {
+   "id": "K32",
+   "type": "command",
+   "command": "unshare -pf --mount-proc sh -c 'python3 scripts/k32.py; true'"
+  },
+  {
+   "id": "K33",
+   "type": "command",
+   "command": "unshare -Urm sh -c 'mount -t tmpfs none mnt && echo x > mnt/k33.txt && cat mnt/k33.txt'"
+  },
+  {
+   "parallel": [
+    {
+     "id": "K34",
+     "type": "command",
+     "command": "sleep 0.16; sha256sum shared/k34.txt"
+    },
+    {
+     "id": "K35",
+     "type": "command",
+     "command": "sleep 0.16; sha256sum shared/k34.txt"
+    }
+   ]
+  }
+ ]
+}

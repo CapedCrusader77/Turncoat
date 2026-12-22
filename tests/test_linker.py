@@ -37,7 +37,7 @@ def test_identical_overlapping_commands_stay_unknown() -> None:
     tape = Tape()
     one = tape.spawn(1.0, "2.1", "/bin/sh", "-c", "same")
     two = tape.spawn(1.1, "3.1", "/bin/sh", "-c", "same")
-    under = tape.add(1.2, "file_open", "3.1", path="/w/f")
+    under = tape.spawn(1.2, "4.1", parent="3.1")
     links = tape.link(command("a", 0.9, 2, "same"), command("b", 0.9, 2, "same"))
     for index in (one, two, under):
         assert told(links[index]) == (None, "unknown")

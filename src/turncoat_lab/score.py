@@ -15,7 +15,8 @@ from __future__ import annotations
 
 import json
 import shlex
-from collections import Counter
+from collections import Counter, defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -161,89 +162,104 @@ def _label(
             if any(_is_effect(event, effect, ports, work) for effect in effects)
         }
 
-    starts = [e for e in events if e.type == "process_start"]
     agent = _agent_process(events, truth)
-    process_labels: dict[str, str | None] = {agent: None}
-    for entry in truth:
-        if "pid" in entry:
-            first = next(
-                e for e in starts if e.pid == entry["pid"] and e.time >= entry["t0"] - 0.001
-            )
-            process_labels[first.proc] = entry["action"]
-
-    undecided: dict[str, set[str]] = {}
-    for event in events:
-        if event.type == "exec":
-            claims = claimed_by(event)
-            if len(claims) != 1:
-                if claims:
-                    undecided[event.proc] = claims
-                continue
-            (claim,) = claims
-            label = None if claim == BACKGROUND else claim
-            earlier = process_labels.setdefault(event.proc, label)
-            if earlier != label:
-                raise AssertionError(f"answers disagree about {event}: {earlier} or {label}")
-    # A subshell runs no program of its own, but the files it touches can identify it.
-    touched: dict[str, set[str]] = {}
-    for event in events:
-        if event.type.startswith("file") and event.proc not in process_labels:
-            touched.setdefault(event.proc, set()).update(claimed_by(event))
-    for process, claims in touched.items():
-        if len(claims) == 1 and BACKGROUND not in claims:
-            (process_labels[process],) = claims
-    # Nor does one that only starts one action's programs, which then speak for it.
-    for start in reversed(starts):
-        own = process_labels.get(start.proc)
-        if own and start.parent and start.parent not in process_labels:
-            siblings = {process_labels.get(s.proc) for s in starts if s.parent == start.parent}
-            if siblings == {own}:
-                process_labels[start.parent] = own
-    checks = 0
-    known = set(process_labels)
-    above_agent = {e.proc: e.parent for e in starts}
-    step: str | None = agent
-    while step := above_agent.get(step or ""):
-        known.add(step)  # whatever launched the agent is background, not a guess
-    for start in starts:
-        above = process_labels.get(start.parent or "")
-        if start.proc not in process_labels:
-            if above is None and start.proc in undecided:
-                # Fed to a shell, which does one thing at a time while the agent waits for it.
-                then = {
-                    entry["action"]
-                    for entry in truth
-                    if "tid" in entry and entry["t0"] <= start.time <= entry["t1"]
-                }
-                if len(fed := then & undecided[start.proc]) == 1:
-                    (above,) = fed
-                    known.add(start.proc)
-            process_labels[start.proc] = above
-        elif above is not None and start.parent != agent:
-            if process_labels[start.proc] != above:
-                raise AssertionError(f"{start.proc} is not {above}'s, but its parent is")
-            checks += 1
-
-    assumed = sum(e.proc not in known and process_labels.get(e.proc) is None for e in events)
-    threads = [entry for entry in truth if "tid" in entry]
+    owners, checks, assumed = _label_processes(events, truth, agent, claimed_by)
     labels: list[str | None] = []
     for event in events:
-        label = process_labels.get(event.proc)
+        label = owners[event.proc]
         if event.proc == agent:
-            label = next(
-                (
-                    entry["action"]
-                    for entry in threads
-                    if entry["tid"] == event.tid and entry["t0"] <= event.time <= entry["t1"]
-                ),
-                None,
-            )
+            label = _on_thread(truth, event)
         elif label is None and event.type.startswith("file"):
             claims = claimed_by(event)
             if len(claims) == 1 and BACKGROUND not in claims:
                 (label,) = claims  # a long-lived shell doing an action's work itself
         labels.append(label)
-    return labels, checks, assumed
+    return labels, checks, sum(event.proc in assumed for event in events)
+
+
+def _label_processes(
+    events: list[Event],
+    truth: list[dict[str, Any]],
+    agent: str,
+    claimed_by: Callable[[Event], set[str]],
+) -> tuple[dict[str, str | None], int, set[str]]:
+    """Whose each process is, how many parents agreed, and which are background by default only."""
+    starts = [e for e in events if e.type == "process_start"]
+    parents = {e.proc: e.parent for e in starts}
+    owners: dict[str, str | None] = {agent: None}
+
+    # 1. The stand-in agent said which processes it started for what.
+    for entry in truth:
+        if "pid" in entry:
+            first = next(
+                e for e in starts if e.pid == entry["pid"] and e.time >= entry["t0"] - 0.001
+            )
+            owners[first.proc] = entry["action"]
+    above: str | None = agent
+    while above := parents.get(above or ""):
+        owners[above] = None  # whatever launched the agent
+
+    # 2. The answer key says which programs belong to what.
+    undecided: dict[str, set[str]] = {}
+    for event in events:
+        if event.type == "exec" and (claims := claimed_by(event)):
+            if len(claims) > 1:
+                undecided[event.proc] = claims
+                continue
+            (claim,) = claims
+            owner = None if claim == BACKGROUND else claim
+            if owners.setdefault(event.proc, owner) != owner:
+                raise AssertionError(
+                    f"answers disagree about {event}: {owners[event.proc]}, {owner}"
+                )
+
+    # 3. A subshell runs no program itself. The files it touches, or the programs it starts, can
+    #    identify it.
+    touched: dict[str, set[str]] = defaultdict(set)
+    for event in events:
+        if event.type.startswith("file") and event.proc not in owners:
+            touched[event.proc] |= claimed_by(event)
+    owners |= {p: c.pop() for p, c in touched.items() if len(c) == 1 and BACKGROUND not in c}
+    for start in reversed(starts):
+        if owners.get(start.proc) and start.parent and start.parent not in owners:
+            children = {owners.get(e.proc) for e in starts if e.parent == start.parent}
+            if len(children) == 1:
+                (owners[start.parent],) = children
+
+    # 4. Everything else follows its recorded parent. Where both are known, compare them.
+    checks = 0
+    assumed: set[str] = set()
+    for start in starts:
+        owner = owners.get(start.parent or "")
+        if start.proc in owners:
+            if owner is not None:
+                if owners[start.proc] != owner:
+                    raise AssertionError(f"{start.proc} is not {owner}'s, but its parent is")
+                checks += 1
+            continue
+        if owner is None and start.proc in undecided:
+            # Fed to a shell, which does one thing at a time while the agent waits for it.
+            then = {e["action"] for e in truth if "tid" in e and e["t0"] <= start.time <= e["t1"]}
+            fed = then & undecided[start.proc]
+            owner = fed.pop() if len(fed) == 1 else None
+        if owner is None:
+            assumed.add(start.proc)
+        owners[start.proc] = owner
+    for event in events:
+        if event.proc not in owners:  # its start was never seen
+            owners[event.proc] = None
+            assumed.add(event.proc)
+    return owners, checks, assumed
+
+
+def _on_thread(truth: list[dict[str, Any]], event: Event) -> str | None:
+    """What the agent says this thread of its own was doing at that moment."""
+    for entry in truth:
+        if entry.get("tid") == event.tid and entry["t0"] <= event.time <= entry["t1"]:
+            action = entry["action"]
+            assert action is None or isinstance(action, str)
+            return action
+    return None
 
 
 def _agent_process(events: list[Event], truth: list[dict[str, Any]]) -> str:
