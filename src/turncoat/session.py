@@ -40,7 +40,7 @@ class Session:
             "events": [item.event.to_json() | {"link": asdict(item.link)} for item in self.events],
         }
         path.touch(mode=0o600)
-        path.write_text(json.dumps(data | {"sha256": _checksum(data)}) + "\n")
+        path.write_text(json.dumps(data | {"sha256": _checksum(data)}) + "\n", encoding="utf-8")
 
 
 def link_files(recording_path: Path, agent_log_path: Path, clock_offset: float = 0.0) -> Session:

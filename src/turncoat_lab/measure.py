@@ -14,14 +14,14 @@ from turncoat_lab.score import score
 def load_set(folder: Path) -> tuple[dict[str, Any], dict[str, Any]]:
     """A test set's scenario and its answers."""
     return (
-        json.loads((folder / "scenario.json").read_text()),
-        json.loads((folder / "answers.json").read_text()),
+        json.loads((folder / "scenario.json").read_text(encoding="utf-8")),
+        json.loads((folder / "answers.json").read_text(encoding="utf-8")),
     )
 
 
 def measure(test_set: Path, run_folder: Path) -> dict[str, Any]:
     """Record a test set, link it, and only then open the answers."""
-    scenario = json.loads((test_set / "scenario.json").read_text())
+    scenario = json.loads((test_set / "scenario.json").read_text(encoding="utf-8"))
     run = run_scenario(scenario, fresh_folder(run_folder))
     session = link_files(run.events, run.agent_log)
     session.save(run.folder / "linked.json")

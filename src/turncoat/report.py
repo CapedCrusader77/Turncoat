@@ -52,8 +52,8 @@ _CONTROLS = f"""<form id="controls">
 
 def build_report(session: Session, alerts: Sequence[Alert] = ()) -> str:
     """The whole page as text."""
-    css = files("turncoat").joinpath("report.css").read_text()
-    script = files("turncoat").joinpath("report.js").read_text()
+    css = files("turncoat").joinpath("report.css").read_text(encoding="utf-8")
+    script = files("turncoat").joinpath("report.js").read_text(encoding="utf-8")
     policy = f"default-src 'none'; style-src '{_hash(css)}'; script-src '{_hash(script)}'"
     counts = Counter(item.link.status for item in session.events)
     header = session.header

@@ -1,11 +1,15 @@
 """The recorder, running real commands under real strace."""
 
+import fcntl
 import hashlib
 import json
 import os
+import pty
 import signal
+import struct
 import subprocess
 import sys
+import termios
 import time
 from pathlib import Path
 
@@ -187,6 +191,7 @@ def test_full_disk_is_reported_and_the_program_carries_on(tmp_path: Path) -> Non
     assert recorder.returncode == 2
     assert recorder.stderr.startswith("turncoat: cannot write run/events.jsonl: ")
     assert "Traceback" not in recorder.stderr
+    assert "Broken pipe" not in recorder.stderr
     wait_for(tmp_path / "finished")
     assert (tmp_path / "finished").read_text() == "a\n"
 
@@ -372,3 +377,77 @@ def test_program_started_from_a_thread_is_recorded_and_the_lost_call_reported(
         f"Process {events[0].proc} was replaced from one of its threads. "
         "strace lost the first call the new program made."
     ]
+
+
+def test_a_full_screen_program_keeps_its_terminal(tmp_path: Path) -> None:
+    code = (
+        "import os, tty\n"
+        "tty.setraw(0)\n"  # Ctrl-C arrives as a key from now on
+        "os.write(1, b'READY')\n"
+        "keys = os.read(0, 1) + os.read(0, 1)\n"
+        "front = os.getpgrp() == os.tcgetpgrp(0)\n"
+        "print(keys, front, os.get_terminal_size().columns, file=open('result', 'w'))\n"
+    )
+    child, terminal = pty.fork()
+    if child == 0:
+        os.chdir(tmp_path)
+        turncoat = [sys.executable, "-m", "turncoat.cli", "record", "run", "--"]
+        os.execv(sys.executable, [*turncoat, sys.executable, "-c", code])
+    fcntl.ioctl(terminal, termios.TIOCSWINSZ, struct.pack("HHHH", 40, 123, 0, 0))
+    seen = b""
+    while b"READY" not in seen:
+        seen += os.read(terminal, 1000)
+    os.write(terminal, b"a\x03")
+    wait_for(tmp_path / "result")
+    _, status = os.waitpid(child, 0)
+    os.close(terminal)
+    assert os.waitstatus_to_exitcode(status) == 0
+    assert (tmp_path / "result").read_text() == "b'a\\x03' True 123\n"
+
+
+def test_lingering_starts_when_the_program_ends(tmp_path: Path) -> None:
+    result = record(["/bin/sleep", "0.5"], tmp_path / "events.jsonl", linger=0.1)
+    assert (result.exit_code, result.warnings) == (0, [])
+
+
+def test_relative_program_is_found_from_the_recorded_folder(tmp_path: Path) -> None:
+    folder = tmp_path / "project"
+    folder.mkdir()
+    (folder / "tool").write_text("#!/bin/sh\nexit 6\n")
+    (folder / "tool").chmod(0o755)
+    assert record(["./tool"], tmp_path / "a.jsonl", cwd=folder).exit_code == 6
+    with pytest.raises(TurncoatError, match="cannot find the program"):
+        record(["./tool"], tmp_path / "b.jsonl", cwd=tmp_path)
+
+
+def test_signal_handlers_are_put_back(tmp_path: Path) -> None:
+    numbers = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
+    before = [signal.getsignal(number) for number in numbers]
+    record(["/bin/true"], tmp_path / "events.jsonl")
+    assert [signal.getsignal(number) for number in numbers] == before
+
+
+def test_everything_odd_about_the_trace_is_reported(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Real strace does none of this on request, so a stand-in for it does."""
+    trace = tmp_path / "trace.txt"
+    trace.write_text(
+        '10 1.0 execve("/bin/x", ["x"], 0x1) = 0\n10 2.0 nonsense\n'
+        "10 2.1 vfork() = 11\n10 3.0 cut o"
+    )
+    fake = tmp_path / "strace"
+    # The pipe to write to follows "-o".
+    fake.write_text(
+        f'#!/bin/sh\nwhile [ "$1" != -o ]; do shift; done\n/bin/cat {trace} > "$2"\nexit 0\n'
+    )
+    fake.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path}:/usr/bin:/bin")
+    result = record(["/bin/true"], tmp_path / "events.jsonl")
+    assert result.exit_code is None
+    ended, unseen, unclear = result.warnings
+    assert "strace ended before the program did" in ended
+    assert unseen == "The end of 2 process(es) was not seen: 10.1, 11.1"
+    assert unclear == (
+        "Some strace lines were not understood: cut-off last line (1), malformed line (1)"
+    )

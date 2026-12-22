@@ -48,20 +48,24 @@ WORSE_LOGS: dict[str, Callable[[Entry], Entry]] = {
 
 def degrade(test_set: Path, recordings: int, run_folder: Path) -> dict[str, Any]:
     """Counts for every kind of worse log, added up over several recordings."""
-    scenario = json.loads((test_set / "scenario.json").read_text())
+    scenario = json.loads((test_set / "scenario.json").read_text(encoding="utf-8"))
     runs = [
         run_scenario(scenario, fresh_folder(run_folder / str(number)))
         for number in range(recordings)
     ]
-    answers = json.loads((test_set / "answers.json").read_text())
+    answers = json.loads((test_set / "answers.json").read_text(encoding="utf-8"))
     rows: dict[str, dict[str, int]] = {}
     for name, change in WORSE_LOGS.items():
         total = dict.fromkeys(("caused", "correct", "wrong", "certain", "wrong_certain"), 0)
         total |= {"background": 0, "background_linked": 0, "refused": 0}
         for run in runs:
             worse = run.folder / "worse.jsonl"
-            entries = [json.loads(line) for line in run.agent_log.read_text().splitlines()]
-            worse.write_text("".join(json.dumps(change(entry)) + "\n" for entry in entries))
+            entries = [
+                json.loads(line) for line in run.agent_log.read_text(encoding="utf-8").splitlines()
+            ]
+            worse.write_text(
+                "".join(json.dumps(change(entry)) + "\n" for entry in entries), encoding="utf-8"
+            )
             session = link_files(run.events, worse)
             result = score(session, answers, run.truth, run.ports).to_json()
             total["caused"] += result["caused_events"]

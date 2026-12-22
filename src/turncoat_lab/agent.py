@@ -103,12 +103,12 @@ class Agent:
             path.read_bytes()
         elif kind == "file_write":
             path.parent.mkdir(parents=True, exist_ok=True)
-            with path.open("a" if op.get("append") else "w") as out:
+            with path.open("a" if op.get("append") else "w", encoding="utf-8") as out:
                 out.write("simulated\n")
         elif kind == "file_edit":
-            text = path.read_text()
+            text = path.read_text(encoding="utf-8")
             temporary = path.with_name(f".{path.name}.tmp")
-            temporary.write_text(text + "simulated edit\n")
+            temporary.write_text(text + "simulated edit\n", encoding="utf-8")
             temporary.replace(path)
         elif kind == "file_delete":
             path.unlink()
@@ -189,9 +189,9 @@ def main(argv: list[str]) -> int:
     if len(argv) not in (2, 3):
         print("usage: agent SCRIPT.json AGENT_LOG [TRUTH_FD]", file=sys.stderr)
         return 2
-    script = json.loads(Path(argv[0]).read_text())
-    truth = os.fdopen(int(argv[2]), "w") if len(argv) == 3 else None
-    with Path(argv[1]).open("a") as log:
+    script = json.loads(Path(argv[0]).read_text(encoding="utf-8"))
+    truth = os.fdopen(int(argv[2]), "w", encoding="utf-8") if len(argv) == 3 else None
+    with Path(argv[1]).open("a", encoding="utf-8") as log:
         Agent(log, truth).run(script)
     return 0
 

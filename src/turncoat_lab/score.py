@@ -81,7 +81,7 @@ def score(
 ) -> Score:
     """Compare every link with the known answer."""
     work = str(session.header["cwd"])
-    truth = [json.loads(line) for line in truth_path.read_text().splitlines()]
+    truth = [json.loads(line) for line in truth_path.read_text(encoding="utf-8").splitlines()]
     labels, checks, assumed = _label([i.event for i in session.events], answers, truth, ports, work)
     result = Score(lineage_checks=checks, assumed_background=assumed)
     for item, label in zip(session.events, labels, strict=True):

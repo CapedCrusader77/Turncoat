@@ -95,7 +95,7 @@ def _exists(path: Path | None) -> bool:
 def _save(path: Path | None, result: dict[str, Any]) -> None:
     if path:
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps({"SIMULATED": True} | result, indent=1) + "\n")
+        path.write_text(json.dumps({"SIMULATED": True} | result, indent=1) + "\n", encoding="utf-8")
 
 
 def main() -> int:

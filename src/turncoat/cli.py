@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import sys
 from collections import Counter
+from math import isfinite
 from pathlib import Path
 
 from turncoat.errors import TurncoatError
@@ -49,9 +50,16 @@ def _report(args: argparse.Namespace) -> int:
     page = build_report(session, alerts)
     out = args.folder / "report.html"
     out.touch(mode=0o600)
-    out.write_text(page)
+    out.write_text(page, encoding="utf-8")
     print(f"{len(alerts)} alerts from the baseline rules. Saved {out}")
     return 0
+
+
+def _seconds(text: str) -> float:
+    value = float(text)
+    if not isfinite(value):
+        raise ValueError
+    return value
 
 
 def _warn(warnings: list[str]) -> None:
@@ -75,7 +83,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_argument("folder", type=Path, help="folder to put this session's files in")
     sub.add_argument(
         "--linger",
-        type=float,
+        type=_seconds,
         default=5.0,
         metavar="SECONDS",
         help="how long to keep watching processes left behind (default 5)",
@@ -88,7 +96,7 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_argument("--agent-log", type=Path, help="default: agent.jsonl in the folder")
     sub.add_argument(
         "--clock-offset",
-        type=float,
+        type=_seconds,
         default=0.0,
         metavar="SECONDS",
         help="add this to every time in the agent log, if its clock is known to differ",
@@ -115,6 +123,9 @@ def main(argv: list[str] | None = None) -> int:
         return int(args.run(args))
     except TurncoatError as error:
         print(f"turncoat: {error}", file=sys.stderr)
+        return 2
+    except OSError as error:
+        print(f"turncoat: {error.filename}: {error.strerror}", file=sys.stderr)
         return 2
 
 

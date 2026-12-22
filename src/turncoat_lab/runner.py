@@ -49,7 +49,7 @@ def run_scenario(scenario: dict[str, Any], folder: Path, *, linger: float = 5.0)
     for name, text in scenario.get("files", {}).items():
         file = work / name
         file.parent.mkdir(parents=True, exist_ok=True)
-        file.write_text(text)
+        file.write_text(text, encoding="utf-8")
     work.mkdir(parents=True, exist_ok=True)
     for name, target in scenario.get("symlinks", {}).items():
         (work / name).symlink_to(target)
@@ -67,8 +67,8 @@ def run_scenario(scenario: dict[str, Any], folder: Path, *, linger: float = 5.0)
                 threading.Thread(target=_serve, args=(server,), daemon=True).start()
         run = Run(folder, ports)
         script = folder / "script.json"
-        script.write_text(json.dumps(_fill_in(scenario, ports, work)))
-        truth = stack.enter_context(run.truth.open("w"))
+        script.write_text(json.dumps(_fill_in(scenario, ports, work)), encoding="utf-8")
+        truth = stack.enter_context(run.truth.open("w", encoding="utf-8"))
         os.set_inheritable(truth.fileno(), True)
         command = [sys.executable, "-m", "turncoat_lab.agent"]
         arguments = [str(script), str(run.agent_log), str(truth.fileno())]

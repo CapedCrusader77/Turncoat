@@ -148,3 +148,23 @@ Broke seven more modules on purpose, reread the scenario runner, and read the RE
 | medium | A long-lived shell started with an option that takes a value (`bash --rcfile FILE`) was not recognised | It is |
 | minor | The design stated as fact that real agents log their commands. I expect it, but have not checked | It says so |
 | minor | Answer keys could be silent about a program without anyone knowing before the one run | The key check now counts such events |
+
+## Round 13: use at a real terminal
+
+Tried under a pseudo-terminal: raw key input, Ctrl-C as a key, Ctrl-C and Ctrl-Z as signals, job control,
+resizing, exit codes. No difference between a recorded and an unrecorded program. **Nothing found.**
+One such case is now a permanent test. Breaking the recorder on purpose showed that its rarest
+warnings were untested; a stand-in for strace now produces them.
+
+## Round 14: unfriendly surroundings
+
+Tried: a locale without UTF-8, open file permissions, no home folder, a missing or very long temporary
+folder, spaces in names, closed input and output, a huge environment, folders that cannot be made, and
+nonsense numbers.
+
+| Rank | Found | Done |
+|---|---|---|
+| medium | With a locale that is not UTF-8, `report` could not read its own script file | UTF-8 is stated everywhere. All three commands are tested under a plain C locale |
+| minor | A folder that cannot be created, or `nan` as a number of seconds, gave a traceback | One clear line |
+
+Nothing important found. That is two rounds in a row.

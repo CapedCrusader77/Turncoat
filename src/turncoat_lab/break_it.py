@@ -93,14 +93,14 @@ def _without_one_alternative(pattern: str) -> Iterator[tuple[str, str]]:
 def break_module(module: str, tests: list[str], workers: int) -> tuple[int, list[str]]:
     """Returns how many faults were tried and descriptions of those no test noticed."""
     source = Path(__file__).parent.parent
-    original = (source / "turncoat" / f"{module}.py").read_text()
+    original = (source / "turncoat" / f"{module}.py").read_text(encoding="utf-8")
     tried = [(name, ast.unparse(broken)) for name, broken in faults(ast.parse(original))]
 
     def notice(text: str) -> str:
         """What the tests say about this version of the module. Empty if they are happy."""
         with tempfile.TemporaryDirectory() as folder:
             shutil.copytree(source / "turncoat", Path(folder, "turncoat"))
-            Path(folder, "turncoat", f"{module}.py").write_text(text)
+            Path(folder, "turncoat", f"{module}.py").write_text(text, encoding="utf-8")
             # A fault can make a loop endless, so limit memory as well as time.
             command = ["prlimit", f"--as={1_500_000_000}", sys.executable, "-m", "pytest", "-x"]
             command += ["-q", "-p", "no:cacheprovider", "--hypothesis-seed=0", *tests]
