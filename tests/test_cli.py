@@ -1,0 +1,70 @@
+"""The three commands, end to end, and what they say when something is wrong."""
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+from turncoat.cli import main
+
+SCRIPT = {
+    "steps": [
+        {"id": "a1", "type": "command", "command": "/bin/echo hi > out.txt"},
+        {"id": "a2", "type": "file_read", "path": "out.txt"},
+    ]
+}
+
+
+def test_record_link_report(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    Path("script.json").write_text(json.dumps(SCRIPT))
+    agent = [sys.executable, "-m", "turncoat_lab.agent", "script.json", "run/agent.jsonl"]
+    assert main(["record", "run", "--label", "SIMULATED", "--", *agent]) == 0
+    assert main(["link", "run"]) == 0
+    assert main(["report", "run"]) == 0
+    linked = json.loads(Path("run/linked.json").read_text())
+    by_action = {
+        (event["link"]["action_id"], event["type"])
+        for event in linked["events"]
+        if event.get("path") == str(tmp_path / "out.txt")
+    }
+    assert by_action == {("a1", "file_write"), ("a2", "file_open")}
+    assert "SIMULATED" in Path("run/report.html").read_text()
+
+
+def test_record_passes_on_the_exit_code(tmp_path: Path) -> None:
+    assert main(["record", str(tmp_path / "run"), "--", "/bin/sh", "-c", "exit 7"]) == 7
+
+
+@pytest.mark.parametrize(
+    ("command", "message"),
+    [
+        (["record", "run"], "nothing to record"),
+        (["link", "run"], "cannot read run/events.jsonl"),
+        (["report", "run"], "cannot read run/linked.json"),
+        (["record", "run", "--", "/no/such/program"], "recorded nothing"),
+    ],
+)
+def test_mistakes_get_one_clear_line(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capfd: pytest.CaptureFixture[str],
+    command: list[str],
+    message: str,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    assert main(command) == 2
+    error = capfd.readouterr().err.strip().splitlines()[-1]
+    assert error.startswith("turncoat: ")
+    assert message in error
+
+
+def test_missing_agent_log_is_an_error_not_an_empty_result(
+    tmp_path: Path, capfd: pytest.CaptureFixture[str]
+) -> None:
+    run = str(tmp_path / "run")
+    assert main(["record", run, "--", "/bin/true"]) == 0
+    assert main(["link", run]) == 2
+    assert "agent.jsonl" in capfd.readouterr().err
+    assert not (tmp_path / "run" / "linked.json").exists()

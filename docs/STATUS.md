@@ -13,8 +13,8 @@ report.
 - [x] 3 Stand-in agent
 - [x] 4 Recorder
 - [x] 5 Linker
-- [ ] 6 Measure: development set, then final set once
-- [ ] 7 Commands
+- [x] 6 Measure: development 84.4% (misses the 90% target), final-1 98.5% (meets it). See `docs/RESULTS.md`
+- [x] 7 Commands
 - [ ] 8 Rule interface and two baseline rules
 - [ ] 9 GitHub Actions
 

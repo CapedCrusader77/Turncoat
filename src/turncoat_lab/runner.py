@@ -77,6 +77,7 @@ def run_scenario(scenario: dict[str, Any], folder: Path, *, linger: float = 5.0)
             cwd=work,
             linger=linger,
             pass_fds=[truth.fileno()],
+            label="SIMULATED",
         )
     return run
 

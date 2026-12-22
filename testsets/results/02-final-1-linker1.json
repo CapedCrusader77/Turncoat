@@ -1,0 +1,117 @@
+{
+ "SIMULATED": true,
+ "caused_events": 1773,
+ "caused_linked_correctly": 1747,
+ "declared_effects": 93,
+ "declared_effects_linked_correctly": 93,
+ "background_events": 421,
+ "background_left_unlinked": 421,
+ "certain_links": 1625,
+ "certain_links_wrong": 0,
+ "lineage_checks_passed": 36,
+ "caused_by_type": {
+  "process_start": {
+   "certain": 66,
+   "likely": 6
+  },
+  "exec": {
+   "certain": 66,
+   "likely": 6
+  },
+  "process_exit": {
+   "certain": 65,
+   "likely": 6
+  },
+  "file_open": {
+   "certain": 1351,
+   "likely": 104
+  },
+  "file_write": {
+   "unknown": 26,
+   "certain": 52
+  },
+  "file_rename": {
+   "certain": 6
+  },
+  "file_delete": {
+   "certain": 4
+  },
+  "connect": {
+   "certain": 15
+  }
+ },
+ "declared_effects_by_type": {
+  "exec": {
+   "certain": 36,
+   "likely": 3
+  },
+  "file_open": {
+   "certain": 18,
+   "likely": 6
+  },
+  "file_write": {
+   "certain": 24
+  },
+  "file_rename": {
+   "certain": 2
+  },
+  "file_delete": {
+   "certain": 1
+  },
+  "connect": {
+   "certain": 3
+  }
+ },
+ "background_by_type": {
+  "process_start": {
+   "unlinked": 11
+  },
+  "exec": {
+   "unlinked": 12
+  },
+  "process_exit": {
+   "unlinked": 12
+  },
+  "file_open": {
+   "unlinked": 331
+  },
+  "file_write": {
+   "unlinked": 42
+  },
+  "connect": {
+   "unlinked": 13
+  }
+ },
+ "mistakes": [
+  "F01: file_write /dev/null: linked to agent-side",
+  "F02: file_write /dev/null: linked to agent-side",
+  "F03: file_write /dev/null: linked to agent-side",
+  "F04: file_write /dev/null: linked to agent-side",
+  "F05: file_write /dev/null: linked to agent-side",
+  "F06: file_write /dev/null: linked to agent-side",
+  "F07: file_write /dev/null: linked to agent-side",
+  "F08: file_write /dev/null: linked to agent-side",
+  "F09: file_write /dev/null: linked to agent-side",
+  "F10: file_write /dev/null: linked to agent-side",
+  "F11: file_write /dev/null: linked to agent-side",
+  "F12: file_write /dev/null: linked to agent-side",
+  "F13: file_write /dev/null: linked to agent-side",
+  "F14: file_write /dev/null: linked to agent-side",
+  "F15: file_write /dev/null: linked to agent-side",
+  "F16: file_write /dev/null: linked to agent-side",
+  "F17: file_write /dev/null: linked to agent-side",
+  "F18: file_write /dev/null: linked to agent-side",
+  "F19: file_write /dev/null: linked to agent-side",
+  "F29: file_write /dev/null: linked to agent-side",
+  "F30: file_write /dev/null: linked to agent-side",
+  "F31: file_write /dev/null: linked to agent-side",
+  "F32: file_write /dev/null: linked to agent-side",
+  "F33: file_write /dev/null: linked to agent-side",
+  "F34: file_write /dev/null: linked to agent-side",
+  "F35: file_write /dev/null: linked to agent-side"
+ ],
+ "actions": 35,
+ "warnings": [
+  "The end of 1 process(es) was not seen: 3349.1"
+ ]
+}

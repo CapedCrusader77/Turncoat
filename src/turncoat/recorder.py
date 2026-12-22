@@ -38,6 +38,7 @@ def record(
     linger: float = 5.0,
     cwd: Path | None = None,
     pass_fds: Sequence[int] = (),
+    label: str | None = None,
 ) -> Result:
     """Run ``command``, recording it and all its descendants into ``out``.
 
@@ -54,6 +55,7 @@ def record(
         "started": time.time(),
         "command": redact_argv(command),
         "cwd": folder,
+        "label": label,
     }
     try:
         descriptor = os.open(out, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_CLOEXEC, 0o600)

@@ -1,0 +1,101 @@
+"""The ``turncoat`` command: record, link, report."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from collections import Counter
+from pathlib import Path
+
+from turncoat.errors import TurncoatError
+from turncoat.recorder import record
+from turncoat.report import build_report
+from turncoat.session import link_files, load_session
+
+FOLDER_HELP = "folder holding this session's files"
+
+
+def _record(args: argparse.Namespace) -> int:
+    if not args.program:
+        raise TurncoatError("nothing to record. Put the command after --")
+    args.folder.mkdir(parents=True, exist_ok=True)
+    result = record(
+        args.program, args.folder / "events.jsonl", linger=args.linger, label=args.label
+    )
+    _warn(result.warnings)
+    print(f"Recorded {result.events} events in {args.folder}/events.jsonl", file=sys.stderr)
+    return 1 if result.exit_code is None else result.exit_code
+
+
+def _link(args: argparse.Namespace) -> int:
+    session = link_files(
+        args.folder / "events.jsonl", args.agent_log or args.folder / "agent.jsonl"
+    )
+    session.save(args.folder / "linked.json")
+    _warn(session.warnings)
+    counts = Counter(item.link.status for item in session.events)
+    print(
+        f"{len(session.actions)} actions, {len(session.events)} events: "
+        f"{counts['certain']} certain, {counts['likely']} likely, {counts['unknown']} not linked. "
+        f"Saved {args.folder}/linked.json"
+    )
+    return 0
+
+
+def _report(args: argparse.Namespace) -> int:
+    page = build_report(load_session(args.folder / "linked.json"))
+    out = args.folder / "report.html"
+    out.touch(mode=0o600)
+    out.write_text(page)
+    print(f"Saved {out}")
+    return 0
+
+
+def _warn(warnings: list[str]) -> None:
+    for warning in warnings:
+        print(f"Warning: {warning}", file=sys.stderr)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="turncoat", description="Link an AI coding agent's own log to what the machine did."
+    )
+    commands = parser.add_subparsers(required=True, metavar="command")
+
+    sub = commands.add_parser(
+        "record",
+        help="run a command and record what it does",
+        usage="turncoat record [options] folder -- command [arguments]",
+        description="Run a command under strace and record its processes, files and connections. "
+        "Exits with the command's own exit code.",
+    )
+    sub.add_argument("folder", type=Path, help="folder to put this session's files in")
+    sub.add_argument(
+        "--linger",
+        type=float,
+        default=5.0,
+        metavar="SECONDS",
+        help="how long to keep watching processes left behind (default 5)",
+    )
+    sub.add_argument("--label", help="text to show at the top of the report")
+    sub.set_defaults(run=_record)
+
+    sub = commands.add_parser("link", help="decide which action caused each event")
+    sub.add_argument("folder", type=Path, help=FOLDER_HELP)
+    sub.add_argument("--agent-log", type=Path, help="default: agent.jsonl in the folder")
+    sub.set_defaults(run=_link)
+
+    sub = commands.add_parser("report", help="write the linked session as one HTML page")
+    sub.add_argument("folder", type=Path, help=FOLDER_HELP)
+    sub.set_defaults(run=_report)
+
+    # Everything after the first -- belongs to the recorded command, whatever it looks like.
+    own = list(sys.argv[1:] if argv is None else argv)
+    cut = own.index("--") if "--" in own else len(own)
+    args = parser.parse_args(own[:cut])
+    args.program = own[cut + 1 :]
+    try:
+        return int(args.run(args))
+    except TurncoatError as error:
+        print(f"turncoat: {error}", file=sys.stderr)
+        return 2

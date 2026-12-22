@@ -1,0 +1,115 @@
+"""Build one self-contained HTML page from a linked session.
+
+Recorded text is hostile: a file can be named ``</script><script>...``. All of it travels as JSON
+with ``<``, ``>`` and ``&`` escaped, and the page's script only ever inserts it as text. A content
+security policy blocks any script but ours, and every network request.
+"""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import json
+from collections import Counter
+from dataclasses import asdict
+from html import escape
+from importlib.resources import files
+from typing import Any
+
+from turncoat.session import LinkedEvent, Session
+
+# Files that programs load just to start. Folded away in the report, never dropped.
+LIBRARY_FOLDERS = (
+    "/usr/lib/",
+    "/lib/",
+    "/lib64/",
+    "/usr/lib64/",
+    "/usr/local/lib/",
+    "/usr/share/locale",
+)
+LIBRARY_FILES = ("/etc/ld.so.cache", "/etc/ld.so.preload", "/proc/filesystems")
+
+
+def build_report(session: Session) -> str:
+    """The whole page as text."""
+    css = files("turncoat").joinpath("report.css").read_text()
+    script = files("turncoat").joinpath("report.js").read_text()
+    policy = f"default-src 'none'; style-src '{_hash(css)}'; script-src '{_hash(script)}'"
+    counts = Counter(item.link.status for item in session.events)
+    header = session.header
+    label = f'<p class="label">{_text(header["label"])}</p>' if header.get("label") else ""
+    notes = "".join(f"<li>{_text(warning)}</li>" for warning in session.warnings)
+    warnings = f'<h2>Warnings</h2><ul class="notes">{notes}</ul>' if notes else ""
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="{policy}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turncoat report</title>
+<style>{css}</style>
+</head>
+<body>
+<h1>Turncoat report</h1>
+{label}
+<p>Recorded: <code>{_text(" ".join(header.get("command", [])))}</code></p>
+<p>{len(session.actions)} actions, {len(session.events)} events:
+{counts["certain"]} certain, {counts["likely"]} likely, {counts["unknown"]} not linked.</p>
+{warnings}
+<h2>What each action caused</h2>
+<p class="soft">Open a row to see each event and the evidence for its link.</p>
+<div class="legend"><span class="process">process</span><span class="file">file</span>
+<span class="connection">connection</span><span>action running</span></div>
+<div id="timeline"></div>
+<noscript><p>This report needs JavaScript. It makes no network requests.</p></noscript>
+<script type="application/json" id="data">{_embed(_page_data(session))}</script>
+<script>{script}</script>
+</body>
+</html>
+"""
+
+
+def _text(value: object) -> str:
+    """Escape for HTML, and make names that are not valid text printable."""
+    return escape(str(value).encode("utf-8", "backslashreplace").decode())
+
+
+def _embed(data: dict[str, Any]) -> str:
+    text = json.dumps(data, separators=(",", ":"))  # ASCII only, so odd names survive
+    return text.replace("&", "\\u0026").replace("<", "\\u003c").replace(">", "\\u003e")
+
+
+def _hash(text: str) -> str:
+    return "sha256-" + base64.b64encode(hashlib.sha256(text.encode()).digest()).decode()
+
+
+def _page_data(session: Session) -> dict[str, Any]:
+    reasons: dict[str, int] = {}
+    events = [_event_data(item, reasons) for item in session.events]
+    times = [item.event.time for item in session.events]
+    times += [t for a in session.actions for t in (a.start, a.end) if t is not None]
+    return {
+        "start": min(times, default=0),
+        "end": max(times, default=0),
+        "actions": [asdict(action) for action in session.actions],
+        "events": events,
+        "reasons": list(reasons),
+    }
+
+
+def _event_data(item: LinkedEvent, reasons: dict[str, int]) -> dict[str, Any]:
+    event, link = item.event, item.link
+    data = event.to_json() | {
+        "action": link.action_id,
+        "status": link.status,
+        "rule": link.rule,
+        "why": reasons.setdefault(link.reason, len(reasons)),
+    }
+    if event.type == "file_open" and is_library(event.path or ""):
+        data["library"] = True
+    return data
+
+
+def is_library(path: str) -> bool:
+    """A file programs load just to start, rather than something they were asked to read."""
+    return path.startswith(LIBRARY_FOLDERS) or path in LIBRARY_FILES
