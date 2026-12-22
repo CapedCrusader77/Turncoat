@@ -283,3 +283,15 @@ were tried: wrong time units, zones and text, missing ends, tool names as types,
 | medium | `command` outside `detail`, or under another name, left nearly everything unlinked **without any warning** | A warning says how many actions do not say what they did, and where it belongs |
 | minor | Two messages said what was wrong, but not what was wanted. Ends without a start gave one warning each | They name the unit and the allowed types. One warning for all |
 | none | The other mistakes were refused with a line number, or explained in a warning | |
+
+## Round 27: the clock changes during a session
+
+The VM guide says to restore a snapshot before each session. A restored machine's clock is behind, and is
+corrected soon after. Seven such jumps were simulated in four recordings by moving the times in both logs.
+
+| Rank | Found | Done |
+|---|---|---|
+| medium | A clock set *back* between two actions went unnoticed, although it can put housekeeping inside a later action's time | The recorder warns, with the size. strace writes its lines in order, so this is exact. No false warning in 12 real builds with four versions of strace, or in 27 sessions |
+| none | A clock set forward changes no link. One set back during an action is refused, now with a hint why | |
+
+The real clock of this machine was not changed to test this. Only the text of the recordings was.

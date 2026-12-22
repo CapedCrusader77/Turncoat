@@ -638,3 +638,34 @@ def test_a_process_killed_before_it_did_anything() -> None:
     assert parser.unparsed == {
         "syscall_0x999": 1
     }  # but one that returned is a mystery worth telling
+
+
+def test_a_clock_that_is_set_back_is_reported_once_with_the_size() -> None:
+    events, parser = parse(
+        START
+        + """
+10 100.0 vfork( <unfinished ...>
+11 100.2 unlink("/w/a") = 0 <0.000100>
+10 100.3 <... vfork resumed>) = 11 <0.300000>
+10 97.5 unlink("/w/b") = 0 <0.000100>
+11 97.4995 +++ exited with 0 +++
+10 97.0 +++ exited with 0 +++
+"""
+    )
+    (warning,) = parser.warnings
+    assert "clock was set back during the recording, by up to 2.800 s" in warning
+    assert [e.time for e in of_type(events, "file_delete")] == [100.2, 97.5]
+
+
+def test_lines_held_back_are_not_a_clock_that_is_set_back() -> None:
+    _, parser = parse(
+        START
+        + """
+10 2.0 vfork( <unfinished ...>
+11 2.1 unlink("/w/a") = 0
+10 9.0 <... vfork resumed>) = 11
+12 9.1 unlink("/w/b") = 0
+10 20.0 +++ exited with 0 +++
+"""
+    )
+    assert parser.warnings == ["Process 12.1 appeared without a visible parent."]

@@ -157,6 +157,8 @@ class StraceParser:
     _queue: deque[str] = field(default_factory=deque)
     # Where each socket was bound, by strace's note for it. None once it is known to be listening.
     _bound: dict[str, dict[str, Any] | None] = field(default_factory=dict)
+    _latest: float = 0.0  # when the newest line was written
+    _set_back: float = 0.0
     # Lines from IDs that no fork has explained yet.
     _held: dict[int, list[str]] = field(default_factory=dict)
 
@@ -164,17 +166,23 @@ class StraceParser:
 
     def feed(self, line: str) -> None:
         """Handle one line, without its newline."""
-        self._queue.append(line)
+        self._take(line, new=True)
+        self._take_queued()
+
+    def _take_queued(self) -> None:
         while self._queue:
             self._take(self._queue.popleft())
 
-    def _take(self, line: str) -> None:
+    def _take(self, line: str, *, new: bool = False) -> None:
         head = _LINE.fullmatch(line)
         if not head:
             if line.strip():
                 self.unparsed["malformed line"] += 1
             return
         tid, time, body = int(head[1]), float(head[2]), head[3]
+        if new:  # strace writes them in order, so only the clock can make one earlier
+            self._set_back = max(self._set_back, self._latest - time)
+            self._latest = time
         if tid not in self._threads:
             if self.root is not None:
                 self._held.setdefault(tid, []).append(line)
@@ -189,10 +197,15 @@ class StraceParser:
             lines = self._held.pop(tid)
             process = self._new_process(tid, None)
             self.warnings.append(f"Process {process.id} appeared without a visible parent.")
-            for line in lines:
-                self.feed(line)
+            self._queue.extend(lines)
+            self._take_queued()
         for tid in list(self._halves):
             self._complete_without_result(tid)
+        if self._set_back > 0.001:
+            self.warnings.append(
+                "The machine's clock was set back during the recording, by up to "
+                f"{self._set_back:.3f} s. Do not trust links around that moment."
+            )
         return sorted({process.id for process in self._threads.values()})
 
     def _line(self, tid: int, time: float, body: str) -> None:

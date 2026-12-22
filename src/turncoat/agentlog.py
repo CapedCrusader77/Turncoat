@@ -117,7 +117,9 @@ def read_agent_log(path: Path) -> AgentLog:
                 if "end" in action:
                     raise ValueError(f"action {action_id!r} ends twice")
                 if end < action["start"]:
-                    raise ValueError(f"action {action_id!r} ends before it starts")
+                    raise ValueError(
+                        f"action {action_id!r} ends before it starts. Was the clock set back?"
+                    )
                 action["end"] = end
                 action["status"] = str(entry.get("status", "")) or None
             else:

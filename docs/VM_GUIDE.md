@@ -52,6 +52,8 @@ echo 'kernel.io_uring_disabled = 2' | sudo tee /etc/sysctl.d/90-turncoat.conf &&
 ```
 
 **Now take a snapshot.** Return to it before every session, so that sessions do not affect each other.
+After restoring it, wait until `timedatectl` says the clock is synchronized. A clock that is set back during a
+recording spoils the links around that moment.
 
 ## 4. Record
 
