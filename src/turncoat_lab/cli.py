@@ -25,13 +25,13 @@ def _measure(args: argparse.Namespace) -> int:
     if _exists(args.save):
         return 2
     result = measure(args.set, args.run)
+    _save(args.save, result)
     print(show(result))
     for warning in result["warnings"]:
         print(f"Warning: {warning}")
     if args.mistakes:
         for text, count in Counter(result["mistakes"]).most_common():
             print(f"{count:>4} x {text}")
-    _save(args.save, result)
     return 0
 
 
@@ -53,8 +53,8 @@ def _slowdown(args: argparse.Namespace) -> int:
     if _exists(args.save):
         return 2
     result = slowdown(args.rounds)
-    print(show_slowdown(result))
     _save(args.save, result)
+    print(show_slowdown(result))
     return 0
 
 
@@ -62,8 +62,8 @@ def _repeat(args: argparse.Namespace) -> int:
     if _exists(args.save):
         return 2
     result = repeat(args.set, args.times, busy=args.busy, run_folder=args.run)
-    print(show_repeats(result))
     _save(args.save, result)
+    print(show_repeats(result))
     return 0
 
 
@@ -71,8 +71,8 @@ def _degrade(args: argparse.Namespace) -> int:
     if _exists(args.save):
         return 2
     result = degrade(args.set, args.recordings, args.run)
-    print(show_degraded(result))
     _save(args.save, result)
+    print(show_degraded(result))
     return 0
 
 

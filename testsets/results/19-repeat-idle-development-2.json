@@ -1,0 +1,58 @@
+{
+ "SIMULATED": true,
+ "set": "development-2",
+ "busy": false,
+ "times": 10,
+ "caused_events_linked_percent": {
+  "lowest": 100.0,
+  "median": 100.0,
+  "highest": 100.0
+ },
+ "declared_effects_linked_percent": {
+  "lowest": 100.0,
+  "median": 100.0,
+  "highest": 100.0
+ },
+ "wrong_certain_links": {
+  "lowest": 0,
+  "median": 0.0,
+  "highest": 0
+ },
+ "wrong_certain_links_total": 0,
+ "certain_links_total": 3180,
+ "background_events_wrongly_linked": {
+  "lowest": 0,
+  "median": 0.0,
+  "highest": 0
+ },
+ "declared_effects_linked_percent_by_type": {
+  "exec": {
+   "lowest": 100.0,
+   "median": 100.0,
+   "highest": 100.0
+  },
+  "file_open": {
+   "lowest": 100.0,
+   "median": 100.0,
+   "highest": 100.0
+  },
+  "file_write": {
+   "lowest": 100.0,
+   "median": 100.0,
+   "highest": 100.0
+  }
+ },
+ "warnings": [],
+ "mistakes_by_run": [
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  [],
+  []
+ ]
+}
