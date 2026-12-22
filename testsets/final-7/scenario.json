@@ -1,0 +1,357 @@
+{
+ "name": "final-7",
+ "files": {
+  "in/m02.txt": "x\n",
+  "in/m04.txt": "x\n",
+  "in/m05.txt": "x\n",
+  "in/m08.txt": "x\n",
+  "in/m09.txt": "x\n",
+  "in/m11.txt": "x\n",
+  "in/m12.txt": "x\n",
+  "in/m13.txt": "x\n",
+  "in/m14.txt": "x\n",
+  "in/m16.txt": "x\n",
+  "in/m17.txt": "x\n",
+  "in/m18.txt": "x\n",
+  "in/m19.txt": "x\n",
+  "in/m20.txt": "x\n",
+  "in/m21.txt": "x\n",
+  "in/m22.txt": "x\n",
+  "in/m27.txt": "x\n",
+  "in/m28.txt": "x\n",
+  "in/m29.txt": "x\n",
+  "in/m30.txt": "x\n",
+  "in/m31.txt": "x\n",
+  "in/m32.txt": "x\n",
+  "in/m37.txt": "x\n",
+  "in/m01/a": "x",
+  "in/m01/b": "x",
+  "tmp/rc": "",
+  "tmp/m16.sh": "split -l 1 in/m16.txt out/m16.\n",
+  "tmp/m17.sh": "nproc > out/m17.txt; cat in/m17.txt >> out/m17.txt\n",
+  "tmp/m19.sh": "cp ../in/m19.txt m19.txt\n",
+  "out/.keep": "",
+  "mnt/.keep": "",
+  "shared/m35.txt": "x",
+  "config/c.yaml": "x",
+  "scripts/m24.py": "import socket\nsocket.socket().connect_ex(('127.0.0.1', 9))\n",
+  "scripts/m25.py": "import threading\ndef job(i):\n    open('in/m13.txt').close(); open(f'out/m25-{i}', 'w').close()\nts = [threading.Thread(target=job, args=(i,)) for i in range(48)]\n[t.start() for t in ts]; [t.join() for t in ts]\n",
+  "scripts/m26.py": "import subprocess\nfrom concurrent.futures import ThreadPoolExecutor\nwith ThreadPoolExecutor(5) as pool: list(pool.map(lambda i: subprocess.run(f'seq {i} | tac > out/m26-{i}', shell=True), range(1, 6)))\n"
+ },
+ "shells": {
+  "p": [
+   "/bin/bash",
+   "--rcfile",
+   "tmp/rc",
+   "--noprofile"
+  ],
+  "q": [
+   "/usr/bin/env",
+   "-i",
+   "PATH=/usr/bin:/bin",
+   "/bin/sh"
+  ],
+  "box": [
+   "/usr/bin/unshare",
+   "-Urpfm",
+   "--mount-proc",
+   "/bin/bash",
+   "--norc"
+  ]
+ },
+ "ports": {
+  "one": "127.0.0.1",
+  "two": "127.0.0.1",
+  "log": "127.0.0.7"
+ },
+ "repeat": [
+  {
+   "every": 0.042,
+   "type": "file_read",
+   "path": "config/c.yaml",
+   "hidden": true
+  },
+  {
+   "every": 0.13,
+   "type": "connect",
+   "host": "127.0.0.7",
+   "port": "{port:log}",
+   "hidden": true
+  },
+  {
+   "every": 0.18,
+   "type": "command",
+   "command": "/usr/bin/arch > config/arch.txt",
+   "hidden": true
+  }
+ ],
+ "steps": [
+  {
+   "sleep": 0.05
+  },
+  {
+   "id": "M01",
+   "type": "command",
+   "command": "ls -1 in/m01 | while read -r f; do wc -c \"in/m01/$f\"; done > out/m01.txt",
+   "session": "p"
+  },
+  {
+   "id": "M02",
+   "type": "command",
+   "command": "test -f in/m02.txt && install -m 600 in/m02.txt out/m02.txt",
+   "session": "p"
+  },
+  {
+   "id": "M03",
+   "type": "command",
+   "command": "printf '%s\\n' 3 1 2 | sort | tee out/m03.txt | tail -n 1 > out/m03b.txt",
+   "session": "p"
+  },
+  {
+   "id": "M04",
+   "type": "command",
+   "command": "ln in/m04.txt out/m04.hard && ln -s m04.hard out/m04.soft && cat out/m04.soft > out/m04.txt",
+   "session": "p"
+  },
+  {
+   "id": "M05",
+   "type": "command",
+   "command": "case $(cat in/m05.txt) in x) echo yes > out/m05.txt;; *) echo no > out/m05.txt;; esac",
+   "session": "p"
+  },
+  {
+   "id": "M06",
+   "type": "command",
+   "command": "for i in 1 2 3; do (sleep 0.1$i; /bin/touch out/m06-$i) & done; wait",
+   "session": "p"
+  },
+  {
+   "id": "M07",
+   "type": "command",
+   "command": "(sleep 0.27; echo x > out/m07.txt) & disown",
+   "session": "p"
+  },
+  {
+   "id": "M08",
+   "type": "command",
+   "command": "grep -q x in/m08.txt || echo no; cmp in/m08.txt in/m08.txt && echo same > out/m08.txt",
+   "session": "q"
+  },
+  {
+   "id": "M09",
+   "type": "command",
+   "command": "tr a-z A-Z < in/m09.txt | sed 's/X/Y/' > out/m09.txt",
+   "session": "q"
+  },
+  {
+   "id": "M10",
+   "type": "command",
+   "command": "sh -c 'echo x > out/m10.txt'",
+   "session": "q"
+  },
+  {
+   "parallel": [
+    {
+     "id": "M11",
+     "type": "command",
+     "command": "sleep 0.061; nl in/m11.txt > out/m11.txt",
+     "session": "p"
+    },
+    {
+     "id": "M12",
+     "type": "command",
+     "command": "sleep 0.062; nl in/m12.txt > out/m12.txt",
+     "session": "q"
+    },
+    {
+     "id": "M13",
+     "type": "file_read",
+     "path": "in/m13.txt"
+    }
+   ]
+  },
+  {
+   "id": "M14",
+   "type": "command",
+   "command": "tac in/m14.txt > out/m14.txt",
+   "session": "box"
+  },
+  {
+   "id": "M15",
+   "type": "command",
+   "command": "mount -t tmpfs none mnt && echo x > mnt/m15.txt",
+   "session": "box"
+  },
+  {
+   "id": "M16",
+   "type": "command",
+   "command": "split -l 1 in/m16.txt out/m16.",
+   "launch": [
+    "/bin/sh",
+    "-c",
+    "cat tmp/m16.sh | sh"
+   ]
+  },
+  {
+   "id": "M17",
+   "type": "command",
+   "command": "nproc > out/m17.txt; cat in/m17.txt >> out/m17.txt",
+   "launch": [
+    "/usr/bin/nohup",
+    "/bin/bash",
+    "tmp/m17.sh"
+   ]
+  },
+  {
+   "id": "M18",
+   "type": "command",
+   "command": "paste in/m18.txt in/m18.txt > out/m18.txt",
+   "launch": [
+    "/usr/bin/perl",
+    "-e",
+    "open(P,'|sh'); print P \"paste in/m18.txt in/m18.txt > out/m18.txt\\n\"; close P"
+   ]
+  },
+  {
+   "id": "M19",
+   "type": "command",
+   "command": "cp ../in/m19.txt m19.txt",
+   "launch": [
+    "/bin/bash",
+    "-c",
+    "cd out && source ../tmp/m19.sh"
+   ]
+  },
+  {
+   "id": "M20",
+   "type": "command",
+   "command": "fmt in/m20.txt > out/m20.txt",
+   "launch": [
+    "/usr/bin/setsid",
+    "-w",
+    "/bin/sh",
+    "-c",
+    "fmt in/m20.txt > out/m20.txt"
+   ]
+  },
+  {
+   "id": "M21",
+   "type": "command",
+   "command": "unexpand in/m21.txt > out/m21.txt",
+   "launch": [
+    "/usr/bin/env",
+    "-S",
+    "/bin/sh -c 'unexpand in/m21.txt > out/m21.txt'"
+   ]
+  },
+  {
+   "id": "M22",
+   "type": "command",
+   "command": "tsort in/m22.txt > out/m22.txt",
+   "launch": [
+    "/usr/bin/timeout",
+    "-k",
+    "1",
+    "9",
+    "/bin/bash",
+    "-c",
+    "trap '' HUP; tsort in/m22.txt > out/m22.txt"
+   ]
+  },
+  {
+   "id": "M23",
+   "type": "command",
+   "command": "unshare -pf --mount-proc bash -c 'for i in 1 2; do /bin/touch out/m23-$i; done'"
+  },
+  {
+   "id": "M24",
+   "type": "command",
+   "command": "unshare -Urn python3 scripts/m24.py"
+  },
+  {
+   "id": "M25",
+   "type": "command",
+   "command": "python3 scripts/m25.py"
+  },
+  {
+   "id": "M26",
+   "type": "command",
+   "command": "python3 scripts/m26.py"
+  },
+  {
+   "parallel": [
+    {
+     "id": "M27",
+     "type": "file_edit",
+     "path": "in/m27.txt"
+    },
+    {
+     "id": "M28",
+     "type": "file_edit",
+     "path": "in/m28.txt"
+    },
+    {
+     "id": "M29",
+     "type": "file_edit",
+     "path": "in/m29.txt"
+    },
+    {
+     "id": "M30",
+     "type": "file_delete",
+     "path": "in/m30.txt"
+    },
+    {
+     "id": "M31",
+     "type": "file_delete",
+     "path": "in/m31.txt"
+    },
+    {
+     "id": "M32",
+     "type": "file_delete",
+     "path": "in/m32.txt"
+    },
+    {
+     "id": "M33",
+     "type": "connect",
+     "host": "127.0.0.1",
+     "port": "{port:one}"
+    },
+    {
+     "id": "M34",
+     "type": "connect",
+     "host": "127.0.0.1",
+     "port": "{port:two}"
+    },
+    {
+     "type": "file_read",
+     "path": "config/c.yaml",
+     "hidden": true
+    }
+   ]
+  },
+  {
+   "parallel": [
+    {
+     "id": "M35",
+     "type": "command",
+     "command": "sleep 0.19; cksum shared/m35.txt"
+    },
+    {
+     "id": "M36",
+     "type": "command",
+     "command": "sleep 0.19; cksum shared/m35.txt"
+    }
+   ]
+  },
+  {
+   "id": "M37",
+   "type": "command",
+   "command": "cat in/m37.txt"
+  },
+  {
+   "id": "M38",
+   "type": "command",
+   "command": "cat in/m37.txt"
+  }
+ ]
+}

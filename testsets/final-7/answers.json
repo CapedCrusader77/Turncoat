@@ -1,0 +1,576 @@
+{
+ "M01": [
+  [
+   "exec",
+   "ls -1 in/m01"
+  ],
+  [
+   "exec",
+   "wc -c in/m01/a"
+  ],
+  [
+   "exec",
+   "wc -c in/m01/b"
+  ],
+  [
+   "file_open",
+   "in/m01/a"
+  ],
+  [
+   "file_write",
+   "out/m01.txt"
+  ]
+ ],
+ "M02": [
+  [
+   "exec",
+   "install -m 600 in/m02.txt"
+  ],
+  [
+   "file_open",
+   "in/m02.txt"
+  ],
+  [
+   "file_write",
+   "out/m02.txt"
+  ]
+ ],
+ "M03": [
+  [
+   "exec",
+   "sort"
+  ],
+  [
+   "exec",
+   "tee out/m03.txt"
+  ],
+  [
+   "exec",
+   "tail -n 1"
+  ],
+  [
+   "file_write",
+   "out/m03.txt"
+  ],
+  [
+   "file_write",
+   "out/m03b.txt"
+  ]
+ ],
+ "M04": [
+  [
+   "exec",
+   "ln in/m04.txt"
+  ],
+  [
+   "exec",
+   "ln -s m04.hard"
+  ],
+  [
+   "exec",
+   "cat out/m04.soft"
+  ],
+  [
+   "file_link",
+   "out/m04.hard"
+  ],
+  [
+   "file_link",
+   "out/m04.soft"
+  ],
+  [
+   "file_write",
+   "out/m04.txt"
+  ]
+ ],
+ "M05": [
+  [
+   "exec",
+   "cat in/m05.txt"
+  ],
+  [
+   "file_open",
+   "in/m05.txt"
+  ],
+  [
+   "file_write",
+   "out/m05.txt"
+  ]
+ ],
+ "M06": [
+  [
+   "exec",
+   "sleep 0.11"
+  ],
+  [
+   "exec",
+   "sleep 0.12"
+  ],
+  [
+   "exec",
+   "/bin/touch out/m06-2"
+  ],
+  [
+   "exec",
+   "sleep 0.13"
+  ],
+  [
+   "exec",
+   "/bin/touch out/m06-1"
+  ],
+  [
+   "file_write",
+   "out/m06-3"
+  ]
+ ],
+ "M07": [
+  [
+   "exec",
+   "sleep 0.27"
+  ],
+  [
+   "file_write",
+   "out/m07.txt"
+  ]
+ ],
+ "M08": [
+  [
+   "exec",
+   "grep -q x in/m08.txt"
+  ],
+  [
+   "exec",
+   "cmp in/m08.txt"
+  ],
+  [
+   "file_open",
+   "in/m08.txt"
+  ],
+  [
+   "file_write",
+   "out/m08.txt"
+  ]
+ ],
+ "M09": [
+  [
+   "exec",
+   "tr a-z A-Z"
+  ],
+  [
+   "exec",
+   "sed s/X/Y/"
+  ],
+  [
+   "file_open",
+   "in/m09.txt"
+  ],
+  [
+   "file_write",
+   "out/m09.txt"
+  ]
+ ],
+ "M10": [
+  [
+   "exec",
+   "sh -c echo x > out/m10.txt"
+  ],
+  [
+   "file_write",
+   "out/m10.txt"
+  ]
+ ],
+ "M11": [
+  [
+   "exec",
+   "sleep 0.061"
+  ],
+  [
+   "exec",
+   "nl in/m11.txt"
+  ],
+  [
+   "file_open",
+   "in/m11.txt"
+  ],
+  [
+   "file_write",
+   "out/m11.txt"
+  ]
+ ],
+ "M12": [
+  [
+   "exec",
+   "sleep 0.062"
+  ],
+  [
+   "exec",
+   "nl in/m12.txt"
+  ],
+  [
+   "file_open",
+   "in/m12.txt"
+  ],
+  [
+   "file_write",
+   "out/m12.txt"
+  ]
+ ],
+ "M13": [
+  [
+   "file_open",
+   "in/m13.txt"
+  ]
+ ],
+ "M14": [
+  [
+   "exec",
+   "tac in/m14.txt"
+  ],
+  [
+   "file_open",
+   "in/m14.txt"
+  ],
+  [
+   "file_write",
+   "out/m14.txt"
+  ]
+ ],
+ "M15": [
+  [
+   "exec",
+   "mount -t tmpfs"
+  ],
+  [
+   "file_write",
+   "mnt/m15.txt"
+  ]
+ ],
+ "M16": [
+  [
+   "exec",
+   "cat tmp/m16.sh"
+  ],
+  [
+   "exec",
+   "split -l 1"
+  ],
+  [
+   "file_open",
+   "in/m16.txt"
+  ],
+  [
+   "file_write",
+   "out/m16.aa"
+  ]
+ ],
+ "M17": [
+  [
+   "exec",
+   "nohup /bin/bash"
+  ],
+  [
+   "exec",
+   "nproc"
+  ],
+  [
+   "exec",
+   "cat in/m17.txt"
+  ],
+  [
+   "file_open",
+   "in/m17.txt"
+  ],
+  [
+   "file_write",
+   "out/m17.txt"
+  ]
+ ],
+ "M18": [
+  [
+   "exec",
+   "open(P"
+  ],
+  [
+   "exec",
+   "paste in/m18.txt"
+  ],
+  [
+   "file_open",
+   "in/m18.txt"
+  ],
+  [
+   "file_write",
+   "out/m18.txt"
+  ]
+ ],
+ "M19": [
+  [
+   "exec",
+   "source ../tmp/m19.sh"
+  ],
+  [
+   "exec",
+   "cp ../in/m19.txt"
+  ],
+  [
+   "file_open",
+   "in/m19.txt"
+  ],
+  [
+   "file_write",
+   "out/m19.txt"
+  ]
+ ],
+ "M20": [
+  [
+   "exec",
+   "setsid -w"
+  ],
+  [
+   "exec",
+   "fmt in/m20.txt"
+  ],
+  [
+   "file_open",
+   "in/m20.txt"
+  ],
+  [
+   "file_write",
+   "out/m20.txt"
+  ]
+ ],
+ "M21": [
+  [
+   "exec",
+   "env -S"
+  ],
+  [
+   "exec",
+   "unexpand in/m21.txt"
+  ],
+  [
+   "file_open",
+   "in/m21.txt"
+  ],
+  [
+   "file_write",
+   "out/m21.txt"
+  ]
+ ],
+ "M22": [
+  [
+   "exec",
+   "timeout -k 1 9"
+  ],
+  [
+   "exec",
+   "tsort in/m22.txt"
+  ],
+  [
+   "file_open",
+   "in/m22.txt"
+  ],
+  [
+   "file_write",
+   "out/m22.txt"
+  ]
+ ],
+ "M23": [
+  [
+   "exec",
+   "/bin/touch out/m23-1"
+  ],
+  [
+   "file_write",
+   "out/m23-2"
+  ]
+ ],
+ "M24": [
+  [
+   "exec",
+   "unshare -Urn"
+  ],
+  [
+   "connect",
+   "127.0.0.1"
+  ]
+ ],
+ "M25": [
+  [
+   "exec",
+   "scripts/m25.py"
+  ],
+  [
+   "file_write",
+   "out/m25-0"
+  ],
+  [
+   "file_write",
+   "out/m25-47"
+  ]
+ ],
+ "M26": [
+  [
+   "exec",
+   "scripts/m26.py"
+  ],
+  [
+   "exec",
+   "seq 5"
+  ],
+  [
+   "file_write",
+   "out/m26-1"
+  ],
+  [
+   "file_write",
+   "out/m26-5"
+  ]
+ ],
+ "M33": [
+  [
+   "connect",
+   "one"
+  ]
+ ],
+ "M34": [
+  [
+   "connect",
+   "two"
+  ]
+ ],
+ "M35": [
+  [
+   "exec",
+   "cksum shared/m35.txt"
+  ],
+  [
+   "file_open",
+   "shared/m35.txt"
+  ]
+ ],
+ "M36": [
+  [
+   "exec",
+   "cksum shared/m35.txt"
+  ],
+  [
+   "file_open",
+   "shared/m35.txt"
+  ]
+ ],
+ "M37": [
+  [
+   "exec",
+   "cat in/m37.txt"
+  ],
+  [
+   "file_open",
+   "in/m37.txt"
+  ]
+ ],
+ "M38": [
+  [
+   "exec",
+   "cat in/m37.txt"
+  ],
+  [
+   "file_open",
+   "in/m37.txt"
+  ]
+ ],
+ "background": [
+  [
+   "file_open",
+   "config/c.yaml"
+  ],
+  [
+   "connect",
+   "log"
+  ],
+  [
+   "exec",
+   "/usr/bin/arch"
+  ],
+  [
+   "file_write",
+   "config/arch.txt"
+  ],
+  [
+   "exec",
+   "/bin/bash --rcfile"
+  ],
+  [
+   "exec",
+   "/usr/bin/env -i"
+  ],
+  [
+   "exec",
+   "/usr/bin/unshare -Urpfm"
+  ],
+  [
+   "exec",
+   "/bin/bash --norc"
+  ]
+ ],
+ "M27": [
+  [
+   "file_open",
+   "in/m27.txt"
+  ],
+  [
+   "file_write",
+   "in/.m27.txt.tmp"
+  ],
+  [
+   "file_rename",
+   "in/m27.txt"
+  ]
+ ],
+ "M28": [
+  [
+   "file_open",
+   "in/m28.txt"
+  ],
+  [
+   "file_write",
+   "in/.m28.txt.tmp"
+  ],
+  [
+   "file_rename",
+   "in/m28.txt"
+  ]
+ ],
+ "M29": [
+  [
+   "file_open",
+   "in/m29.txt"
+  ],
+  [
+   "file_write",
+   "in/.m29.txt.tmp"
+  ],
+  [
+   "file_rename",
+   "in/m29.txt"
+  ]
+ ],
+ "M30": [
+  [
+   "file_delete",
+   "in/m30.txt"
+  ]
+ ],
+ "M31": [
+  [
+   "file_delete",
+   "in/m31.txt"
+  ]
+ ],
+ "M32": [
+  [
+   "file_delete",
+   "in/m32.txt"
+  ]
+ ]
+}
