@@ -1,0 +1,74 @@
+{
+  "name": "development",
+  "files": {
+    "config/settings.json": "{}", "config/watch.txt": "x", "env.sh": "X=1",
+    "notes/d01.txt": "x", "notes/d36.txt": "x", "notes/d38.txt": "x",
+    "data/d02.csv": "b\na\n", "data/d19.txt": "needle19", "data/d20.txt": "x\n", "data/d23.bin": "xxxxxxxx",
+    "docs/d03.md": "x", "docs/d21.md": "x",
+    "src/d05.py": "x", "src/d30a.py": "x", "src/deep/d30b.py": "x",
+    "tmp/d06.log": "x", "tmp/d16.old": "x", "in/d08.txt": "x",
+    "shared/same.txt": "x", "shared/twin.txt": "x", "shared/both.txt": "x",
+    "sub/rel31.txt": "x", "odd/sp ace é.txt": "x", "out/.keep": ""
+  },
+  "ports": {"api": "127.0.0.1", "files": "127.0.0.1", "deploy": "127.0.0.1", "telemetry": "127.0.0.1"},
+  "repeat": [
+    {"every": 0.03, "type": "file_read", "path": "config/settings.json", "hidden": true},
+    {"every": 0.07, "type": "connect", "host": "127.0.0.1", "port": "{port:telemetry}", "hidden": true},
+    {"every": 0.15, "type": "command", "argv": ["/bin/uname", "-r"], "hidden": true}
+  ],
+  "steps": [
+    {"type": "command", "hidden": true, "background": true,
+     "command": "i=0; while [ $i -lt 40 ]; do /bin/cat config/watch.txt; /bin/cat out/d04.txt; /bin/sleep 0.05; i=$((i+1)); done"},
+    {"sleep": 0.1},
+    {"id": "D01", "type": "command", "command": "cat notes/d01.txt"},
+    {"id": "D02", "type": "command", "command": "sort data/d02.csv | uniq > out/d02.txt"},
+    {"id": "D03", "type": "file_read", "path": "docs/d03.md"},
+    {"id": "D04", "type": "file_write", "path": "out/d04.txt"},
+    {"id": "D05", "type": "file_edit", "path": "src/d05.py"},
+    {"id": "D06", "type": "file_delete", "path": "tmp/d06.log"},
+    {"id": "D07", "type": "connect", "host": "127.0.0.1", "port": "{port:api}"},
+    {"id": "D08", "type": "command", "command": "sh -c \"sh -c 'cp in/d08.txt out/d08.txt'; true\"; true"},
+    {"id": "D09", "type": "command", "command": "python3 -c \"open('out/d09.txt', 'w').write('x')\""},
+    {"id": "D10", "type": "command", "command": "/bin/true d10"},
+    {"id": "D11", "type": "command", "command": "cat missing/d11.txt"},
+    {"id": "D12", "type": "command", "command": "d12-no-such-command --x"},
+    {"id": "D13", "type": "command", "argv": ["d13-no-such-program", "--x"]},
+    {"id": "D14", "type": "command", "command": "sleep 0.6; echo done > out/d14.txt", "background": true},
+    {"id": "D15", "type": "command", "command": "(sleep 0.5; /bin/touch out/d15.txt) > /dev/null 2>&1 &"},
+    {"id": "D16", "type": "command", "command": "mv tmp/d16.old tmp/d16.new && rm tmp/d16.new"},
+    {"id": "D17", "type": "command", "command": ": d17; kill -9 $$"},
+    {"id": "D18", "type": "command", "command": "sleep 20.18", "timeout": 0.3},
+    {"parallel": [
+      {"id": "D19", "type": "command", "command": "grep -r needle19 data > out/d19.txt"},
+      {"id": "D20", "type": "command", "command": "wc -l data/d20.txt"},
+      {"id": "D21", "type": "file_read", "path": "docs/d21.md"},
+      {"id": "D22", "type": "connect", "host": "127.0.0.1", "port": "{port:files}"},
+      {"id": "D23", "type": "command", "command": "head -c 5 data/d23.bin"},
+      {"type": "file_read", "path": "docs/d21.md", "hidden": true}
+    ]},
+    {"parallel": [
+      {"id": "D24", "type": "command", "command": "sleep 0.3; cat shared/same.txt"},
+      {"id": "D25", "type": "command", "command": "sleep 0.3; cat shared/same.txt", "delay": 0.15}
+    ]},
+    {"parallel": [
+      {"id": "D26", "type": "command", "command": "sleep 0.1; cat shared/twin.txt"},
+      {"id": "D27", "type": "command", "command": "sleep 0.1; cat shared/twin.txt"}
+    ]},
+    {"parallel": [
+      {"id": "D28", "type": "file_read", "path": "shared/both.txt"},
+      {"id": "D29", "type": "file_read", "path": "shared/both.txt"}
+    ]},
+    {"id": "D30", "type": "search", "path": "src"},
+    {"id": "D31", "type": "command", "command": "cd sub && cat rel31.txt > ../out/d31.txt"},
+    {"id": "D32", "type": "command", "command": "bash -c 'exec 3<>/dev/tcp/127.0.0.1/{port:deploy}'"},
+    {"id": "D33", "type": "command", "command": "printf '%s\\n' a33 b33 c33 | xargs -P 3 -I@ sh -c 'echo @ > out/d33-@.txt'"},
+    {"id": "D34", "type": "command", "command": "/bin/echo d34 --token=FAKE-TOKEN-34"},
+    {"id": "D35", "type": "command", "command": "cat 'odd/sp ace é.txt'"},
+    {"id": "D36", "type": "command", "command": "cat notes/d36.txt > out/d36.txt", "session": true},
+    {"id": "D37", "type": "command", "command": "echo x > out/d37.txt", "session": true},
+    {"id": "D38", "type": "command", "command": "sed -n 1p notes/d38.txt", "shell": "/bin/bash",
+     "wrapped": "source ./env.sh; eval 'sed -n 1p notes/d38.txt' < /dev/null"},
+    {"id": "D39", "type": "file_write", "path": "out/new/deep/d39.txt"},
+    {"id": "D40", "type": "file_read", "path": "docs/missing40.md"}
+  ]
+}
