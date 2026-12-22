@@ -234,7 +234,21 @@ connections was recorded once, in the right program.
 | final-11, random | 8 | 94.2% | 0/21991 |
 | final-12, random | 9 | 95.2% | 0/24531 |
 
-**0 of 79,862 "certain" links were wrong.** The percentages are not a trend line. The sets differ in
+**0 of 79,862 "certain" links were wrong. That number sounds stronger than it is.** Once a process is
+linked, everything it does follows, and one program can load 60 libraries. In the five sets whose recordings
+can still be read (7, 8, 10, 11 and 12), 73,478 certain events come from **2,413 separate decisions**: which
+action started this process, or touched this file. None wrong in 2,413 means the true rate is probably below
+about 1 in 800, if the sessions were a fair sample. They are not: the random ones reuse a dozen kinds of
+command. The limit was 1 in 50.
+
+**"Likely" must be read the same way, and looks worse.** The three sets of random sessions had 44 wrong ones.
+Out of 58,524 events that seems like nothing. But all 44 come from one rule: the agent itself touched the
+target an action declared, more than once, so one touch may be housekeeping. Of the 103 links that rule
+made, **44 were wrong (43%)**. The other 1,208 separate "likely" decisions, about processes, were all right.
+The random sessions copy actions on purpose. A real agent that opens a file twice may well do both for the
+action. Only real recordings can tell, so the rule was left as it is.
+
+The percentages are not a trend line. The sets differ in
 difficulty, and I wrote both the sets and the linker.
 
 ## Repeated measurements

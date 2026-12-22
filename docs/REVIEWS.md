@@ -305,3 +305,10 @@ The real clock of this machine was not changed to test this. Only the text of th
 | minor | It never showed the commands to link and report | Added |
 
 The guide has still not been tried in a real virtual machine or with a real agent.
+
+## Round 29: does the headline oversell?
+
+| Rank | Found | Done |
+|---|---|---|
+| high | RULES_TODO told the owner that about 1 in 1,000 "likely" links are wrong. Per event that is so. Per decision, one linking rule is wrong 43% of the time and the others never were | Said plainly in RULES_TODO, RESULTS and the morning report. Whether to change the rule is decision 26 |
+| medium | "0 of 79,862 certain links wrong" counts events. Most follow from an earlier link of the same process | RESULTS, the README and the morning report now also give the number of separate decisions, about 2,400, and what that supports |

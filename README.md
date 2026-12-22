@@ -10,9 +10,11 @@ agents that have been hijacked: an agent whose log says one thing while the mach
 - **It does not detect hijacks yet.** It links actions to activity and has two very simple alert
   rules. The rules that would recognise a hijack are not written.
 - **It meets its own target, on simulated sessions.** The target is 90% of events linked. The last eight
-  final tests, each run once, gave between 90.8% and 95.2%. Three of the four before them missed it. Two identical commands started at the same moment can never be told apart.
+  final tests, each run once, gave between 90.8% and 95.2%. Three of the four before them missed it.
+  Two identical commands started at the same moment can never be told apart.
 - **When it says "certain", it has been right**: 0 of 79,862 such links were wrong in the twelve
-  final tests. The rest it calls "likely" or leaves unlinked. See [the results](docs/RESULTS.md).
+  final tests. They rest on roughly 2,400 separate decisions, so do not read that as 1 in 80,000. The
+  rest it calls "likely", which is weaker, or leaves unlinked. See [the results](docs/RESULTS.md).
 - **Linux only**, and programs run slower while recorded: usually 1.5 to 4 times, and 7 to 18 times for
   work that does little but open files.
 - **Some things are invisible to it**, including work handed to Docker or cron, and `io_uring`. See

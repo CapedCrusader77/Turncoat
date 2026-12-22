@@ -29,7 +29,11 @@ happened and `item.link` is which action caused it and how sure we are. All thei
   ones.
 - Return a message to raise an alert on that event, or `None`.
 - `item.link.status` is `certain`, `likely` or `unknown`. Decide what your rule does with each. In the
-  final tests no "certain" link was wrong, and about 1 in 1,000 "likely" ones were.
+  final tests no "certain" link was wrong.
+- **"Likely" is two different things.** For processes and what they do, all of about 1,200 separate
+  "likely" decisions were right. But when the agent *itself* touched a declared file or address more than
+  once (`item.link.rule == "exact-target"` and "likely"), **44 of 103 were wrong**: the other touch was
+  housekeeping. The random sessions do that on purpose. How common it is in a real agent is unknown.
 - When several actions fit equally well, the link is `unknown` but `item.link.candidates` names them.
   For two identical commands that may be all you need: whichever it was, it was the same command.
 - `listen` events show a program opening a port, and `accept` events show who then called it. A server's
