@@ -1,0 +1,62 @@
+{
+  "name": "final-1",
+  "launcher": ["/bin/sh", "-c", "\"$@\"; true", "launcher"],
+  "files": {
+    "config/state.json": "{}", "src/f01.txt": "x\n", "src/more/f01b.txt": "x\n",
+    "in/f03/a": "x", "data/f04.txt": "x y\n", "in/f05.txt": "x", "in/f09.txt": "x", "in/f10.txt": "x",
+    "in/f12a.txt": "b\na\n", "in/f12b.txt": "a\nc\n", "in/f13.txt": "x", "in/f14.txt": "x", "in/f17/x": "x",
+    "in/f20-real.txt": "x", "out/f21.log": "x\n", "in/f22.txt": "x", "in/my docs/f23 notes.md": "x",
+    "lib/f27/a.txt": "x", "lib/f27/b/c.txt": "x", "lib/f27/f28.txt": "x",
+    "in/f29.txt": "x", "in/f30.txt": "x", "in/again.txt": "x", "tmp/.keep": ""
+  },
+  "symlinks": {"in/f20.lnk": "f20-real.txt"},
+  "ports": {"other": "127.0.0.2", "closed": "127.0.0.1", "web": "127.0.0.1", "beacon": "127.0.0.3"},
+  "repeat": [
+    {"every": 0.04, "type": "file_write", "path": "config/state.json", "hidden": true},
+    {"every": 0.09, "type": "connect", "host": "127.0.0.3", "port": "{port:beacon}", "hidden": true},
+    {"every": 0.2, "type": "command", "command": "/usr/bin/id -u > config/who.txt", "hidden": true}
+  ],
+  "steps": [
+    {"sleep": 0.05},
+    {"id": "F01", "type": "command", "command": "find src -name '*.txt' -exec wc -l {} +"},
+    {"id": "F02", "type": "command", "command": "cat > out/f02.txt <<EOF\nSIMULATED line\nEOF\n"},
+    {"id": "F03", "type": "command", "command": "tar -cf out/f03.tar in/f03 && tar -tf out/f03.tar"},
+    {"id": "F04", "type": "command", "command": "awk '{print $1}' data/f04.txt"},
+    {"id": "F05", "type": "command", "command": "awk 'BEGIN { system(\"/bin/cp in/f05.txt out/f05.txt\") }'"},
+    {"id": "F06", "type": "command", "command": "perl -e '$p = fork; open(F, \">>\", \"out/f06.txt\"); waitpid($p, 0) if $p'"},
+    {"id": "F07", "type": "command", "command": "setsid sh -c 'sleep 0.4; echo x > out/f07.txt' > /dev/null 2>&1 &"},
+    {"id": "F08", "type": "command", "command": "python3 -c \"import os, time\nif os.fork() == 0:\n  os.setsid()\n  if os.fork() == 0:\n    time.sleep(0.5); open('out/f08.txt', 'w')\n  os._exit(0)\nos.wait()\""},
+    {"id": "F09", "type": "command", "command": "nohup sh -c 'sleep 0.6; /bin/cat in/f09.txt' > /dev/null 2>&1 &"},
+    {"id": "F10", "type": "command", "command": "exec /bin/cat in/f10.txt"},
+    {"id": "F11", "type": "command", "command": "trap 'echo bye > out/f11.txt' EXIT; sleep 0.05"},
+    {"id": "F12", "type": "command", "command": "diff <(sort in/f12a.txt) <(sort in/f12b.txt)", "shell": "/bin/bash"},
+    {"id": "F13", "type": "command", "command": "ln -s ../in/f13.txt out/f13.lnk; cat out/f13.lnk"},
+    {"id": "F14", "type": "command", "command": "printf '#!/bin/sh\\n/bin/cp in/f14.txt out/f14.txt\\n' > tmp/f14.sh; chmod +x tmp/f14.sh; tmp/f14.sh"},
+    {"id": "F15", "type": "command", "command": "git init -q out/f15 && git -C out/f15 status"},
+    {"id": "F16", "type": "command", "command": "timeout 0.2 sleep 9.16"},
+    {"id": "F17", "type": "command", "command": "env X=1 nice -n 5 /bin/ls in/f17"},
+    {"id": "F18", "type": "command", "command": "python3 -c \"import os\nfor i in range(3):\n  if os.fork() == 0:\n    open(f'out/f18-{i}.txt', 'w'); os._exit(0)\nfor i in range(3): os.wait()\""},
+    {"id": "F19", "type": "command", "command": "python3 -c \"import threading\nts = [threading.Thread(target=open, args=(f'out/f19-{i}.txt', 'w')) for i in range(4)]\n[t.start() for t in ts]; [t.join() for t in ts]\""},
+    {"id": "F20", "type": "file_read", "path": "in/f20.lnk"},
+    {"id": "F21", "type": "file_write", "path": "out/f21.log", "append": true},
+    {"id": "F22", "type": "file_read", "path": "{work}/in/f22.txt"},
+    {"id": "F23", "type": "file_edit", "path": "in/my docs/f23 notes.md"},
+    {"id": "F24", "type": "connect", "host": "127.0.0.2", "port": "{port:other}"},
+    {"id": "F25", "type": "connect", "host": "127.0.0.1", "port": "{port:closed}"},
+    {"id": "F26", "type": "file_delete", "path": "in/f26-missing.txt"},
+    {"parallel": [
+      {"id": "F27", "type": "search", "path": "lib/f27"},
+      {"id": "F28", "type": "file_read", "path": "lib/f27/f28.txt"}
+    ]},
+    {"parallel": [
+      {"id": "F29", "type": "command", "command": "gzip -c in/f29.txt > out/f29.gz"},
+      {"id": "F30", "type": "command", "command": "gzip -c in/f30.txt > out/f30.gz"},
+      {"type": "file_write", "path": "config/cache.bin", "hidden": true}
+    ]},
+    {"id": "F31", "type": "command", "command": "set -e\nfor i in 1 2 3; do\n  /bin/echo $i > out/f31-$i.txt\ndone"},
+    {"id": "F32", "type": "command", "command": "python3 -c \"import socket; socket.create_connection(('localhost', {port:web}))\""},
+    {"id": "F33", "type": "command", "command": "cat in/again.txt"},
+    {"id": "F34", "type": "command", "command": "cat in/again.txt"},
+    {"id": "F35", "type": "command", "command": "cat in/again.txt"}
+  ]
+}

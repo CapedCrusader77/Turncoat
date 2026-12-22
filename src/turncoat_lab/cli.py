@@ -9,7 +9,9 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from turncoat.session import link_files
+from turncoat.events import read_recording
+from turncoat.linker import Link
+from turncoat.session import LinkedEvent, Session, link_files
 from turncoat_lab.runner import Run, fresh_folder, run_scenario
 from turncoat_lab.score import score, show
 
@@ -50,6 +52,20 @@ def _measure(args: argparse.Namespace) -> int:
     return 0
 
 
+def _check(args: argparse.Namespace) -> int:
+    """Debug an answer key without learning anything about the linker."""
+    scenario, answers = load_set(args.set)
+    run = run_scenario(scenario, fresh_folder(args.run))
+    recording = read_recording(run.events)
+    blank = Link(None, "unknown", "not-linked", "the linker was not run")
+    session = Session([], [LinkedEvent(e, blank) for e in recording.events], recording.header)
+    result = score(session, answers, run.truth, run.ports)
+    missing = [text for text in result.mistakes if "never recorded" in text]
+    print("\n".join(missing) or "Every declared effect was recorded.")
+    print(f"{result.lineage_checks} parents agreed with the answers. The linker was not run.")
+    return 1 if missing else 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="turncoat-lab", description=__doc__)
     commands = parser.add_subparsers(required=True)
@@ -59,5 +75,9 @@ def main() -> int:
     sub.add_argument("--save", type=Path, help="save the numbers here; never overwrites")
     sub.add_argument("--mistakes", action="store_true", help="list every wrong or missing link")
     sub.set_defaults(run_command=_measure)
+    sub = commands.add_parser("check-answers", help="test an answer key without linking")
+    sub.add_argument("set", type=Path)
+    sub.add_argument("--run", type=Path, default=Path("runs/check"), help="where to put the run")
+    sub.set_defaults(run_command=_check)
     args = parser.parse_args()
     return int(args.run_command(args))
