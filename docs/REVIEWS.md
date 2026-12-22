@@ -266,3 +266,20 @@ suite, two development sets, random sessions and three real builds were run with
 |---|---|---|
 | high | With 6.14 and 6.16 one call was lost **without a warning**, when a program is started from a thread. They word the sign of it differently, and Turncoat looked for the old words | It now goes by the meaning: any result but success. All four versions pass everything, and match the kernel's process events exactly |
 | none | 185 numbers shown on seven report pages were compared with the data behind them. All were right | |
+
+## Round 25: small machines
+
+The VM guide suggests two processors, and everything had run on four. The whole suite passes on a single one.
+The development sets give the same results on one and two as on four. Twelve random sessions linked 91.8% on
+four, 91.8% on two and 91.2% on one processor, with no wrong "certain" link. **Nothing found.**
+
+## Round 26: a log converted by hand
+
+The VM guide asks for a small script that converts the agent's log. Sixteen likely mistakes in such a script
+were tried: wrong time units, zones and text, missing ends, tool names as types, cut-off commands, and more.
+
+| Rank | Found | Done |
+|---|---|---|
+| medium | `command` outside `detail`, or under another name, left nearly everything unlinked **without any warning** | A warning says how many actions do not say what they did, and where it belongs |
+| minor | Two messages said what was wrong, but not what was wanted. Ends without a start gave one warning each | They name the unit and the allowed types. One warning for all |
+| none | The other mistakes were refused with a line number, or explained in a warning | |

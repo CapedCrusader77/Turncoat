@@ -37,9 +37,9 @@ def test_contents_are_dropped_and_secrets_hidden(tmp_path: Path) -> None:
 
 
 def test_end_without_start_is_ignored_with_a_warning(tmp_path: Path) -> None:
-    log = read(tmp_path, END, START | {"action_id": "b"})
+    log = read(tmp_path, END, START | {"action_id": "b", "detail": {"command": "ls"}})
     assert [action.id for action in log.actions] == ["b"]
-    assert "a ends but never starts" in log.warnings[0]
+    assert "These ends were ignored: a" in log.warnings[0]
     assert "no end" in log.warnings[1]
 
 
@@ -77,7 +77,25 @@ def test_argument_lists_are_kept(tmp_path: Path) -> None:
 def test_empty_and_cut_off_logs_say_so(tmp_path: Path) -> None:
     assert "nothing can be linked" in read(tmp_path).warnings[0]
     path = tmp_path / "agent.jsonl"
-    path.write_text(json.dumps(START) + "\n" + json.dumps(END) + '\n{"event": "sta')
+    path.write_text(
+        json.dumps(START | {"detail": {"command": "ls"}})
+        + "\n"
+        + json.dumps(END)
+        + '\n{"event": "sta'
+    )
     log = read_agent_log(path)
     assert len(log.actions) == 1
     assert log.warnings == ["The agent log was cut short. Later actions are missing."]
+
+
+def test_actions_that_do_not_say_what_they_did_are_reported(tmp_path: Path) -> None:
+    # The likeliest mistake when converting a log by hand: the right words in the wrong place.
+    lines = [
+        START | {"action_id": "misplaced", "command": "ls"},
+        START | {"action_id": "misspelled", "detail": {"cmd": "ls"}},
+        START | {"action_id": "fine", "detail": {"command": "ls"}},
+        START | {"action_id": "outer", "type": "other"},  # may well have nothing to say
+    ]
+    (warning, _) = read(tmp_path, *lines).warnings
+    assert warning.startswith("2 action(s) do not say what they did")
+    assert warning.endswith(": misplaced, misspelled")

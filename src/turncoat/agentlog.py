@@ -59,14 +59,14 @@ def _number(entry: dict[str, Any], name: str) -> float:
     if not isinstance(value, (int, float)) or isinstance(value, bool):
         raise ValueError(f"{name!r} is missing or not a number")
     if not is_time(value):
-        raise ValueError(f"{name!r} is not a sensible time")
+        raise ValueError(f"{name!r} is not a sensible time in seconds")
     return float(value)
 
 
 def _started(entry: dict[str, Any]) -> dict[str, Any]:
     kind = entry.get("type")
     if kind not in ACTION_TYPES:
-        raise ValueError("'type' is not a known action type")
+        raise ValueError(f"'type' is not a known action type: {', '.join(ACTION_TYPES)}")
     detail = entry.get("detail", {})
     if not isinstance(detail, dict):
         raise ValueError("'detail' is not an object")
@@ -92,6 +92,7 @@ def read_agent_log(path: Path) -> AgentLog:
     """Load and check a log. Contradictions raise; a cut-off ending becomes a warning."""
     actions: dict[str, dict[str, Any]] = {}
     warnings: list[str] = []
+    never_started: list[str] = []
     for number, _, entry in read_json_lines(path):
         where = f"{path}, line {number}"
         if entry is CUT_OFF:
@@ -110,7 +111,7 @@ def read_agent_log(path: Path) -> AgentLog:
             elif entry.get("event") == "end":
                 action = actions.get(action_id)
                 if action is None:
-                    warnings.append(f"Action {action_id} ends but never starts. It was ignored.")
+                    never_started.append(action_id)
                     continue
                 end = _number(entry, "time")
                 if "end" in action:
@@ -124,6 +125,20 @@ def read_agent_log(path: Path) -> AgentLog:
         except ValueError as error:
             raise TurncoatError(f"{where}: {error}") from error
     result = [Action(id=action_id, **values) for action_id, values in actions.items()]
+    if never_started:
+        warnings.append(
+            f"{len(never_started)} action(s) end before the log says they started, or never start. "
+            f"These ends were ignored: {', '.join(never_started[:10])}"
+        )
+    silent = [
+        a.id for a in result if a.type != "other" and not (a.command or a.argv or a.path or a.host)
+    ]
+    if silent:
+        warnings.append(
+            f"{len(silent)} action(s) do not say what they did, so almost nothing can be linked to "
+            "them. That belongs in 'detail', as 'command', 'argv', 'path' or 'host': "
+            f"{', '.join(silent[:10])}"
+        )
     open_ended = [action.id for action in result if action.end is None]
     if open_ended:
         warnings.append(

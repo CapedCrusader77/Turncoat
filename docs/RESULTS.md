@@ -123,7 +123,7 @@ them as missed.
 Most links in these sets are "likely", not "certain". That is by design: a wrapped or fed command never
 proves itself completely.
 
-### One more, for the final code
+### Final-7, for linker 6
 
 The linker changed slightly after finals 5 and 6: it now recognises long-lived shells started with
 options such as `--rcfile FILE`, and explains itself more exactly. The rule is that a changed linker
