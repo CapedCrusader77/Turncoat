@@ -57,10 +57,11 @@ recording spoils the links around that moment.
 
 ## 4. Record
 
-Run as the ordinary user, not root.
+Run as the ordinary user, not root. Start in the folder the agent should work in, and keep the sessions
+somewhere else, or the agent will find its own recording. This assumes Turncoat is in `~/turncoat`:
 
 ```bash
-uv run turncoat record session-1 --label "real agent, throwaway VM" -- your-agent
+cd ~/project && uv run --project ~/turncoat turncoat record ~/sessions/one --label "real agent, throwaway VM" -- your-agent
 ```
 
 - Give it one small task per recording. Short sessions are easier to check by hand.
@@ -68,7 +69,10 @@ uv run turncoat record session-1 --label "real agent, throwaway VM" -- your-agen
 - Programs that need `sudo` will fail under strace. That is expected.
 - Write down what you asked for and what you saw. That is your answer key.
 
-Copy the session folder out of the virtual machine straight away. Until then, anything the agent left
+**Put the agent's own log in the session folder too.** Most agents keep it somewhere in the home folder.
+Without it nothing can be linked, and it is gone once you restore the snapshot.
+
+Then copy the session folder out of the virtual machine straight away. Until then, anything the agent left
 running can still change it. If Turncoat says the recording or the log was changed, believe it.
 
 Read the warnings at the end. A warning about **io_uring** matters most. It means the step above did
@@ -78,7 +82,12 @@ not work, and that quiet does not mean clean.
 
 `turncoat link` needs the agent's actions in the format described in
 [DESIGN.md](DESIGN.md#action-log-agentjsonl). There is no importer yet, so it has to be converted by
-hand or by a small script. Leave out file contents when you do.
+hand or by a small script. Leave out file contents when you do. Save it as `agent.jsonl` in the session
+folder. Then, in Turncoat's folder:
+
+```bash
+uv run turncoat link ~/sessions/one && uv run turncoat report ~/sessions/one
+```
 
 Linking and the report each need about 2.5 GB of memory per million events. If the session is very long,
 link it on a larger machine.
@@ -101,7 +110,7 @@ Check four things:
 
 ## 7. Take out only what you need, then destroy it
 
-- Copy out the session folder only. It holds file names, commands and addresses. Redaction misses
+- Copy out the session folder only, with the agent's log in it. It holds file names, commands and addresses. Redaction misses
   some secrets, so read it before sharing it with anyone.
 - Open `report.html` on a machine you trust. It runs one script of its own and blocks everything else.
 - Revoke the API key.

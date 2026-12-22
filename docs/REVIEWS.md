@@ -295,3 +295,13 @@ corrected soon after. Seven such jumps were simulated in four recordings by movi
 | none | A clock set forward changes no link. One set back during an action is refused, now with a hint why | |
 
 The real clock of this machine was not changed to test this. Only the text of the recordings was.
+
+## Round 28: following the VM guide word for word
+
+| Rank | Found | Done |
+|---|---|---|
+| high | The guide said to copy out only the session folder and restore the snapshot. The agent's own log is kept elsewhere, so it would have been lost, and with it any chance to link | It says to put the log in the session folder first |
+| medium | Its command started the agent inside Turncoat's own folder, next to its recording | It starts in the project, with sessions kept elsewhere. Tried here with a shell in place of the agent |
+| minor | It never showed the commands to link and report | Added |
+
+The guide has still not been tried in a real virtual machine or with a real agent.
