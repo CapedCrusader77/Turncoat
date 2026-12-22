@@ -1,0 +1,206 @@
+{
+ "SIMULATED": true,
+ "rounds": 20,
+ "workloads": {
+  "start 300 processes": {
+   "plain": {
+    "median_seconds": 0.2387,
+    "median_ratio": 1.0,
+    "lowest_ratio": 1.0,
+    "highest_ratio": 1.0
+   },
+   "ordinary strace": {
+    "median_seconds": 0.852,
+    "median_ratio": 3.59,
+    "lowest_ratio": 3.28,
+    "highest_ratio": 3.82
+   },
+   "seccomp strace": {
+    "median_seconds": 0.4006,
+    "median_ratio": 1.69,
+    "lowest_ratio": 1.56,
+    "highest_ratio": 1.84
+   }
+  },
+  "open 10,000 files": {
+   "plain": {
+    "median_seconds": 0.0436,
+    "median_ratio": 1.0,
+    "lowest_ratio": 1.0,
+    "highest_ratio": 1.0
+   },
+   "ordinary strace": {
+    "median_seconds": 2.786,
+    "median_ratio": 63.52,
+    "lowest_ratio": 58.16,
+    "highest_ratio": 66.54
+   },
+   "seccomp strace": {
+    "median_seconds": 0.7781,
+    "median_ratio": 17.75,
+    "lowest_ratio": 15.75,
+    "highest_ratio": 18.33
+   }
+  },
+  "40,000 small reads and writes": {
+   "plain": {
+    "median_seconds": 0.0055,
+    "median_ratio": 1.0,
+    "lowest_ratio": 1.0,
+    "highest_ratio": 1.0
+   },
+   "ordinary strace": {
+    "median_seconds": 1.888,
+    "median_ratio": 335.2,
+    "lowest_ratio": 285.47,
+    "highest_ratio": 358.61
+   },
+   "seccomp strace": {
+    "median_seconds": 0.0113,
+    "median_ratio": 2.03,
+    "lowest_ratio": 1.69,
+    "highest_ratio": 2.13
+   }
+  },
+  "pure computation": {
+   "plain": {
+    "median_seconds": 0.198,
+    "median_ratio": 1.0,
+    "lowest_ratio": 1.0,
+    "highest_ratio": 1.0
+   },
+   "ordinary strace": {
+    "median_seconds": 0.2316,
+    "median_ratio": 1.17,
+    "lowest_ratio": 1.14,
+    "highest_ratio": 1.22
+   },
+   "seccomp strace": {
+    "median_seconds": 0.2071,
+    "median_ratio": 1.04,
+    "lowest_ratio": 1.03,
+    "highest_ratio": 1.09
+   }
+  },
+  "git: add and commit 200 files": {
+   "plain": {
+    "median_seconds": 0.121,
+    "median_ratio": 1.0,
+    "lowest_ratio": 1.0,
+    "highest_ratio": 1.0
+   },
+   "ordinary strace": {
+    "median_seconds": 0.6539,
+    "median_ratio": 5.36,
+    "lowest_ratio": 4.04,
+    "highest_ratio": 6.31
+   },
+   "seccomp strace": {
+    "median_seconds": 0.2936,
+    "median_ratio": 2.39,
+    "lowest_ratio": 2.01,
+    "highest_ratio": 2.63
+   }
+  },
+  "search a source tree": {
+   "plain": {
+    "median_seconds": 0.0326,
+    "median_ratio": 1.0,
+    "lowest_ratio": 1.0,
+    "highest_ratio": 1.0
+   },
+   "ordinary strace": {
+    "median_seconds": 0.8463,
+    "median_ratio": 25.86,
+    "lowest_ratio": 21.59,
+    "highest_ratio": 26.67
+   },
+   "seccomp strace": {
+    "median_seconds": 0.2386,
+    "median_ratio": 7.23,
+    "lowest_ratio": 6.03,
+    "highest_ratio": 8.0
+   }
+  },
+  "a program with many imports": {
+   "plain": {
+    "median_seconds": 0.0794,
+    "median_ratio": 1.0,
+    "lowest_ratio": 1.0,
+    "highest_ratio": 1.0
+   },
+   "ordinary strace": {
+    "median_seconds": 0.2707,
+    "median_ratio": 3.43,
+    "lowest_ratio": 3.25,
+    "highest_ratio": 3.94
+   },
+   "seccomp strace": {
+    "median_seconds": 0.1133,
+    "median_ratio": 1.44,
+    "lowest_ratio": 1.24,
+    "highest_ratio": 1.76
+   }
+  },
+  "1,000 connections": {
+   "plain": {
+    "median_seconds": 0.0383,
+    "median_ratio": 1.0,
+    "lowest_ratio": 1.0,
+    "highest_ratio": 1.0
+   },
+   "ordinary strace": {
+    "median_seconds": 0.326,
+    "median_ratio": 8.61,
+    "lowest_ratio": 7.94,
+    "highest_ratio": 10.54
+   },
+   "seccomp strace": {
+    "median_seconds": 0.1355,
+    "median_ratio": 3.54,
+    "lowest_ratio": 3.3,
+    "highest_ratio": 3.95
+   }
+  },
+  "1,000 connections, answered": {
+   "plain": {
+    "median_seconds": 0.0969,
+    "median_ratio": 1.0,
+    "lowest_ratio": 1.0,
+    "highest_ratio": 1.0
+   },
+   "ordinary strace": {
+    "median_seconds": 0.6784,
+    "median_ratio": 6.96,
+    "lowest_ratio": 5.53,
+    "highest_ratio": 8.17
+   },
+   "seccomp strace": {
+    "median_seconds": 0.1678,
+    "median_ratio": 1.77,
+    "lowest_ratio": 1.55,
+    "highest_ratio": 2.11
+   }
+  },
+  "8 busy processes at once": {
+   "plain": {
+    "median_seconds": 0.0205,
+    "median_ratio": 1.0,
+    "lowest_ratio": 1.0,
+    "highest_ratio": 1.0
+   },
+   "ordinary strace": {
+    "median_seconds": 0.1229,
+    "median_ratio": 5.98,
+    "lowest_ratio": 5.48,
+    "highest_ratio": 7.68
+   },
+   "seccomp strace": {
+    "median_seconds": 0.0318,
+    "median_ratio": 1.6,
+    "lowest_ratio": 1.39,
+    "highest_ratio": 1.7
+   }
+  }
+ }
+}

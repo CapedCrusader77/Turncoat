@@ -141,6 +141,9 @@ Being the only action running is never enough for a link.
   at once, cannot be told apart and stay unknown.
 - **Housekeeping in disguise.** If an action never does what it declared, and the agent happens to do
   exactly that for itself while the action runs, it will be linked, wrongly, and called certain.
+- **Clocks doubted for no reason.** If the agent, for itself, runs a word-for-word copy of an action's
+  command just before the action runs it through a wrapper, that looks like a clock error. In 2 of 100
+  random sessions, which do this on purpose, nothing was called certain because of it.
 - **Shared clock assumed.** A difference that puts recognisable commands outside their windows is
   caught. A small one can hide inside long actions, and with no recognisable actions only a complete
   mismatch is caught.

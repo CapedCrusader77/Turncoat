@@ -95,13 +95,15 @@ so Part 3 ended there. More rounds follow under Part 4 item 8.
    by the agent raises none; the design says what still gets past.
 8. [x] **More review rounds** from a fresh clone, a different area each round. *Rounds 13 to 18 found
    nothing important.*
-10. **Incoming connections, the next weakness that strace can reach.** (Chosen at 22:36 UTC, after I
+10. [x] **Incoming connections, the next weakness that strace can reach.** (Chosen at 22:36 UTC, after I
     had wrongly written that nothing was left.) Done when: a program that opens a port or accepts a
     connection is recorded, with the address, no data, and the time the connection arrived rather than
     when the wait began; refused and empty waits make no event; this holds on real programs, not only
     on typed-in strace text; the linker file is unchanged, so earlier final results stand; the
     development sets give the same links as before; the slowdown is measured again; a new final set
     about servers, written after the code is frozen, is run once and reported whatever it says.
+    *Result: done. Final-9 met the target but raised a false clock warning, so the linker did change after
+    all (linker 8), and final-10 was written for it: 92.1%, no wrong link.*
 
 At the end: rerun everything from a fresh clone, update `docs/MORNING_REPORT.md` with actual start
 and end times, commit, push, stop.

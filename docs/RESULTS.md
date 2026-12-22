@@ -155,9 +155,9 @@ at the same moment, which is meant to fool the linker. They went through the rea
 Nearly 9 in 10 of the misses are actions that housekeeping copied exactly, where "unknown" is the right
 answer. Most of the rest are script files containing only shell built-ins.
 
-### The final test of the final code
+### Final-8: random sessions for linker 7
 
-The last change to the linker made it faster on very deep process trees (linker 7, `dc0b0ff`). It gave the
+This change made the linker faster on very deep process trees (linker 7, `dc0b0ff`). It gave the
 same link for each of 221,165 events in 129 recordings as linker 6. The rule asks for a new final test all
 the same: 40 more random sessions, 1,000 actions, from seeds never used before, run once.
 
@@ -171,6 +171,38 @@ the same: 40 more random sessions, 1,000 actions, from seeds never used before, 
 One declared effect was "never recorded". It never happened: a housekeeping copy of the same command
 moved the file first, so the action's own command stopped early.
 
+Two leftover test processes were keeping two of the four processors busy during this run. I found them
+afterwards. That can only have made linking harder.
+
+## Servers and incoming connections: linkers 7 and 8
+
+The recorder now also notes when a program opens a port and when somebody connects to it. Two new
+final sets are about that: 12 and 7 servers, reached by other actions and by the agent's housekeeping.
+They include detached daemons, worker processes sharing a port, threads, namespaces and Unix sockets.
+
+| Set | Linker | Caused events linked | Declared effects linked | Wrong "certain" | Wrong "likely" | Servers' own events linked |
+|---|---|---|---|---|---|---|
+| final-9, run once | 7 | 1834/2020 (**90.8%**) | 71/81 (87.7%) | none called certain | 0/1834 | 44 of 48 |
+| final-10, run once | 8 | 1755/1905 (**92.1%**) | 55/59 (93.2%) | 0/676 | 0/1079 | 16 of 16 |
+
+"Servers' own events" are `listen` and `accept`. The 4 not linked belong to two identical commands started
+together, which also account for nearly every other miss in both sets.
+
+**What final-9 showed.** It met the target, but the linker warned that the clocks might differ and called
+nothing certain. The clocks were fine. An action that starts something in the background is logged as
+finished at once, and the real program can start a few milliseconds later, which looked like a clock
+error. Linker 8 (`64fdf75`) looks at when the wrapper around it started. On 147 recordings with 278,856
+events, no link moved to another action, and only final-9's own links changed from "likely" to "certain". I found
+this *because* of a final set, so final-9 keeps its result and linker 8 is judged by final-10 alone.
+
+**Is the clock check still strict enough?** I linked 150 recordings with the agent's clock moved by 0.01,
+0.03, 0.1 and 1 second, both ways. In those 1,200 sessions linkers 7 and 8 called the same number of
+links certain, and none of them differed from the unshifted session. The only change: four sessions that
+linker 7 refused are now linked with "likely" at most, and a warning.
+
+Real servers were tried too: Node, Redis, PHP, Ruby, Perl, netcat and Python. Each of their 15 incoming
+connections was recorded once, in the right program.
+
 ### All final sets together
 
 | Set | Linker | Caused events linked | Wrong "certain" |
@@ -183,8 +215,10 @@ moved the file first, so the action's own command stopped early.
 | final-6 | 5 | 91.6% | 0/755 |
 | final-7 | 6 | 94.2% | 0/1216 |
 | final-8, random | 7 | 95.1% | 0/25064 |
+| final-9, servers | 7 | 90.8% | none called certain |
+| final-10, servers | 8 | 92.1% | 0/676 |
 
-**0 of 32,664 "certain" links were wrong.** The percentages are not a trend line. The sets differ in
+**0 of 33,340 "certain" links were wrong.** The percentages are not a trend line. The sets differ in
 difficulty, and I wrote both the sets and the linker.
 
 ## Repeated measurements
@@ -266,14 +300,20 @@ that is always true, a deleted statement, a missing alternative in a pattern) an
 | Module | Faults | Not noticed at first | Not noticed now |
 |---|---|---|---|
 | redaction | 170 | 35 | 0 of 159 |
-| linker | 603 | 115 | 35 of 719 |
-| strace parser | 432 | 52 | 11 of 393 |
+| linker | 603 | 115 | 37 of 742, now 33 |
+| strace parser | 432 | 52 | 7 of 450 |
 
-The totals changed because the code did. The last linker run left 37 of 719; two of those were real
-gaps, and each now has a test that I saw fail on its fault, which leaves 35. The 46 faults still not noticed were read one by one. They
+The totals changed because the code did. Of the 37 in the last linker run, four were real gaps in the tests.
+Each now has a test that I saw fail on its fault. The 40 faults still not noticed were read one by one. Two
+in the parser switch redaction off, and the leak tests, which are not part of that run, do notice. The rest
 change nothing that matters: comparing exact fractions of a second with "less than" instead of "less
 than or equal", the size of a cache, a check that only saves time, or whether an internal object can
 be modified.
+
+**These are the second set of figures.** The first came from a version of the tool that limited address space
+so tightly that healthy tests could hang, and a hang counted as "noticed". Run again without that fault,
+the figures barely moved (the linker had 37 of 719 before). One fault in the parser and four in the linker
+are noticed only because the tests hang.
 
 One run of this tool reported "0 of 393 not noticed" for the parser. That was false: a test was failing
 for another reason, so every fault looked noticed. The tool now refuses to start unless the tests
@@ -298,7 +338,9 @@ into a command, a password nothing marks as one, and a secret used as a plain fo
 ## Recording slowdown
 
 Nine workloads, 20 rounds each in random order, on an idle 4-CPU cloud VM. "Times slower" is the
-median, with the lowest and highest round. Raw numbers: `20-slowdown-20-rounds-idle.json`.
+median, with the lowest and highest round. Raw numbers: `20-slowdown-20-rounds-idle.json`. Measured again
+after incoming connections were added (`31-`): no workload moved by more than its own spread. Answering
+1,000 connections, a new workload, takes 1.8x (1.6 to 2.1) as long.
 
 | Workload | Ordinary strace | As recorded now |
 |---|---|---|

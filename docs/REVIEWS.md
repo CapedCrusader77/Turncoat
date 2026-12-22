@@ -206,3 +206,17 @@ again with the final code.
 Rounds 13 to 18 found nothing important, six in a row. I first wrote here that everything left in the
 list of known weaknesses was out of reach. **That was wrong about incoming connections:** strace can show
 them without showing any data. That is the next piece of work (Part 4 item 10).
+
+## Round 19: doubting my own tools
+
+| Rank | Found | Done |
+|---|---|---|
+| high | A session with programs started in the background got a false "clocks may differ" warning, and lost every "certain" | Linker 8. See RESULTS |
+| medium | The tool that breaks the code on purpose limited address space so tightly that healthy tests with 50 threads hung. A hang counts as "noticed", so its figures could not be trusted | It limits memory in use instead, and reports hangs separately. All three modules were run again; the figures barely changed |
+| medium | A stopped run of that tool left four processes behind, two of them using a processor each, for half an hour | It now ends everything it starts. The "idle" measurements were made before they began |
+| medium | One test assumed two actions always overlap, which fails on a busy machine | The certain case is tested with fixed times. The live test accepts both right answers |
+| minor | A process killed the moment it was created caused a false "not understood" warning | Recognised. Nothing was ever lost |
+| process | I pushed one commit (`7896717`) while that shaky test was failing, because my command did not stop | The push now refuses unless every check has passed |
+
+The whole test suite was then run 10 times, five at once on four processors, without a failure. The
+recorder was compared with the kernel's own list of processes again on three sets: identical.

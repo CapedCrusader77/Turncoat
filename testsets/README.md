@@ -40,4 +40,7 @@ neither.
 | `25-worse-logs-development-2-linker6.json` | `b434e3c` | development-2, 5 recordings, worse logs |
 | `26-repeat-busy-development.json` | `b434e3c` | 10 runs, busy |
 | `27-repeat-busy-development-2.json` | `b434e3c` | 10 runs, busy |
-| `28-final-8-random-9000-linker7.json` | `dc0b0ff` | final-8: 40 random sessions, seeds 9000 to 9039, run once |
+| `28-final-8-random-9000-linker7.json` | `dc0b0ff` | final-8: 40 random sessions, seeds 9000 to 9039, run once. Two leftover processes were running |
+| `29-final-9-linker7.json` | `5d0c7d4` | final-9, about servers, run once |
+| `30-final-10-linker8.json` | `64fdf75` | final-10, about servers and background launches, run once |
+| `31-slowdown-20-rounds-idle.json` | `64fdf75` | slowdown, idle, with incoming connections recorded |

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shlex
 import socket
 import subprocess
@@ -53,9 +54,10 @@ def everything(tmp_path_factory: pytest.TempPathFactory) -> tuple[str, dict[str,
     secrets = {name: fake(name) for name in IN_ARGUMENTS}
     secrets |= {
         name: fake(name)
-        for name in ("contents", "environment", "sent", "received", "logged", "stdin")
+        for name in ("contents", "environment", "sent", "received", "logged", "stdin", "called")
     }
     secrets["shape"] = "ghp_FAKEshapeFAKEshapeQz7"
+    secrets["server"], secrets["caller"] = "ghp_FAKEserverFAKEserver7", "ghp_FAKEcallerFAKEcaller7"
     (folder / "private.txt").write_text(secrets["contents"])
 
     server = socket.create_server(("127.0.0.1", 0))
@@ -72,10 +74,21 @@ def everything(tmp_path_factory: pytest.TempPathFactory) -> tuple[str, dict[str,
         "c.sendall(open('to-send').read().encode()); open('received', 'wb').write(c.recv(1000))"
     )
     (folder / "to-send").write_text(secrets["sent"])
+    serve = (
+        "import os, socket, sys\n"
+        "s = socket.socket(socket.AF_UNIX); s.bind(sys.argv[1]); s.listen()\n"
+        "if os.fork() == 0:\n"
+        "    c = socket.socket(socket.AF_UNIX); c.bind(sys.argv[2]); c.connect(sys.argv[1])\n"
+        "    c.sendall(open('to-say').read().encode()); os._exit(0)\n"
+        "assert s.accept()[0].recv(1000)"
+    )
+    (folder / "to-say").write_text(secrets["called"])
     commands = {name: text.format(secrets[name]) for name, text in IN_ARGUMENTS.items()}
     commands |= {
         "contents": "/bin/cat private.txt > copy.txt; /bin/grep -c x private.txt",
         "talk": f"{sys.executable} -c {shlex.quote(talk)} {server.getsockname()[1]}",
+        "serve": f"{sys.executable} -c {shlex.quote(serve)} "
+        f"{secrets['server']} {secrets['caller']}",
         "stdin": "/bin/cat - > /dev/null < private.txt",
         "shape": f"echo x > copy-{secrets['shape']}.txt; /bin/cat copy-{secrets['shape']}.txt",
     }
@@ -114,7 +127,10 @@ def everything(tmp_path_factory: pytest.TempPathFactory) -> tuple[str, dict[str,
 
 @pytest.mark.parametrize(
     "name",
-    [*IN_ARGUMENTS, "contents", "environment", "sent", "received", "logged", "stdin", "shape"],
+    [
+        *(*IN_ARGUMENTS, "contents", "environment", "sent", "received", "logged", "stdin"),
+        *("shape", "server", "caller", "called"),
+    ],
 )
 def test_no_secret_gets_out(everything: tuple[str, dict[str, str]], name: str) -> None:
     output, secrets = everything
@@ -126,6 +142,8 @@ def test_the_search_would_find_a_leak(everything: tuple[str, dict[str, str]]) ->
     output, _ = everything
     for ordinary in ("private.txt", "/bin/cat", "page=2", "127.0.0.1"):
         assert output.count(ordinary) >= 3
+    for kind in ("listen", "accept"):  # the server was there, and its address was hidden
+        assert re.search(rf'"type":"{kind}"[^}}]*"address":"\[REDACTED\]"', output), kind
 
 
 S = fake("message")

@@ -1,0 +1,267 @@
+{
+ "SIMULATED": true,
+ "caused_events": 1905,
+ "caused_linked_correctly": 1755,
+ "declared_effects": 59,
+ "declared_effects_linked_correctly": 55,
+ "background_events": 797,
+ "background_left_unlinked": 797,
+ "certain_links": 676,
+ "certain_links_wrong": 0,
+ "likely_links": 1079,
+ "likely_links_wrong": 0,
+ "lineage_checks_passed": 18,
+ "assumed_background_events": 0,
+ "caused_by_type": {
+  "process_start": {
+   "likely": 24,
+   "certain": 18,
+   "unknown": 6
+  },
+  "exec": {
+   "likely": 26,
+   "certain": 15,
+   "unknown": 6
+  },
+  "process_exit": {
+   "certain": 18,
+   "likely": 24,
+   "unknown": 6
+  },
+  "file_open": {
+   "likely": 948,
+   "certain": 600,
+   "unknown": 130
+  },
+  "file_write": {
+   "likely": 33,
+   "certain": 6,
+   "unknown": 2
+  },
+  "file_rename": {
+   "certain": 1
+  },
+  "connect": {
+   "likely": 14,
+   "certain": 12
+  },
+  "listen": {
+   "likely": 3,
+   "certain": 3
+  },
+  "accept": {
+   "likely": 7,
+   "certain": 3
+  }
+ },
+ "declared_effects_by_type": {
+  "exec": {
+   "likely": 9,
+   "certain": 7,
+   "unknown": 4
+  },
+  "file_open": {
+   "certain": 2,
+   "likely": 1
+  },
+  "file_write": {
+   "likely": 9,
+   "certain": 2
+  },
+  "file_rename": {
+   "certain": 1
+  },
+  "connect": {
+   "certain": 11,
+   "likely": 1
+  },
+  "listen": {
+   "likely": 3,
+   "certain": 2
+  },
+  "accept": {
+   "likely": 6,
+   "certain": 1
+  }
+ },
+ "background_by_type": {
+  "process_start": {
+   "unlinked": 17
+  },
+  "exec": {
+   "unlinked": 19
+  },
+  "process_exit": {
+   "unlinked": 18
+  },
+  "file_open": {
+   "unlinked": 707
+  },
+  "file_write": {
+   "unlinked": 23
+  },
+  "connect": {
+   "unlinked": 6
+  },
+  "listen": {
+   "unlinked": 1
+  },
+  "accept": {
+   "unlinked": 6
+  }
+ },
+ "mistakes": [
+  "V10: file_open (system file): linked to agent-side",
+  "V10: file_open (system file): linked to agent-side",
+  "V10: file_open (system file): linked to agent-side",
+  "V10: file_open (system file): linked to agent-side",
+  "V22: file_write /dev/null: linked to agent-side",
+  "V22: process_start 1762.1: linked to ambiguous",
+  "V23: file_write /dev/null: linked to agent-side",
+  "V23: process_start 1763.1: linked to ambiguous",
+  "V22: exec /bin/sh -c sleep 0.17; shuf in/v22.txt: linked to ambiguous",
+  "V23: exec /bin/sh -c sleep 0.17; shuf in/v22.txt: linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V22: process_start 1764.1: linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: exec sleep 0.17: linked to ambiguous",
+  "V23: process_start 1765.1: linked to ambiguous",
+  "V23: exec sleep 0.17: linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: process_exit 1765.1: linked to ambiguous",
+  "V22: process_exit 1764.1: linked to ambiguous",
+  "V23: process_start 1767.1: linked to ambiguous",
+  "V22: process_start 1768.1: linked to ambiguous",
+  "V23: exec shuf in/v22.txt: linked to ambiguous",
+  "V22: exec shuf in/v22.txt: linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open (system file): linked to ambiguous",
+  "V23: file_open (system file): linked to ambiguous",
+  "V22: file_open in/v22.txt: linked to ambiguous",
+  "V23: file_open in/v22.txt: linked to ambiguous",
+  "V22: process_exit 1768.1: linked to ambiguous",
+  "V23: process_exit 1767.1: linked to ambiguous",
+  "V23: process_exit 1763.1: linked to ambiguous",
+  "V22: process_exit 1762.1: linked to ambiguous"
+ ],
+ "actions": 24,
+ "warnings": []
+}
