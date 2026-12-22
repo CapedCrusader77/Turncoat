@@ -81,12 +81,14 @@ hand or by a small script. Leave out file contents when you do.
 Linking and the report each need about 2.5 GB of memory per million events. If the session is very long,
 link it on a larger machine.
 
-Check three things:
+Check four things:
 
 1. Times are from the same machine's clock, in seconds. If the linker says the clocks differ, find out
    why before using `--clock-offset`.
 2. Every action has an end.
 3. Commands are written exactly as the agent ran them.
+4. Actions that only contain other actions, such as a subagent, are left out. Otherwise nothing that
+   happens during them is called certain, because they do not say what they do.
 
 ## 6. Look before you trust
 

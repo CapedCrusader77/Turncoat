@@ -20,7 +20,8 @@ agents that have been hijacked: an agent whose log says one thing while the mach
 
 ## Try it
 
-You need Linux, Python 3.12, [uv](https://docs.astral.sh/uv/) and strace (`sudo apt install strace`).
+You need Linux, Python 3.12, [uv](https://docs.astral.sh/uv/) and strace (`sudo apt install strace`;
+versions 5.16 to 6.16 were tried).
 From a copy of this repository:
 
 ```bash

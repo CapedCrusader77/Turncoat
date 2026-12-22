@@ -249,3 +249,20 @@ changed its link. The linker file did change, so there is a new final test all t
 |---|---|---|
 | medium | Files in library folders are folded away as "library loads", even when reading one was the action's whole purpose, or the command named it. The most relevant event was hidden | Those are shown. Files that programs merely load stay folded |
 | minor | The secret file rule skips library folders on purpose, which only the code said | Said in RULES_TODO |
+
+## Round 23: actions inside actions
+
+Real agents have subagents: one long action with many small ones inside. The test sets have none, so an outer
+action was added to the logs of four recordings, in four ways. **No link was lost or moved**, but every
+"certain" became "likely" while the outer action ran, because it does not say what it does. That caution is
+intended. It would puzzle anyone on their first real session, so DESIGN and the VM guide now explain it.
+
+## Round 24: other versions of strace, and the numbers on the page
+
+Everything so far used strace 6.8. Versions 5.16, 6.14 and 6.16 were unpacked beside it, and the whole test
+suite, two development sets, random sessions and three real builds were run with each.
+
+| Rank | Found | Done |
+|---|---|---|
+| high | With 6.14 and 6.16 one call was lost **without a warning**, when a program is started from a thread. They word the sign of it differently, and Turncoat looked for the old words | It now goes by the meaning: any result but success. All four versions pass everything, and match the kernel's process events exactly |
+| none | 185 numbers shown on seven report pages were compared with the data behind them. All were right | |

@@ -125,8 +125,12 @@ def test_process_without_a_visible_parent_is_kept_and_reported() -> None:
     assert parser.warnings == ["Process 99.1 appeared without a visible parent."]
 
 
-# The second result is what strace 6.8 really prints in seccomp mode.
-@pytest.mark.parametrize("result", ["0", "-1 (errno 18446744073709551359)"])
+# What strace prints for this in seccomp mode is not the result of the exec, but the remains of a
+# call it lost. The wording depends on its version: 5.16 and 6.8, then 6.14 and 6.16.
+LOST = ["-1 (errno 18446744073709551359)", "-1 ENOSYS (Function not implemented) <0.001245>"]
+
+
+@pytest.mark.parametrize("result", ["0", "0 <0.001245>", "?", *LOST])
 def test_exec_from_a_thread_takes_over_the_process(result: str) -> None:
     events, parser = parse(
         START
@@ -146,7 +150,7 @@ def test_exec_from_a_thread_takes_over_the_process(result: str) -> None:
         ("10.1", ("true",), True),
     ]
     assert not parser.unparsed
-    assert bool(parser.warnings) == ("errno" in result)
+    assert bool(parser.warnings) == (result in LOST)
 
 
 def test_fork_inside_a_pid_namespace_uses_the_outer_number() -> None:

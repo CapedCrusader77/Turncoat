@@ -41,6 +41,7 @@ _NEVER_RAN = re.compile(
 )
 _EXITED = re.compile(r"\+\+\+ (?:exited with (\d+)|killed by (\w+)(?: \(core dumped\))?) \+\+\+")
 _PID_CHANGED = re.compile(r" <pid changed to (\d+) \.\.\.>$")
+_WORKED = re.compile(r"\)\s+= [0?]")
 _UNFINISHED = re.compile(r"\s*<unfinished \.\.\.>$")
 
 _TEXT = r"\"(?:[^\"\\]|\\.)*\""
@@ -200,7 +201,8 @@ class StraceParser:
         if resumed := _RESUMED.fullmatch(body):
             if tid in self._already_done and resumed[1].startswith("execve"):
                 self._already_done.remove(tid)
-                if "(errno " in resumed[2]:  # not a result, but the call strace then lost
+                # An exec that got this far has worked. Any other result belongs to a lost call.
+                if not _WORKED.match(resumed[2]):
                     self.warnings.append(
                         f"Process {self._threads[tid].id} was replaced from one of its threads. "
                         "strace lost the first call the new program made."

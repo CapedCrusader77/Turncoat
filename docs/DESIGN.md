@@ -170,4 +170,5 @@ Being the only action running is never enough for a link.
   through. Recordings are private data.
 - **Host names.** strace sees addresses, not names, so a named destination matches on port only.
 - **Agent log detail is essential.** Without the commands, or with only IDs, types and times, almost
-  nothing can be linked.
+  nothing can be linked. One action that says nothing about itself is enough to turn every "certain"
+  during it into "likely". An action that contains others, such as a subagent, would do that.

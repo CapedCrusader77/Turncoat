@@ -9,7 +9,7 @@ Checked on 2026-12-22, by running each thing rather than reading version numbers
 | User | root, all capabilities except one | yes |
 | Python | 3.12 at `/usr/bin/python3.12` (3.13 is the default `python3`) | yes |
 | uv | 0.11.32 | yes |
-| strace | 6.8, from Ubuntu | **yes: this is what Turncoat uses** |
+| strace | 6.8, from Ubuntu. Versions 5.16, 6.14 and 6.16 were also tried, unpacked beside it | **yes: this is what Turncoat uses** |
 | Process tracing (ptrace) | strace follows forks, threads, exec and exits | yes |
 | eBPF | The kernel accepted a map and four trivial program types | loads, but unused |
 | bpftrace, bpftool, perf, auditd | not installed | not used |
