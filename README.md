@@ -9,11 +9,11 @@ agents that have been hijacked: an agent whose log says one thing while the mach
 - **No real AI agent has been recorded.** Every result comes from a scripted stand-in agent.
 - **It does not detect hijacks yet.** It links actions to activity and has two very simple alert
   rules. The rules that would recognise a hijack are not written.
-- **It misses its own target.** The target is 90% of events linked. Four final tests, each run once,
-  gave 98.5%, 88.1%, 76.8% and 84.7%. The harder ones use shapes real agents use: long-lived shells,
-  commands wrapped in scripts, identical commands at the same moment.
-- **When it says "certain", it has been right**: 0 of 5,104 such links were wrong in those tests. The
-  rest it calls "likely" or leaves unlinked. See [the results](docs/RESULTS.md).
+- **It barely meets its own target.** The target is 90% of events linked. The current version got 91.0%
+  and 91.6% in two final tests, each run once. Earlier versions got 98.5%, 88.1%, 76.8% and 84.7% on
+  others. Two identical commands started at the same moment can never be told apart.
+- **When it says "certain", it has been right**: 0 of 6,384 such links were wrong in those six tests.
+  The rest it calls "likely" or leaves unlinked. See [the results](docs/RESULTS.md).
 - **Linux only**, and programs run slower while recorded: about 1.7 times for starting processes and
   18 times for opening files.
 - **Some things are invisible to it**, including work handed to Docker or cron, and `io_uring`. See

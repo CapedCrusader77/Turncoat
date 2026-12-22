@@ -79,10 +79,6 @@ Where the 853 missed events went:
 What worked: PID namespaces, programs with up to 64 threads, and every wrapper that kept the command
 in its arguments. Most work in long-lived shells was linked too, as "likely".
 
-**In every final set so far, 0 of 5,104 "certain" links were wrong.** With that many, the true rate
-under these conditions is very probably below 0.1%. The links within a set are not independent, so
-treat that as a rough guide, and the conditions are simulated.
-
 ## Linker 5, and why
 
 Finals 3 and 4 showed that wrapped commands and long-lived shells were weak. Tuning on them is not
@@ -105,8 +101,41 @@ No wrong "certain" link in either. What changed:
 - **Which shell.** A command recognised in one long-lived shell is no longer looked for in another.
 - **Tighter windows.** An action's window stays open one log step after its end, not two milliseconds.
 
-100% on a development set only says that the linker can do what it was built to do. The next final sets
-are the test.
+100% on a development set only says that the linker can do what it was built to do. The real test is two
+more final sets, written with new shapes of the same kinds and run once, after the linker (`7434044`)
+was committed:
+
+| Set | Actions | Caused events linked | Declared effects linked | Wrong "certain" links | Wrong "likely" links |
+|---|---|---|---|---|---|
+| final-5, run once | 34 | 1873/2058 (**91.0%**) meets target | 91/96 (94.8%) | 0/525 | 0/1382 |
+| final-6, run once | 34 | 2024/2209 (**91.6%**) meets target | 85/93 (91.4%) | 0/755 | 0/1269 |
+
+**Both meet both targets, narrowly.** Each set has one pair of identical simultaneous commands, which
+alone costs about 7 points. The other misses are a stretch of one pipeline in a long-lived shell (37
+events), one of two identical commands fed to a shell one after the other (35), and a read
+overlapping an edit of the same file (2).
+
+About those numbers: the answer key of final-5 forgot one program, `sort`. The saved file therefore
+counts 34 correct links as wrong "likely" ones. Counting them properly gives 91.2%; the table keeps
+the lower figure. In final-6, two missed events were first taken for background, and the table counts
+them as missed.
+
+Most links in these sets are "likely", not "certain". That is by design: a wrapped or fed command never
+proves itself completely.
+
+### All final sets together
+
+| Set | Linker | Caused events linked | Wrong "certain" |
+|---|---|---|---|
+| final-1 | 1 | 98.5% | 0/1625 |
+| final-2 | 2 | 88.1% | 0/1085 |
+| final-3 | 3 | 76.8% | 0/1157 |
+| final-4 | 3 | 84.7% | 0/1237 |
+| final-5 | 5 | 91.0% | 0/525 |
+| final-6 | 5 | 91.6% | 0/755 |
+
+**0 of 6,384 "certain" links were wrong.** The percentages are not a trend line. The sets differ in
+difficulty, and I wrote both the sets and the linker.
 
 ## How much depends on the agent's log
 

@@ -24,3 +24,5 @@ neither.
 | `09-final-4-linker3.json` | `0fccfb4` | final-4, run once |
 | `10-worse-logs-linker3.json` | `0fccfb4` | development, 5 recordings, worse logs |
 | `11-worse-logs-linker4.json` | linker 4 | development, 5 recordings, worse logs |
+| `12-final-5-linker5.json` | `7434044` | final-5, run once |
+| `13-final-6-linker5.json` | `7434044` | final-6, run once |

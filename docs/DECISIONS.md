@@ -23,3 +23,6 @@ Choices made without asking, newest last. "Check" marks ones worth a second look
 | 17 | The recording has a checksum | One flipped digit could otherwise move a link. It is not protection against tampering | |
 | 18 | Final-3 and final-4 are reported with corrected numbers, lower than their saved files | The answer keys had two gaps that hid 99 misses. The files stay as they were run | |
 | 19 | Items 5 to 7 stay skipped | Both new final sets miss the 90% target, which was the condition written down beforehand | **yes** |
+| 20 | A second development set, and linker 5 | Wrapped commands and long-lived shells were the largest weakness. I had seen finals 3 and 4 when choosing this, and say so in the results. Finals 5 and 6 were written after the linker was frozen | yes |
+| 21 | **Items 5 to 7 still skipped, although finals 5 and 6 meet the target** | The condition for bringing them back was fixed in advance and was not met. Changing it afterwards would defeat its purpose. It is your decision now | **yes** |
+| 22 | When a saved result and a corrected one differ, the lower one is the headline | Answer keys have had gaps in both directions | |
