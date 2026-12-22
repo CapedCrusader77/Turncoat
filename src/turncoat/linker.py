@@ -24,6 +24,9 @@ CERTAIN, LIKELY, UNKNOWN = "certain", "likely", "unknown"
 FINE_STEP = 0.001
 COARSE_STEPS = (1.0, 0.1, 0.01)
 
+# A background command may start its first program just after the action that launched it ended.
+SOON = 1.0
+
 
 @dataclass(frozen=True, slots=True)
 class Link:
@@ -68,8 +71,7 @@ class _Linker:
         self.agent_processes: set[str] = set()
         self.warnings: list[str] = []
         self.shells: set[str] = set()  # long-lived shells the agent feeds commands to
-        self.launched: set[str] = set()  # actions the agent started a process for
-        self.home: dict[str, str] = {}  # actions fed to a shell, and which shell
+        self.origin: dict[str, str | None] = {}  # what started an action's own processes
 
     def run(self) -> list[Link]:
         doubtful = self._compare_clocks()
@@ -234,7 +236,7 @@ class _Linker:
         for process in self.processes.values():
             if process.link and process.link.action_id:
                 done_by[process.link.action_id].add(process.id)
-                self._note_origin(process, process.link.action_id)
+                self.origin[process.link.action_id] = process.parent
 
         found: dict[str, list[tuple[_Process, str]]] = defaultdict(list)
         claimed: set[str] = set()
@@ -245,12 +247,10 @@ class _Linker:
             if not waiting:
                 continue
             family = {process.id} | self._descendants(process.id)
-            programs = [argv for member in family for argv in self.processes[member].execs]
             fits = [
                 (action, piece)
                 for action in waiting
-                if done_by[action.id] <= family
-                and (piece := next((p for p in programs if _is_piece(p, action)), None))
+                if done_by[action.id] <= family and (piece := self._piece_run_by(family, action))
             ]
             if len(fits) == 1:
                 ((action, piece),) = fits
@@ -266,7 +266,7 @@ class _Linker:
                     process.link = self._undecided(process, (action_id,), others)
                 continue
             for process, ran in group:
-                self._note_origin(process, action_id)
+                self.origin[action_id] = process.parent
                 process.link = Link(
                     action_id,
                     LIKELY,
@@ -277,11 +277,15 @@ class _Linker:
                     (action_id,),
                 )
 
-    def _note_origin(self, process: _Process, action_id: str) -> None:
-        if process.parent in self.shells:
-            self.home[action_id] = process.parent or ""
-        else:
-            self.launched.add(action_id)
+    def _piece_run_by(self, family: set[str], action: Action) -> tuple[str, ...] | None:
+        """A program these processes ran, in good time, that is part of the action's command."""
+        latest = float("inf") if action.end is None else action.end + SOON
+        for member in sorted(family):
+            process = self.processes[member]
+            for argv in process.execs:
+                if process.start <= latest and _is_piece(argv, action):
+                    return argv
+        return None
 
     def _link_fed_shells(self) -> None:
         """Whatever else such a shell does belongs to the one command it can be busy with."""
@@ -294,9 +298,7 @@ class _Linker:
         waiting = [
             a
             for a in self._active(time)
-            if a.type == "command"
-            and a.id not in self.launched
-            and self.home.get(a.id, shell) == shell
+            if a.type == "command" and self.origin.get(a.id, shell) == shell
         ]
         if len(waiting) > 1:  # often two quick commands within one millisecond of the log
             waiting = [a for a in waiting if any(_mentions(a.command, name) for name in names)]
@@ -361,7 +363,6 @@ class _Linker:
                     ids.discard(action_id)
                     if not ids:
                         contradicted.add(action_id)
-            open_choices = {p: ids for p, ids in open_choices.items() if ids}
 
         by_id = {action.id: action for action in self.actions}
         for process, ids in remaining.items():
@@ -683,8 +684,6 @@ def _expands_to(piece: tuple[str, ...], argv: tuple[str, ...]) -> bool:
     """
     if not piece or piece[0] != argv[0]:
         return False
-    if not any(re.search(r"[$`*?\[]", word) for word in piece):
-        return piece == argv
     pattern = "\0".join(
         r"[^\0]*+(?:\0[^\0]*+)*?" if re.search(r"[$`*?\[]", word) else re.escape(word)
         for word in piece

@@ -354,3 +354,119 @@ def test_process_ending_while_another_thread_is_mid_call() -> None:
     assert (opened.path, opened.ok, opened.proc) == ("/w/a", None, "10.1")
     assert events[-1].type == "process_exit"
     assert not parser.unparsed
+
+
+def test_calls_that_never_return_are_kept_with_an_unknown_result() -> None:
+    events, parser = parse(
+        START
+        + """
+10 2.0 openat(AT_FDCWD</w>, "one", O_RDONLY <unfinished ...>
+10 2.1 openat(AT_FDCWD</w>, "two", O_RDONLY <unfinished ...>
+"""
+    )
+    assert [(e.path, e.ok) for e in of_type(events, "file_open")] == [
+        ("/w/one", None),
+        ("/w/two", None),
+    ]
+    assert not parser.unparsed
+
+
+def test_main_thread_caught_mid_call_by_another_threads_exec() -> None:
+    events, _ = parse(
+        START
+        + """
+10 2.0 clone3({flags=CLONE_VM|CLONE_THREAD}, 88) = 12
+10 2.1 openat(AT_FDCWD</w>, "a", O_RDONLY <unfinished ...>
+12 2.2 execve("/bin/echo", ["echo"], 0x3c /* 9 vars */ <pid changed to 10 ...>
+10 2.3 +++ superseded by execve in pid 12 +++
+10 2.4 <... execve resumed>) = 0
+"""
+    )
+    assert [(e.path, e.ok) for e in of_type(events, "file_open")] == [("/w/a", None)]
+
+
+def test_only_the_root_process_ends_the_recording() -> None:
+    events: list[Event] = []
+    parser = StraceParser(events.append, cwd="/w")
+    for line in (*START.splitlines(), "10 2.0 vfork() = 11", "11 2.1 +++ exited with 4 +++"):
+        parser.feed(line)
+    assert not parser.root_exited
+    parser.feed("10 2.2 +++ exited with 5 +++")
+    assert (parser.root_exited, parser.root_exit_code) == (True, 5)
+    assert parser.finish() == []
+
+
+def test_unknown_lines_and_calls_are_counted_by_name() -> None:
+    _, parser = parse(
+        START
+        + """
+10 2.0 garbage
+10 2.1 write(1, "x", 1) = 1
+10 2.2 connect(3, NULL, 0) = -1 EFAULT (Bad address)
+10 2.3 --- SIGCHLD {si_signo=SIGCHLD} ---
+"""
+    )
+    assert parser.unparsed == {"malformed line": 1, "write": 1, "connect": 1}
+
+
+def test_a_replaced_process_takes_its_threads_with_it() -> None:
+    _, parser = parse(
+        START
+        + """
+10 2.0 vfork() = 11
+11 2.1 clone3({flags=CLONE_VM|CLONE_THREAD}, 88) = 12
+10 2.2 vfork() = 11
+12 2.3 unlink("/w/x") = 0
+"""
+    )
+    assert parser.warnings == [
+        "Process 11.1 was replaced without a visible exit.",
+        "Process 12.1 appeared without a visible parent.",
+    ]
+
+
+def test_unreadable_and_empty_paths() -> None:
+    events, parser = parse(
+        START
+        + """
+10 2.0 open(NULL, O_RDONLY) = -1 EFAULT (Bad address)
+10 2.1 openat(AT_FDCWD</w>, 0x7ffe12, O_RDONLY) = -1 EFAULT (Bad address)
+10 2.2 execve("/bin/x", NULL, NULL) = -1 EFAULT (Bad address)
+10 2.3 execveat(5</bin/tool>, "", ["tool", "a"], 0x7f /* 3 vars */, AT_EMPTY_PATH) = 0
+10 2.4 execveat(6</opt>, "bin/b", ["b"], 0x7f /* 3 vars */, 0) = 0
+"""
+    )
+    assert [e.path for e in of_type(events, "file_open")] == [None, None]
+    assert [(e.exe, e.argv) for e in of_type(events, "exec")][1:] == [
+        *(("/bin/x", ()), ("/bin/tool", ("tool", "a")), ("/opt/bin/b", ("b",)))
+    ]
+    assert not parser.unparsed
+
+
+def test_paths_are_tidied_so_that_tricks_do_not_hide_them() -> None:
+    events, _ = parse(
+        START
+        + """
+10 2.0 openat(AT_FDCWD</w>, "//etc/shadow", O_RDONLY) = 3
+10 2.1 openat(AT_FDCWD</w>, "/tmp/../etc/./shadow", O_RDONLY) = 3
+10 2.2 openat(AT_FDCWD</w>, "../etc//shadow", O_RDONLY) = 3
+"""
+    )
+    assert {e.path for e in of_type(events, "file_open")} == {"/etc/shadow"}
+
+
+def test_working_directory_is_learned_from_the_calls_themselves() -> None:
+    events, _ = parse(
+        START
+        + """
+99 2.0 openat(AT_FDCWD</found>, "a", O_RDONLY) = 3
+99 2.1 unlink("b") = 0
+10 2.2 openat(AT_FDCWD, "c", O_RDONLY) = 3
+"""
+    )
+    assert [e.path for e in events if e.path] == ["/w/c", "/found/a", "/found/b"]
+
+
+def test_impossible_escape_is_not_a_crash() -> None:
+    events, _ = parse(START + r'10 2.0 unlink("/w/\777") = 0' + "\n")
+    assert of_type(events, "file_delete")[0].path == "/w/\udcff"

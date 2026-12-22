@@ -38,6 +38,8 @@ class Score:
     effects: dict[str, Counter[str]] = field(default_factory=dict)
     certain: int = 0
     certain_wrong: int = 0
+    likely: int = 0
+    likely_wrong: int = 0
     lineage_checks: int = 0
     assumed_background: int = 0
     mistakes: list[str] = field(default_factory=list)
@@ -54,6 +56,8 @@ class Score:
             "background_left_unlinked": background["unlinked"],
             "certain_links": self.certain,
             "certain_links_wrong": self.certain_wrong,
+            "likely_links": self.likely,
+            "likely_links_wrong": self.likely_wrong,
             "lineage_checks_passed": self.lineage_checks,
             "assumed_background_events": self.assumed_background,
             "caused_by_type": _plain(self.caused),
@@ -85,6 +89,9 @@ def score(
         if link.status == "certain":
             result.certain += 1
             result.certain_wrong += not right
+        if link.status == "likely":
+            result.likely += 1
+            result.likely_wrong += not right
         if label is None:
             outcome = "unlinked" if right else f"wrong_{link.status}"
             result.background.setdefault(kind, Counter())[outcome] += 1
@@ -255,6 +262,8 @@ def show(result: dict[str, Any]) -> str:
         + share(result["declared_effects_linked_correctly"], result["declared_effects"]),
         "Wrong links among 'certain' ones:      "
         + share(result["certain_links_wrong"], result["certain_links"]),
+        "Wrong links among 'likely' ones:       "
+        + share(result["likely_links_wrong"], result["likely_links"]),
         "Background events left unlinked:       "
         + share(result["background_left_unlinked"], result["background_events"]),
         f"Events only assumed to be background:  {result['assumed_background_events']}",

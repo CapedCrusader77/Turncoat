@@ -78,3 +78,15 @@ reused, and is skipped.
 
 Nothing important found, and no dead code. Second round in a row, so Part 3 stops here. Part 4 comes
 back to reviews at its end.
+
+## Round 7: the new linking rules (part of Part 4)
+
+Five more sessions built to fool the rules added in linker 5.
+
+| Rank | Found | Done |
+|---|---|---|
+| medium | A program that ran 49 seconds after an action ended still counted as evidence for it | It has to start within a second of the action's window |
+| minor | A long-lived shell's own file activity is linked, as "likely", to an action whose real process nobody recognised | Left as it is. This is what "likely" means, and refusing would lose most work in such shells |
+
+Nothing important found. Housekeeping that runs a piece of a command at the same time makes both
+unknown, as it should.

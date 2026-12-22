@@ -22,7 +22,7 @@ def test_exact_command_is_certain_and_descendants_inherit() -> None:
     links = tape.link(command("a", 0.9, 1.5, "make"))
     assert [told(links[i]) for i in (top, child, late)] == [("a", "certain")] * 3
     assert links[late].rule == "inherited"
-    assert "3.1 was started by 2.1" in links[late].reason
+    assert links[late].reason.startswith("Process 3.1 was started by 2.1. Process 2.1 was started")
 
 
 def test_parallel_commands_are_told_apart_by_their_text() -> None:
@@ -42,6 +42,8 @@ def test_identical_overlapping_commands_stay_unknown() -> None:
     for index in (one, two, under):
         assert told(links[index]) == (None, "unknown")
         assert links[index].candidates == ("a", "b")
+        assert links[index].rule == "ambiguous"
+        assert "Nothing tells them apart" in links[index].reason
 
 
 def test_identical_commands_separated_by_timing_are_only_likely() -> None:
@@ -450,6 +452,9 @@ def test_reasons_do_not_grow_with_depth() -> None:
         ("echo make all", ("make", "all"), False),
         ("cat 'unclosed", ("cat", "unclosed"), False),
         ("cat > out", ("cat", "out"), False),
+        ("cat < f -n", ("cat", "-n"), True),
+        ("cat a > out", ("cat",), False),
+        ("cat a 2 > out", ("cat", "a", "2"), True),
     ],
 )
 def test_pieces_of_a_command(text: str, program: tuple[str, ...], yes: bool) -> None:

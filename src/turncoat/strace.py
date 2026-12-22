@@ -70,7 +70,7 @@ _PATTERNS = {
     }.items()
 }
 
-_ESCAPE = re.compile(rb"\\(x[0-9a-f]{1,2}|[0-7]{1,3}|.)", re.DOTALL)
+_ESCAPE = re.compile(rb"\\([0-7]{1,3}|.)", re.DOTALL)
 _ESCAPED = {
     b"n": b"\n",
     b"t": b"\t",
@@ -89,8 +89,6 @@ def _unescape(text: str) -> str:
 
     def one(match: re.Match[bytes]) -> bytes:
         code = match[1]
-        if code[:1] == b"x" and len(code) > 1:
-            return bytes([int(code[1:], 16)])
         if code[:1].isdigit():
             return bytes([int(code, 8) & 0xFF])
         return _ESCAPED.get(code, code)
@@ -138,8 +136,8 @@ class StraceParser:
     _halves: dict[int, _Half] = field(default_factory=dict)
     _already_done: set[int] = field(default_factory=set)
     _queue: deque[str] = field(default_factory=deque)
-    # Lines from IDs no fork has explained yet: one list per lifetime.
-    _held: dict[int, list[list[str]]] = field(default_factory=dict)
+    # Lines from IDs that no fork has explained yet.
+    _held: dict[int, list[str]] = field(default_factory=dict)
 
     # ---- lines
 
@@ -158,7 +156,7 @@ class StraceParser:
         tid, time, body = int(head[1]), float(head[2]), head[3]
         if tid not in self._threads:
             if self.root is not None:
-                self._hold(tid, line, ended=_EXITED.fullmatch(body) is not None)
+                self._held.setdefault(tid, []).append(line)
                 return
             self.root = self._new_process(tid, self.cwd).id
         self._line(tid, time, body)
@@ -167,32 +165,14 @@ class StraceParser:
         """Account for everything still open. Returns the processes that were still running."""
         while self._held:
             tid = next(iter(self._held))
-            lines = self._release(tid)
+            lines = self._held.pop(tid)
             process = self._new_process(tid, None)
             self.warnings.append(f"Process {process.id} appeared without a visible parent.")
             for line in lines:
                 self.feed(line)
         for tid in list(self._halves):
             self._complete_without_result(tid)
-        running = sorted({process.id for process in self._threads.values()})
-        self._threads.clear()
-        return running
-
-    def _hold(self, tid: int, line: str, *, ended: bool) -> None:
-        lifetimes = self._held.setdefault(tid, [])
-        if not lifetimes or lifetimes[-1][-1:] == [""]:
-            lifetimes.append([])
-        lifetimes[-1].append(line)
-        if ended:
-            lifetimes[-1].append("")  # marks the lifetime as over
-
-    def _release(self, tid: int) -> list[str]:
-        """Take back the lines of the oldest unexplained lifetime of this ID."""
-        lifetimes = self._held.get(tid, [])
-        lines = lifetimes.pop(0) if lifetimes else []
-        if not lifetimes:
-            self._held.pop(tid, None)
-        return [line for line in lines if line]
+        return sorted({process.id for process in self._threads.values()})
 
     def _line(self, tid: int, time: float, body: str) -> None:
         if resumed := _RESUMED.fullmatch(body):
@@ -261,9 +241,7 @@ class StraceParser:
     def _complete_without_result(self, tid: int) -> None:
         """The other half will never come: the call was made, but how it went is unknown."""
         if half := self._halves.pop(tid, None):
-            text = half.text.rstrip()
-            text = text[:-1] if text.endswith(",") else text
-            self._call(tid, half.time, half.name, f"{text}) = ?")
+            self._call(tid, half.time, half.name, f"{half.text}) = ?")
 
     # ---- processes
 
@@ -283,7 +261,9 @@ class StraceParser:
         else:
             process = self._new_process(child, parent.cwd)
             self._emit("process_start", process, tid, time, parent=parent.id)
-        self._queue.extendleft(reversed(self._release(child)))
+        # If the ID was reused before we got here, the first exit among these lines ends this
+        # lifetime, and what follows is held back again for the next fork to explain.
+        self._queue.extendleft(reversed(self._held.pop(child, [])))
 
     # ---- calls
 

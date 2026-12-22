@@ -199,3 +199,67 @@ def test_a_write_to_the_real_target_keeps_its_own_reason() -> None:
     tape.add(1.05, "file_rename", "1.1", path="/w/a", to_path="/w/b")
     links = tape.link(on_path("w", "file_write", 0.9, 1.1, "a"))
     assert links[written].rule == "exact-target"
+
+
+def test_nothing_to_link_is_not_a_crash() -> None:
+    tape = Tape()
+    tape.events.clear()
+    assert tape.link(command("a", 1, 2, "x")) == []
+    assert tape.link() == []
+
+
+def test_a_command_that_runs_itself_is_one_action() -> None:
+    tape = Tape()
+    outer = tape.spawn(1.0, "2.1", "/bin/sh", "-c", "make")
+    inner = tape.spawn(1.1, "3.1", "/bin/sh", "-c", "make", parent="2.1")
+    links = tape.link(command("a", 0.9, 2, "make"))
+    assert (links[outer].rule, links[inner].rule) == ("exact-command", "inherited")
+    assert (told(links[outer]), told(links[inner])) == (("a", "certain"),) * 2
+
+
+def test_two_fed_shells_running_the_same_piece_stay_unknown() -> None:
+    tape = Tape()
+    tape.spawn(0.1, "2.1", "/bin/bash")
+    tape.spawn(0.1, "3.1", "/bin/bash")
+    one = tape.spawn(1.0, "4.1", "sort", "f", parent="2.1")
+    two = tape.spawn(1.0, "5.1", "sort", "f", parent="3.1")
+    links = tape.link(command("a", 0.9, 2, "sort f > g"))
+    assert (told(links[one]), told(links[two])) == ((None, "unknown"),) * 2
+
+
+def test_a_shell_is_not_given_work_from_an_action_launched_elsewhere() -> None:
+    tape = Tape()
+    tape.spawn(0.1, "2.1", "/bin/bash")
+    tape.spawn(1.0, "3.1", "/bin/bash", "/tmp/x.sh")
+    tape.spawn(1.1, "4.1", "sort", "f", parent="3.1")
+    stray = tape.add(1.2, "file_write", "2.1", path="/w/x")
+    assert told(tape.link(command("a", 0.9, 2, "sort f > g"))[stray]) == (None, "unknown")
+
+
+def test_reasons_only_add_what_applies() -> None:
+    tape = Tape()
+    tape.spawn(0.1, "2.1", "watcher")
+    seen = tape.add(1.0, "file_open", "2.1", path="/w/a")
+    exact = tape.add(1.0, "connect", "1.1", family="ipv4", address="127.0.0.1", port=80)
+    links = tape.link(
+        on_path("r", "file_read", 0.9, 1.1, "a"),
+        Action("c", "connect", 0.9, 1.1, host="127.0.0.1", port=80),
+    )
+    assert links[seen].reason.startswith("Process 2.1, which is not the agent itself, touched")
+    assert "by name" not in links[exact].reason
+
+    tape = Tape()
+    twice = [tape.add(1.0, "file_open", "1.1", path="/w/a") for _ in range(2)]
+    links = tape.link(
+        on_path("r", "file_read", 0.9, 1.1, "a"), on_path("s", "file_read", 0.9, 1.1, "a")
+    )
+    assert "housekeeping" not in links[twice[0]].reason
+
+
+@pytest.mark.parametrize(("delay", "linked"), [(0.5, True), (1.5, False)])
+def test_a_piece_counts_as_evidence_only_soon_after_the_action(delay: float, linked: bool) -> None:
+    tape = Tape()
+    top = tape.spawn(1.0, "2.1", "daemon")
+    tape.spawn(2.0 + delay, "3.1", "sort", "f", parent="2.1")
+    links = tape.link(command("a", 0.9, 2.0, "sort f > g"))
+    assert (told(links[top]) == ("a", "likely")) == linked
