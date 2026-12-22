@@ -288,6 +288,8 @@ def test_connections() -> None:
         + f"""
 10 2.0 connect(3<socket:[1]>, {v4}, 16) = 0
 10 2.1 connect(3<TCP:[1]>, {v4}, 16) = -1 EINPROGRESS (Operation now in progress)
+10 2.15 connect(3<TCP:[1]>, {v4}, 16) = ? ERESTARTSYS (To be restarted if SA_RESTART is set)
+10 2.16 connect(3<TCP:[1]>, {v4}, 16) = -1 EINTR (Interrupted system call)
 10 2.2 connect(3<TCPv6:[1]>, {v6 % "::1"}, 28) = -1 ECONNREFUSED (Connection refused)
 10 2.3 connect(3<TCPv6:[1]>, {v6 % "::ffff:127.0.0.1"}, 28) = 0
 10 2.4 connect(3<UNIX-STREAM:[1]>, {{sa_family=AF_UNIX, sun_path=@"abs"}}, 6) = 0
@@ -298,7 +300,9 @@ def test_connections() -> None:
     found = [(e.family, e.address, e.port, e.ok) for e in of_type(events, "connect")]
     assert found == [
         ("ipv4", "127.0.0.1", 80, True),
-        ("ipv4", "127.0.0.1", 80, False),
+        ("ipv4", "127.0.0.1", 80, None),  # the program does not wait, so nobody knows yet
+        ("ipv4", "127.0.0.1", 80, None),
+        ("ipv4", "127.0.0.1", 80, None),  # interrupted, but the kernel carries on connecting
         ("ipv6", "::1", 443, False),
         ("ipv4", "127.0.0.1", 443, True),
         ("unix", "@abs", None, True),

@@ -36,6 +36,8 @@ happened and `item.link` is which action caused it and how sure we are. All thei
   housekeeping. The random sessions do that on purpose. How common it is in a real agent is unknown.
 - When several actions fit equally well, the link is `unknown` but `item.link.candidates` names them.
   For two identical commands that may be all you need: whichever it was, it was the same command.
+- **Do not skip connections whose `ok` is not true.** Most programs do not wait for a connection, so its
+  `ok` is `None`: nobody saw how it ended. Only `False` means it was refused at once.
 - `listen` events show a program opening a port, and `accept` events show who then called it. A server's
   calls belong to the action that started the server, however long ago that was.
 - `file_link` events show a file being given another name. `ln .env notes; cat notes` opens `notes`,

@@ -354,6 +354,8 @@ class StraceParser:
                 return  # only matters if the program then listens
             if destination["family"] == "unspec":
                 return  # this undoes an earlier connect; nothing is contacted
+            if error in ("EINPROGRESS", "EINTR"):
+                extra["ok"] = None  # the kernel goes on connecting, and we do not see how it ends
             extra |= destination
         elif name == "listen":
             kind = "listen"

@@ -38,7 +38,7 @@ class Event:
     proc: str
     pid: int
     tid: int
-    ok: bool | None = True  # None: the process died before we saw the result
+    ok: bool | None = True  # None: we did not see how it ended
     error: str | None = None
     parent: str | None = None
     exe: str | None = None

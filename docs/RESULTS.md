@@ -418,8 +418,11 @@ This covers opens that worked, on the main disk.
 
 **Renames and deletes.** The same, by process and name, for six programs: make, Go, cargo, git, a few shell
 commands, and 12 threads renaming at once. The kernel reported 1,058 different ones. All were recorded, and
-nothing else was. Failed attempts have no such second witness. Connections were compared with what the other
-end saw, not with the kernel.
+nothing else was. Failed attempts have no such second witness.
+
+**Connections.** The kernel also reports each TCP socket when it is closed, with both addresses. In 14 stand-in
+sessions and a program making 400 connections from 16 threads, all 548 outgoing and 454 incoming connections
+were in both.
 
 **A long session.** The stand-in agent caused 502,963 events in 45 seconds. Recording used 40 MB of memory,
 linking 12 s and 1.1 GB, making the report 12 s and 1.3 GB. The report is 117 MB, and opened in Chromium in

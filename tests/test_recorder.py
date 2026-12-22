@@ -146,6 +146,19 @@ def test_a_server_reached_from_outside_the_recording(tmp_path: Path) -> None:
         assert before <= event.time <= after
 
 
+def test_a_connection_nobody_waits_for_is_not_called_a_failure(tmp_path: Path) -> None:
+    # With a timeout, Python connects without waiting. So do Node and most programs with a network.
+    code = (
+        "import socket; server = socket.create_server(('127.0.0.1', 0))\n"
+        "socket.create_connection(server.getsockname(), timeout=5); server.accept()\n"
+        "server.close(); s = socket.socket(); s.connect_ex(('127.0.0.1', 9))\n"
+    )
+    events = run(tmp_path, sys.executable, "-c", code)
+    worked, refused = [e for e in events if e.type == "connect" and e.port]
+    assert (worked.ok, worked.error) == (None, "EINPROGRESS")
+    assert (refused.ok, refused.error) == (False, "ECONNREFUSED")
+
+
 def test_a_server_stopped_while_waiting_leaves_no_connection(tmp_path: Path) -> None:
     code = "import socket; socket.create_server(('127.0.0.1', 0)).accept()"
     out = tmp_path / "events.jsonl"

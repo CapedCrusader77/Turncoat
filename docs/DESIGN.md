@@ -67,7 +67,9 @@ whoever started the server, whoever called. An empty wait makes no event.
 `file_write` does not prove bytes were written. Seeing that would mean tracing `write`, and strace
 would then hand us file contents.
 
-Failed attempts are kept (`ok: false`) because a failed attempt on a secret is still interesting.
+Failed attempts are kept (`ok: false`) because a failed attempt on a secret is still interesting. `ok: null`
+means the outcome was not seen. For a file, the process died first. For a **connection it is the usual
+case**: most programs do not wait for it (`error: EINPROGRESS`), so treat it as made.
 
 ### Links, `linked.json`
 Each event gets `action_id` (or null), `status`, `rule` (a short code), and `reason` (a sentence).

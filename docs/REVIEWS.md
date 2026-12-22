@@ -318,3 +318,10 @@ The guide has still not been tried in a real virtual machine or with a real agen
 Processes had been checked against the kernel's own reports, files never. Now they have been: 38,967 different
 opens in ten programs, 1,058 renames and deletes in six. **Nothing was missing and nothing was invented.** See "Real programs and
 long sessions" in RESULTS, which also says what has no second witness.
+
+## Round 31: a second witness for connections
+
+| Rank | Found | Done |
+|---|---|---|
+| high | A connection that the program does not wait for was recorded as **failed**, and shown so in the report. That is how Node, Python with a timeout, and most network programs connect. A rule that skips failed connections would have missed nearly all of them | `ok` is now `null`, "not seen". DESIGN and RULES_TODO explain it. No link depends on it, so no result changes |
+| none | 548 outgoing and 454 incoming connections were compared with the kernel's own reports: identical | |
