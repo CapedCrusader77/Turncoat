@@ -39,6 +39,7 @@ class Score:
     certain: int = 0
     certain_wrong: int = 0
     lineage_checks: int = 0
+    assumed_background: int = 0
     mistakes: list[str] = field(default_factory=list)
 
     def to_json(self) -> dict[str, Any]:
@@ -54,6 +55,7 @@ class Score:
             "certain_links": self.certain,
             "certain_links_wrong": self.certain_wrong,
             "lineage_checks_passed": self.lineage_checks,
+            "assumed_background_events": self.assumed_background,
             "caused_by_type": _plain(self.caused),
             "declared_effects_by_type": _plain(self.effects),
             "background_by_type": _plain(self.background),
@@ -75,8 +77,8 @@ def score(
     """Compare every link with the known answer."""
     work = str(session.header["cwd"])
     truth = [json.loads(line) for line in truth_path.read_text().splitlines()]
-    labels, checks = _label([i.event for i in session.events], answers, truth, ports, work)
-    result = Score(lineage_checks=checks)
+    labels, checks, assumed = _label([i.event for i in session.events], answers, truth, ports, work)
+    result = Score(lineage_checks=checks, assumed_background=assumed)
     for item, label in zip(session.events, labels, strict=True):
         kind, link = item.event.type, item.link
         right = link.action_id == label
@@ -138,8 +140,12 @@ def _label(
     truth: list[dict[str, Any]],
     ports: dict[str, int],
     work: str,
-) -> tuple[list[str | None], int]:
-    """The true action behind each event (None for background), and how many parents agreed."""
+) -> tuple[list[str | None], int, int]:
+    """The true action behind each event, or None for background.
+
+    Also how many parents agreed, and how many events are called background only because nothing
+    says otherwise. That last number should be zero: such events could be hidden misses.
+    """
 
     def claimed_by(event: Event) -> set[str]:
         return {
@@ -166,9 +172,9 @@ def _label(
                 continue
             (claim,) = claims
             label = None if claim == BACKGROUND else claim
-            known = process_labels.setdefault(event.proc, label)
-            if known != label:
-                raise AssertionError(f"answers disagree about {event}: {known} or {label}")
+            earlier = process_labels.setdefault(event.proc, label)
+            if earlier != label:
+                raise AssertionError(f"answers disagree about {event}: {earlier} or {label}")
     # A subshell runs no program of its own, but the files it touches can identify it.
     touched: dict[str, set[str]] = {}
     for event in events:
@@ -178,6 +184,11 @@ def _label(
         if len(claims) == 1 and BACKGROUND not in claims:
             (process_labels[process],) = claims
     checks = 0
+    known = set(process_labels)
+    above_agent = {e.proc: e.parent for e in starts}
+    step: str | None = agent
+    while step := above_agent.get(step or ""):
+        known.add(step)  # whatever launched the agent is background, not a guess
     for start in starts:
         above = process_labels.get(start.parent or "")
         if start.proc not in process_labels:
@@ -187,6 +198,7 @@ def _label(
                 raise AssertionError(f"{start.proc} is not {above}'s, but its parent is")
             checks += 1
 
+    assumed = sum(e.proc not in known and process_labels.get(e.proc) is None for e in events)
     threads = [entry for entry in truth if "tid" in entry]
     labels: list[str | None] = []
     for event in events:
@@ -205,7 +217,7 @@ def _label(
             if len(claims) == 1 and BACKGROUND not in claims:
                 (label,) = claims  # a long-lived shell doing an action's work itself
         labels.append(label)
-    return labels, checks
+    return labels, checks, assumed
 
 
 def _agent_process(events: list[Event], truth: list[dict[str, Any]]) -> str:
@@ -239,6 +251,7 @@ def show(result: dict[str, Any]) -> str:
         + share(result["certain_links_wrong"], result["certain_links"]),
         "Background events left unlinked:       "
         + share(result["background_left_unlinked"], result["background_events"]),
+        f"Events only assumed to be background:  {result['assumed_background_events']}",
     ]
     for title, key in (
         ("Action-caused events", "caused_by_type"),

@@ -44,6 +44,22 @@ def test_files_processes_and_exit_codes(tmp_path: Path) -> None:
     assert exits == {root: 3} | dict.fromkeys(children, 0)
 
 
+def test_processes_killed_by_signals_are_seen_to_end(tmp_path: Path) -> None:
+    # Found in review round 4, by comparing with the kernel's own list of process exits.
+    out = tmp_path / "events.jsonl"
+    script = (
+        "/usr/bin/timeout 0.1 /bin/sleep 9; /bin/sleep 9 & kill -9 $!; wait; "
+        "/bin/sh -c 'kill -SEGV $$'; /bin/true"
+    )
+    result = record(["/bin/sh", "-c", script], out)
+    assert result.warnings == []
+    events = read_recording(out).events
+    started = {e.proc for e in events if e.type == "process_start"}
+    ended = {e.proc: e.signal for e in events if e.type == "process_exit"}
+    assert started == ended.keys() - {events[0].proc}
+    assert sorted(s for s in ended.values() if s) == ["SIGKILL", "SIGSEGV", "SIGTERM"]
+
+
 def test_connection_and_threads(tmp_path: Path) -> None:
     code = (
         "import socket, threading\n"

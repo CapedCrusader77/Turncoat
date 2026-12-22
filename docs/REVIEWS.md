@@ -19,3 +19,40 @@ trees, another processor type.
 | medium | On ARM, strace would have refused to start, because calls like `fork` do not exist there | Missing calls are skipped. Not tested on real ARM |
 | medium | Link reasons grew with process depth: 72 MB for a chain of 2,000 | Reasons name the parent and the linked ancestor only |
 | medium | The design did not say that a hostile agent can edit the recording | Added to known weaknesses, with two more |
+
+## Round 2: wrong links
+
+Tried: eight hand-built sessions meant to fool the linker into a confident mistake.
+
+| Rank | Found | Done |
+|---|---|---|
+| important | If the agent wraps its commands and also runs the same command for itself (`git status`, say), the housekeeping process was linked as **certain** and the real one was not linked | A wrapped launch and an exact one now compete, and both stay unknown |
+| important | Two hits on one target by the same thread were both called certain, though one could be housekeeping. Only hits from different threads were doubted | Any repeated hit is at most likely |
+| medium | Something 1.5 ms *before* an action started could be linked to it as certain | Only 0.5 ms is allowed at that end, for rounding |
+| medium | One coincidence in a session with few recognisable actions made the linker refuse everything as a clock problem | It takes two to refuse. One only removes "certain" |
+| minor | A tool server that launched one command was trusted like the agent itself | The agent is the process that launches most actions |
+
+All are kept as tests in `tests/test_linker.py`. Development numbers did not change.
+
+## Round 3: can the measuring flatter the linker?
+
+| Rank | Found | Done |
+|---|---|---|
+| medium | If the scorer had no evidence about a process it silently called it background, which could hide a miss | Such events are now counted and shown. All three test sets have none, so no published number was affected |
+| minor | The report called any process other than the agent "a helper of the agent", which is a guess. Two lines of the design were out of date | Reworded |
+
+Nothing important found.
+
+## Round 4: is the recording complete?
+
+Compared recordings of all three test sets with an independent source: the kernel's own feed of
+process events.
+
+| Rank | Found | Done |
+|---|---|---|
+| important | **Every process killed by a signal seemed never to end.** An strace option meant to hide signal lines also hid "killed by" lines. If such a process ID was reused, new activity could be credited to the old process | Only signals that cannot kill are hidden now. Tested with three kinds of kill |
+| medium | A last burst of lines could be lost if strace finished at the wrong instant | One more look at the pipe before stopping |
+
+After the fix the recordings match the kernel exactly on all three sets: 396 of 396 process starts
+with the right parent, 396 of 396 programs, 398 of 398 exits with the right code. File and network
+events have no such independent check.

@@ -126,7 +126,9 @@ def _start(
         *("-f", "-ttt", "-yy", "--pidns-translation", "--quiet=attach,personality"),
         *("-s", str(LONGEST_ARGUMENT)),
         # "?" lets strace skip calls this processor does not have, such as fork on ARM.
-        *("-e", "trace=" + ",".join(f"?{call}" for call in TRACED_CALLS), "-e", "signal=none"),
+        *("-e", "trace=" + ",".join(f"?{call}" for call in TRACED_CALLS)),
+        # Hiding a signal also hides processes killed by it, so only hide ones that cannot kill.
+        *("-e", "signal=!SIGCHLD,SIGURG,SIGWINCH,SIGCONT"),
         *("-o", str(fifo)),
     ]
     return subprocess.Popen([strace, *options, "--", *command], cwd=cwd, pass_fds=pass_fds)
@@ -144,6 +146,7 @@ def _pump(
     poll.register(source, select.POLLIN)
     leftover = b""
     deadline: float | None = None
+    ended = False
     while True:
         # Before strace opens the pipe there is nothing to poll; after it closes, POLLHUP.
         ready = poll.poll(100)
@@ -152,8 +155,10 @@ def _pump(
             *lines, leftover = (leftover + chunk).split(b"\n")
             for line in lines:
                 parser.feed(line.decode("utf-8", "surrogateescape"))
-        elif ready or process.poll() is not None:
+        elif ready or ended:
             break
+        else:
+            ended = process.poll() is not None  # then look once more for its last lines
         if parser.root_exited:
             deadline = deadline or time.monotonic() + linger
         if signals.told_to_stop or (deadline and time.monotonic() > deadline):

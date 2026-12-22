@@ -20,8 +20,10 @@ from turncoat.events import Event
 
 CERTAIN, LIKELY, UNKNOWN = "certain", "likely", "unknown"
 
-# Agents log whole milliseconds, so a window can close just before its last event.
-SLACK = 0.002
+# Agents log whole milliseconds. Rounded down, a window can close just before its last event.
+# Nothing comes before its cause, so the other end only allows for rounding to the nearest one.
+LATE = 0.002
+EARLY = 0.0005
 
 
 @dataclass(frozen=True, slots=True)
@@ -118,7 +120,7 @@ class _Linker:
             f"{len(outside)} of {len(gaps)} recognisable actions happened outside the time the "
             f"agent log gives, typically by {typical:+.3f} s"
         )
-        if 2 * len(outside) > len(gaps):
+        if len(outside) > 1 and 2 * len(outside) > len(gaps):
             self.warnings.append(
                 f"{found}. The clocks differ, so nothing was linked. If you are sure of the "
                 "difference, pass --clock-offset to shift the agent log."
@@ -171,27 +173,29 @@ class _Linker:
         roots = [p for p in self.processes.values() if p.parent is None]
         if roots:
             self.agent_processes.add(min(roots, key=lambda p: p.start).id)
-        exact = {p.id: self._launchers(p, _is_command) for p in self._agent_side(skip_roots=True)}
-        self._settle({p: found for p, found in exact.items() if found}, "exact-command")
-        self.agent_processes |= {
-            parent
-            for p in self.processes.values()
-            if p.link and p.link.status == CERTAIN and (parent := p.parent)
-        }
-
-        served: dict[str, set[str]] = defaultdict(set)
-        for process in self.processes.values():
-            if process.link and process.link.rule in ("exact-command", "elimination"):
-                served[process.link.action_id or ""].add(process.id)
+        exact = self._fitting(_is_command)
+        ran_by: dict[str, set[str]] = defaultdict(set)
+        for name, found in exact.items():
+            for action in found:
+                ran_by[action.id].add(name)
         wrapped: dict[str, list[Action]] = {}
-        for process in self._agent_side(skip_roots=True):
-            below = self._descendants(process.id)
-            wrapped[process.id] = [
-                action
-                for action in self._launchers(process, _contains_command)
-                if served[action.id] <= below
-            ]
-        self._settle({p: found for p, found in wrapped.items() if found}, "contained-command")
+        for name, found in self._fitting(_contains_command).items():
+            if name in exact:
+                continue
+            below = self._descendants(name)
+            # If something outside this wrapper ran the exact command, either could be the action.
+            if rivals := [a for a in found if not ran_by[a.id] <= below]:
+                exact[name] = rivals
+            else:
+                wrapped[name] = found
+        self._settle(exact, "exact-command")
+        launchers = Counter(
+            p.parent for p in self.processes.values() if p.link and p.link.action_id
+        )
+        if busiest := launchers.most_common(1):
+            self.agent_processes.add(busiest[0][0] or "")
+        free = {process.id for process in self._agent_side(skip_roots=True)}
+        self._settle({p: a for p, a in wrapped.items() if p in free}, "contained-command")
         self._link_shell_sessions()
 
         for process in self._agent_side(skip_roots=True):
@@ -245,13 +249,19 @@ class _Linker:
                 queue.extend(self.processes[c] for c in process.children)
         return found
 
-    def _launchers(self, process: _Process, fits: _Fits) -> list[Action]:
-        """Active actions whose command fits one of the programs this process ran."""
-        return [
-            action
-            for action in self._active(process.start)
-            if any(fits(argv, action) for argv in process.execs)
-        ]
+    def _fitting(self, fits: _Fits) -> dict[str, list[Action]]:
+        """For each unlinked process: active actions whose command fits a program it ran."""
+        return {
+            process.id: found
+            for process in self._agent_side(skip_roots=True)
+            if (
+                found := [
+                    action
+                    for action in self._active(process.start)
+                    if any(fits(argv, action) for argv in process.execs)
+                ]
+            )
+        }
 
     def _settle(self, choices: dict[str, list[Action]], rule: str) -> None:
         """Pair processes with actions, one process per action, only where there is no choice."""
@@ -292,7 +302,8 @@ class _Linker:
             unclear = self._undeclared(here.start, "command")
             sure = rule == "exact-command" and alone and action.end is not None and not unclear
             text = action.command or shlex.join(action.argv or ())
-            how = "ran exactly" if rule == "exact-command" else "ran a wrapper around"
+            itself = any(_is_command(argv, action) for argv in here.execs)
+            how = "ran exactly" if itself else "ran a wrapper around"
             reason = (
                 f"Process {process} was started by the agent's side while {action_id} was running "
                 f"and {how} that action's command: {_short(text)}"
@@ -414,7 +425,7 @@ class _Linker:
             and not unclear
             and not named_host
         )
-        who = "The agent" if by_agent else f"Process {event.proc}, a helper of the agent,"
+        who = "The agent" if by_agent else f"Process {event.proc}, which is not the agent itself,"
         reason = f"{who} touched {_short(str(what))} while {action.id} was running, which {words}"
         if named_host:
             reason += f" by name ({action.host}); only the port could be compared"
@@ -486,15 +497,16 @@ class _Linker:
                     )
 
     def _doubt_crowded_targets(self, direct: dict[int, Link]) -> None:
-        """If several threads hit one action's target, some may be the agent's own housekeeping."""
+        """If one target is hit more than once, some hits may be the agent's own housekeeping."""
         hits: dict[tuple[str | None, str], list[int]] = defaultdict(list)
         for index, link in direct.items():
             if link.rule == "exact-target":
                 hits[link.action_id, self.events[index].type].append(index)
         for indexes in hits.values():
-            if len({self.events[i].tid for i in indexes}) > 1:
+            if len(indexes) > 1:
                 for i in indexes:
-                    reason = f"{direct[i].reason}. Several threads did so; one may be housekeeping"
+                    reason = f"{direct[i].reason}. That happened {len(indexes)} times, and some of "
+                    reason += "them may be housekeeping"
                     direct[i] = replace(direct[i], status=LIKELY, reason=reason)
 
     # ---- shared
@@ -503,7 +515,7 @@ class _Linker:
         return [
             a
             for a in self.actions
-            if a.start - SLACK <= time and (a.end is None or time <= a.end + SLACK)
+            if a.start - EARLY <= time and (a.end is None or time <= a.end + LATE)
         ]
 
     def _undeclared(self, time: float, kind: str) -> list[Action]:
@@ -532,9 +544,9 @@ _COULD_DO = {
 
 def _outside(time: float, start: float, end: float | None) -> float:
     """How far a moment lies outside a window: negative before it, positive after, 0 inside."""
-    if time < start - SLACK:
+    if time < start - EARLY:
         return time - start
-    if end is not None and time > end + SLACK:
+    if end is not None and time > end + LATE:
         return time - end
     return 0.0
 

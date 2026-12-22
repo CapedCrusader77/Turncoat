@@ -137,14 +137,16 @@ def test_commands_sent_to_a_long_lived_shell_match_its_children() -> None:
 def test_file_actions_match_on_exact_path_and_direction() -> None:
     tape = Tape()
     relative = tape.add(1.0, "file_open", "1.1", path="/w/a.txt")
-    linked = tape.add(1.0, "file_open", "1.1", path="/w/link", real_path="/w/a.txt")
     neighbour = tape.add(1.0, "file_open", "1.1", path="/w/a.txt.bak")
     written = tape.add(1.0, "file_write", "1.1", path="/w/a.txt")
-    links = tape.link(on_path("r", "file_read", 0.9, 1.1, "sub/../a.txt"))
-    assert [told(links[i])[0] for i in (relative, linked, neighbour, written)] == [
-        *("r", "r", None, None)
+    linked = tape.add(2.0, "file_open", "1.1", path="/w/link", real_path="/w/a.txt")
+    links = tape.link(
+        on_path("r", "file_read", 0.9, 1.1, "sub/../a.txt"),
+        on_path("s", "file_read", 1.9, 2.1, "/w/a.txt"),
+    )
+    assert [told(links[i]) for i in (relative, neighbour, written, linked)] == [
+        *(("r", "certain"), (None, "unknown"), (None, "unknown"), ("s", "certain"))
     ]
-    assert links[relative].status == "certain"
 
 
 def test_two_actions_on_one_path_stay_unknown() -> None:
@@ -315,13 +317,66 @@ def test_opening_dev_null_right_before_a_fork_is_part_of_the_launch() -> None:
     assert told(links[other_thread]) == (None, "unknown")
 
 
-def test_one_target_opened_by_two_threads_is_only_likely() -> None:
+@pytest.mark.parametrize("thread", [1, 6])
+def test_one_target_opened_twice_is_only_likely(thread: int) -> None:
     tape = Tape()
-    one = tape.add(1.0, "file_open", "1.1", path="/w/a", tid=5)
-    two = tape.add(1.0, "file_open", "1.1", path="/w/a", tid=6)
+    one = tape.add(1.0, "file_open", "1.1", path="/w/a")
+    two = tape.add(1.0, "file_open", "1.1", path="/w/a", tid=thread)
     links = tape.link(on_path("r", "file_read", 0.9, 1.1, "a"))
     assert (told(links[one]), told(links[two])) == (("r", "likely"),) * 2
     assert "housekeeping" in links[one].reason
+
+
+def test_a_repeated_connection_is_only_likely() -> None:
+    tape = Tape()
+    where = {"family": "ipv4", "address": "127.0.0.1", "port": 80}
+    one, two = (tape.add(time, "connect", "1.1", **where) for time in (1.0, 1.05))
+    links = tape.link(Action("c", "connect", 0.9, 1.1, host="127.0.0.1", port=80))
+    assert (told(links[one]), told(links[two])) == (("c", "likely"),) * 2
+
+
+def test_housekeeping_cannot_steal_a_wrapped_command() -> None:
+    # Found in review round 2: the housekeeping process used to be linked, as certain.
+    tape = Tape()
+    real = tape.spawn(1.0, "2.1", "/bin/bash", "-c", "source env; eval 'git status' && pwd")
+    inner = tape.spawn(1.05, "3.1", "git", "status", parent="2.1")
+    housekeeping = tape.spawn(1.1, "4.1", "git", "status")
+    links = tape.link(command("a", 0.9, 2, "git status"))
+    assert [told(links[i]) for i in (real, inner, housekeeping)] == [(None, "unknown")] * 3
+    assert links[housekeeping].candidates == ("a",)
+
+
+def test_nothing_is_linked_to_an_action_that_starts_later() -> None:
+    tape = Tape()
+    program = tape.spawn(0.9985, "2.1", "ls")
+    opened = tape.add(0.9985, "file_open", "1.1", path="/w/a")
+    links = tape.link(command("a", 1.0, 2, "ls"), on_path("r", "file_read", 1.0, 1.1, "a"))
+    assert (told(links[program]), told(links[opened])) == ((None, "unknown"),) * 2
+
+
+def test_one_coincidence_does_not_condemn_the_clocks() -> None:
+    tape = Tape()
+    launched = tape.spawn(1.0, "2.1", "/bin/bash", "-c", "cd x; make all")
+    tape.spawn(5.0, "4.1", "/bin/sh", "-c", "nightly")
+    tape.spawn(5.1, "5.1", "make", "all", parent="4.1")
+    links = tape.link(command("a", 0.9, 2, "make all"), command("b", 4.9, 9, "nightly"))
+    assert told(links[launched]) == ("a", "likely")
+    assert "1 of 2 recognisable" in tape.warnings[0]
+    assert not any(link.status == "certain" for link in links)
+
+
+def test_the_agent_is_whoever_launches_most_actions() -> None:
+    tape = Tape()
+    tape.spawn(0.1, "9.1", "tool-server")
+    for number in range(3):
+        tape.spawn(1.0 + number, f"{number + 2}.1", "/bin/sh", "-c", f"job {number}")
+    tape.spawn(5.0, "8.1", "/bin/sh", "-c", "job 9", parent="9.1")
+    by_server = tape.add(6.0, "file_open", "9.1", path="/w/f")
+    jobs = [command(f"a{n}", 0.95 + n, 1.5 + n, f"job {n}") for n in range(3)]
+    links = tape.link(
+        *jobs, command("s", 4.9, 5.5, "job 9"), on_path("r", "file_read", 5.9, 6.1, "f")
+    )
+    assert told(links[by_server]) == ("r", "likely")
 
 
 @pytest.mark.parametrize("filler", ["\n", " ", "; ", "eval ", "make x", "'"])

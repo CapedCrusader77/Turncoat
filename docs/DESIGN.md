@@ -81,7 +81,7 @@ Processes are visited from the top down.
    action has ended. Same status as the parent.
 2. **Exact command.** The parent is on the agent's side (belongs to no action), and the program
    arguments equal the command of exactly one action active at that moment, and no other process
-   matches that action. **certain**
+   matches that action, not even as a wrapper around its command. **certain**
 3. **Elimination.** Several actions with the same command overlap, but timing leaves only one
    possible pairing. **likely**
 4. **Contained command.** The arguments contain the action's command inside a wrapper such as
@@ -90,7 +90,7 @@ Processes are visited from the top down.
    running command fits and nothing else accounts for it.
 5. **Exact target.** The agent process itself touched exactly the path, or address and port, that
    one active action declared. **certain**; **likely** if some other helper process did it.
-   If several threads touched it, one may be housekeeping, so **likely**.
+   If that target was hit more than once, some of it may be housekeeping, so **likely**.
 6. **Renamed onto target.** A temporary file that was then renamed onto an action's path. Same status
    as the rename. **Preparation:** `/dev/null` opened by a thread whose next act is starting an
    action's process. **likely**
@@ -122,7 +122,7 @@ A time window on its own is never enough for a link when the action declared som
 - **Shared clock assumed.** A difference that puts recognisable commands outside their windows is
   caught. A small one can hide inside long actions, and with no recognisable actions only a complete
   mismatch is caught.
-- **Not seen at all:** `io_uring` file and network calls (the recorder warns if a process sets
+- **Not seen at all:** incoming connections, `io_uring` file and network calls (the recorder warns if a process sets
   io_uring up), UDP sent without `connect`, writes through already-open files, hard and symbolic
   link creation, permission changes, memory-mapped access after opening.
 - **strace is visible and slow.** Processes can detect it, `sudo` and other setuid programs lose
