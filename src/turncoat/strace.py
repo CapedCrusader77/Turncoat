@@ -1,0 +1,393 @@
+"""Turn strace's text output into events.
+
+Lines arrive interleaved. Two problems follow, and most of this file is about them:
+
+* A call can be split into ``name(args <unfinished ...>`` and ``<... name resumed>rest``. The halves
+  are joined per thread.
+* A new process can act before its parent's fork returns. Its lines are held back until the fork
+  tells us who the parent is and whether it is a process or just a thread.
+"""
+
+from __future__ import annotations
+
+import ipaddress
+import os.path
+import re
+from collections import Counter
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Any
+
+from turncoat.events import Event
+from turncoat.redact import redact_argv
+
+FORKS = ("fork", "vfork", "clone", "clone3")
+TRACED_CALLS = (
+    *FORKS,
+    *("execve", "execveat", "open", "openat", "openat2", "creat", "truncate"),
+    *("rename", "renameat", "renameat2", "unlink", "unlinkat", "rmdir"),
+    *("connect", "chdir", "fchdir", "io_uring_setup"),
+)
+
+_LINE = re.compile(r"(\d+)\s+(\d+\.\d+) (.*)", re.DOTALL)
+_CALL = re.compile(r"(\w+)\((.*)", re.DOTALL)
+_RESUMED = re.compile(r"<\.\.\. (\w+) resumed>(.*)", re.DOTALL)
+_EXITED = re.compile(r"\+\+\+ (?:exited with (\d+)|killed by (\w+)(?: \(core dumped\))?) \+\+\+")
+_PID_CHANGED = re.compile(r" <pid changed to (\d+) \.\.\.>$")
+_UNFINISHED = re.compile(r"\s*<unfinished \.\.\.>$")
+
+_TEXT = r"\"(?:[^\"\\]|\\.)*\""
+_STR = rf"({_TEXT}(?:\.\.\.)?|NULL|0x[0-9a-f]+)"
+_NOTE = r"(?:<((?:[^<>]|<[^<>]*>)*)>(?:\(deleted\))?)?"
+_FD = rf"(AT_FDCWD|-?\d+){_NOTE}"
+_FLAGS = r"([\w|]+(?: /\* [^*]* \*/)?)"
+_REST = r"[^\"]*?"
+_ARGV = rf"(\[(?:{_TEXT}(?:\.\.\.)?|[^\"\]])*\]|NULL|0x[0-9a-f]+(?: /\* [^*]* \*/)?)"
+_RESULT = rf"\)\s+= (\?|-?\d+){_NOTE}(?: (E\w+) \(.*\))?(?: /\* (\d+) in strace's PID NS \*/)?$"
+
+_PATTERNS = {
+    name: re.compile(arguments + _RESULT, re.DOTALL)
+    for name, arguments in {
+        **{name: r"(.*?)" for name in FORKS},
+        "execve": rf"{_STR}, {_ARGV}, {_REST}",
+        "execveat": rf"{_FD}, {_STR}, {_ARGV}, {_REST}",
+        "open": rf"{_STR}, {_FLAGS}(?:, \w+)?",
+        "openat": rf"{_FD}, {_STR}, {_FLAGS}(?:, \w+)?",
+        "openat2": rf"{_FD}, {_STR}, \{{flags={_FLAGS}{_REST}",
+        "creat": rf"{_STR}, \w+",
+        "truncate": rf"{_STR}, \d+",
+        "rename": rf"{_STR}, {_STR}",
+        "renameat": rf"{_FD}, {_STR}, {_FD}, {_STR}",
+        "renameat2": rf"{_FD}, {_STR}, {_FD}, {_STR}, {_REST}",
+        "unlink": _STR,
+        "rmdir": _STR,
+        "unlinkat": rf"{_FD}, {_STR}, {_REST}",
+        "chdir": _STR,
+        "fchdir": _FD,
+        "connect": rf"{_FD}, (\{{.*\}}|NULL|0x[0-9a-f]+), \d+",
+        "io_uring_setup": r".*",
+    }.items()
+}
+
+_ESCAPE = re.compile(rb"\\(x[0-9a-f]{1,2}|[0-7]{1,3}|.)", re.DOTALL)
+_ESCAPED = {
+    b"n": b"\n",
+    b"t": b"\t",
+    b"r": b"\r",
+    b"v": b"\v",
+    b"f": b"\f",
+    b"a": b"\a",
+    b"b": b"\b",
+}
+_ONE_STRING = re.compile(rf"({_TEXT})(\.\.\.)?", re.DOTALL)
+_WRITE_FLAGS = {"O_WRONLY", "O_RDWR", "O_CREAT", "O_TRUNC", "O_APPEND"}
+
+
+def _unescape(text: str) -> str:
+    """Undo strace's C escapes. Bytes that are not UTF-8 survive as surrogates."""
+
+    def one(match: re.Match[bytes]) -> bytes:
+        code = match[1]
+        if code[:1] == b"x" and len(code) > 1:
+            return bytes([int(code[1:], 16)])
+        if code[:1].isdigit():
+            return bytes([int(code, 8) & 0xFF])
+        return _ESCAPED.get(code, code)
+
+    raw = text.encode("utf-8", "surrogateescape")
+    return _ESCAPE.sub(one, raw).decode("utf-8", "surrogateescape")
+
+
+def _string(token: str) -> str | None:
+    """A quoted token's value, or None if strace could only print an address."""
+    match = _ONE_STRING.fullmatch(token)
+    return _unescape(match[1][1:-1]) + (match[2] or "") if match else None
+
+
+@dataclass(slots=True)
+class _Process:
+    id: str
+    pid: int
+    cwd: str | None
+
+
+@dataclass(slots=True)
+class _Half:
+    """The first half of a call whose second half has not arrived."""
+
+    time: float
+    name: str
+    text: str
+
+
+@dataclass(slots=True)
+class StraceParser:
+    """Feed it lines, then call :meth:`finish`. Events go to ``emit`` as they become clear."""
+
+    emit: Callable[[Event], None]
+    cwd: str | None = None
+    unparsed: Counter[str] = field(default_factory=Counter)
+    warnings: list[str] = field(default_factory=list)
+    root: str | None = None
+    root_exited: bool = False
+    root_exit_code: int | None = None
+    events: int = 0
+    _threads: dict[int, _Process] = field(default_factory=dict)
+    _lifetimes: Counter[int] = field(default_factory=Counter)
+    _halves: dict[int, _Half] = field(default_factory=dict)
+    # Lines from IDs no fork has explained yet: one list per lifetime.
+    _held: dict[int, list[list[str]]] = field(default_factory=dict)
+
+    # ---- lines
+
+    def feed(self, line: str) -> None:
+        """Handle one line, without its newline."""
+        head = _LINE.fullmatch(line)
+        if not head:
+            if line.strip():
+                self.unparsed["malformed line"] += 1
+            return
+        tid, time, body = int(head[1]), float(head[2]), head[3]
+        if tid not in self._threads:
+            if self.root is not None:
+                self._hold(tid, line, ended=_EXITED.fullmatch(body) is not None)
+                return
+            self.root = self._new_process(tid, self.cwd).id
+        self._line(tid, time, body)
+
+    def finish(self) -> list[str]:
+        """Account for everything still open. Returns the processes that were still running."""
+        for tid, lifetimes in list(self._held.items()):
+            for lines in lifetimes:
+                process = self._new_process(tid, None)
+                self.warnings.append(f"Process {process.id} appeared without a visible parent.")
+                self._replay(lines)
+        self._held.clear()
+        for tid in list(self._halves):
+            self._complete_without_result(tid)
+        running = sorted({process.id for process in self._threads.values()})
+        self._threads.clear()
+        return running
+
+    def _hold(self, tid: int, line: str, *, ended: bool) -> None:
+        lifetimes = self._held.setdefault(tid, [])
+        if not lifetimes or lifetimes[-1][-1:] == [""]:
+            lifetimes.append([])
+        lifetimes[-1].append(line)
+        if ended:
+            lifetimes[-1].append("")  # marks the lifetime as over
+
+    def _replay(self, lines: list[str]) -> None:
+        for line in lines:
+            if line:
+                self.feed(line)
+
+    def _line(self, tid: int, time: float, body: str) -> None:
+        if resumed := _RESUMED.fullmatch(body):
+            half = self._halves.pop(tid, None)
+            if half is None or half.name != resumed[1]:
+                self.unparsed[resumed[1]] += 1
+                return
+            self._call(tid, half.time, half.name, half.text + resumed[2])
+        elif body.startswith("+++"):
+            self._status(tid, time, body)
+        elif call := _CALL.fullmatch(body):
+            name, text = call[1], call[2]
+            if changed := _PID_CHANGED.search(text):
+                self._exec_from_thread(
+                    tid, int(changed[1]), _Half(time, name, text[: changed.start()])
+                )
+            elif unfinished := _UNFINISHED.search(text):
+                self._complete_without_result(tid)
+                self._halves[tid] = _Half(time, name, text[: unfinished.start()])
+            else:
+                self._call(tid, time, name, text)
+        elif not body.startswith("---"):  # signals are not interesting here
+            self.unparsed["malformed line"] += 1
+
+    def _status(self, tid: int, time: float, body: str) -> None:
+        exited = _EXITED.fullmatch(body)
+        if not exited:
+            if "superseded by execve" not in body:
+                self.unparsed["malformed line"] += 1
+            return
+        self._complete_without_result(tid)
+        process = self._threads.pop(tid)
+        if tid != process.pid:
+            return  # only a thread ended
+        for other in [t for t, p in self._threads.items() if p is process]:
+            del self._threads[other]
+        code = int(exited[1]) if exited[1] is not None else None
+        if process.id == self.root:
+            self.root_exited, self.root_exit_code = True, code
+        self._emit(
+            "process_exit", process, tid, time, exit_code=code, signal=exited[2], ok=code == 0
+        )
+
+    def _exec_from_thread(self, tid: int, leader: int, half: _Half) -> None:
+        """A thread that execs takes over the process ID, and every other thread ends."""
+        self._complete_without_result(leader)
+        process = self._threads[tid]
+        for other in [t for t, p in self._threads.items() if p is process]:
+            del self._threads[other]
+        self._threads[leader] = process
+        self._halves[leader] = half
+
+    def _complete_without_result(self, tid: int) -> None:
+        """The other half will never come: the call was made, but how it went is unknown."""
+        if half := self._halves.pop(tid, None):
+            text = half.text.rstrip()
+            text = text[:-1] if text.endswith(",") else text
+            self._call(tid, half.time, half.name, f"{text}) = ?")
+
+    # ---- processes
+
+    def _new_process(self, pid: int, cwd: str | None) -> _Process:
+        self._lifetimes[pid] += 1
+        process = _Process(f"{pid}.{self._lifetimes[pid]}", pid, cwd)
+        self._threads[pid] = process
+        return process
+
+    def _forked(self, parent: _Process, tid: int, time: float, child: int, is_thread: bool) -> None:
+        if child in self._threads:
+            old = self._threads[child]
+            self.warnings.append(f"Process {old.id} was replaced without a visible exit.")
+            for other in [t for t, p in self._threads.items() if p is old]:
+                del self._threads[other]
+        if is_thread:
+            self._threads[child] = parent
+        else:
+            process = self._new_process(child, parent.cwd)
+            self._emit("process_start", process, child, time, parent=parent.id)
+        lifetimes = self._held.get(child)
+        if lifetimes:
+            lines = lifetimes.pop(0)
+            if not lifetimes:
+                del self._held[child]
+            self._replay(lines)
+
+    # ---- calls
+
+    def _emit(self, kind: str, process: _Process, tid: int, time: float, **extra: Any) -> None:
+        event = Event(self.events, time, kind, process.id, process.pid, tid, **extra)
+        self.events += 1
+        self.emit(event)
+
+    def _call(self, tid: int, time: float, name: str, text: str) -> None:
+        pattern = _PATTERNS.get(name)
+        match = pattern.fullmatch(text) if pattern else None
+        if match is None:
+            self.unparsed[name] += 1
+            return
+        *args, returned, note, error, real_pid = match.groups()
+        process = self._threads[tid]
+        ok = None if returned == "?" else not returned.startswith("-")
+
+        if name in FORKS:
+            if ok:
+                child = int(real_pid or returned)
+                self._forked(process, tid, time, child, "CLONE_THREAD" in args[0])
+            return
+        if name in ("chdir", "fchdir"):
+            if ok:
+                process.cwd = args[1] if name == "fchdir" else self._path(process, args[0])
+            return
+        if name == "io_uring_setup":
+            self.warnings.append(
+                f"Process {process.id} set up io_uring. File and network calls made through it "
+                "are invisible to this recording."
+            )
+            return
+
+        extra: dict[str, Any] = {"ok": ok, "error": error}
+        if name == "connect":
+            kind = "connect"
+            destination = _destination(args[2])
+            if destination is None:
+                self.unparsed[name] += 1
+                return
+            if destination["family"] == "unspec":
+                return  # this undoes an earlier connect; nothing is contacted
+            transport = (args[1] or "").split(":", 1)[0].split("-", 1)[0].lower()
+            extra |= destination | {"transport": transport or None}
+        elif name in ("execve", "execveat"):
+            kind = "exec"
+            base = self._base(process, *args[:2]) if name == "execveat" else process.cwd
+            argv = [_string(m[0]) or "" for m in _ONE_STRING.finditer(args[-1])]
+            extra |= {"exe": _join(base, args[-2]), "argv": tuple(redact_argv(argv))}
+        elif name.startswith("rename"):
+            kind = "file_rename"
+            if name == "rename":
+                old, new = self._path(process, args[0]), self._path(process, args[1])
+            else:
+                old = _join(self._base(process, *args[0:2]), args[2])
+                new = _join(self._base(process, *args[3:5]), args[5])
+            extra |= {"path": old, "to_path": new}
+        else:
+            at = name.endswith(("at", "at2"))
+            base = self._base(process, *args[:2]) if at else process.cwd
+            path = _join(base, args[2 if at else 0])
+            extra["path"] = path
+            if name.startswith("open") or name in ("creat", "truncate"):
+                writes = name in ("creat", "truncate") or bool(
+                    _WRITE_FLAGS.intersection(args[-1].split("|"))
+                )
+                kind = "file_write" if writes else "file_open"
+                real = _plain_path(note)
+                extra["real_path"] = real if real != path else None
+            else:
+                kind = "file_delete"
+        self._emit(kind, process, tid, time, **extra)
+
+    def _path(self, process: _Process, token: str) -> str | None:
+        return _join(process.cwd, token)
+
+    def _base(self, process: _Process, fd: str, note: str | None) -> str | None:
+        """The directory an ``*at`` call works from. strace's own note is the best source."""
+        directory = _plain_path(note)
+        if fd == "AT_FDCWD":
+            if directory:
+                process.cwd = directory
+            return process.cwd
+        return directory
+
+
+def _plain_path(note: str | None) -> str | None:
+    """The path in a descriptor note such as ``/dev/null<char 1:3>``, if it is one."""
+    if not note or not note.startswith("/"):
+        return None
+    return _unescape(note.split("<", 1)[0])
+
+
+def _join(base: str | None, token: str) -> str | None:
+    """An absolute, tidied path. Stays relative if we do not know the working directory."""
+    path = _string(token)
+    if path is None:
+        return None
+    if path == "":
+        return base  # AT_EMPTY_PATH: the descriptor itself
+    joined = os.path.join(base, path) if base else path
+    normal = os.path.normpath(joined)
+    return normal[1:] if normal.startswith("//") else normal
+
+
+_IPV4 = re.compile(r'sin_port=htons\((\d+)\), sin_addr=inet_addr\("([\d.]+)"\)')
+_IPV6 = re.compile(r'sin6_port=htons\((\d+)\).*inet_pton\(AF_INET6, "([\da-fA-F:.]+)"')
+_UNIX = re.compile(rf"sun_path=(@?)({_TEXT})")
+_FAMILY = re.compile(r"\{sa_family=(?:AF_)?(\w+)")
+
+
+def _destination(token: str) -> dict[str, Any] | None:
+    family = _FAMILY.match(token)
+    if not family:
+        return None
+    if match := _IPV4.search(token):
+        return {"family": "ipv4", "address": match[2], "port": int(match[1])}
+    if match := _IPV6.search(token):
+        address = ipaddress.IPv6Address(match[2])
+        if address.ipv4_mapped:
+            return {"family": "ipv4", "address": str(address.ipv4_mapped), "port": int(match[1])}
+        return {"family": "ipv6", "address": str(address), "port": int(match[1])}
+    if match := _UNIX.search(token):
+        return {"family": "unix", "address": match[1] + (_string(match[2]) or "")}
+    return {"family": family[1].lower()}
