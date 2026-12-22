@@ -151,7 +151,8 @@ def _start(
 ) -> subprocess.Popen[bytes]:
     options = [
         *(["--seccomp-bpf"] if seccomp else []),
-        *("-f", "-ttt", "-yy", "--pidns-translation", "--quiet=attach,personality"),
+        # Not -yy: it looks up every socket's protocol, which takes a millisecond per connection.
+        *("-f", "-ttt", "-y", "--pidns-translation", "--quiet=attach,personality"),
         *("-s", str(LONGEST_ARGUMENT)),
         # "?" lets strace skip calls this processor does not have, such as fork on ARM.
         *("-e", "trace=" + ",".join(f"?{call}" for call in TRACED_CALLS)),

@@ -312,8 +312,7 @@ class StraceParser:
                 return
             if destination["family"] == "unspec":
                 return  # this undoes an earlier connect; nothing is contacted
-            transport = (args[1] or "").split(":", 1)[0].split("-", 1)[0].lower()
-            extra |= destination | {"transport": transport or None}
+            extra |= destination
         elif name in ("execve", "execveat"):
             kind = "exec"
             base = self._base(process, *args[:2]) if name == "execveat" else process.cwd

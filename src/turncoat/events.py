@@ -46,7 +46,6 @@ class Event:
     real_path: str | None = None
     to_path: str | None = None
     family: str | None = None
-    transport: str | None = None
     address: str | None = None
     port: int | None = None
 

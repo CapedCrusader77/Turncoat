@@ -27,9 +27,6 @@ Each item gets its "done" line here before work on it starts.
   committed; a new final set at least as hard as development is written after that and run once; the
   old result is still shown.
   *Result: no wrong "certain" links, but final-2 links 88.1% and the target is 90%.*
-- [ ] **5, 6, 7 are skipped** under the owner's rule, because final-2 misses the target. They were to
-  come back only if both of the next two final sets (Part 4 item 2) met both targets. That was fixed
-  before those sets were written. *Neither did: 76.8% and 84.7%. So they stay skipped.*
 - [x] **2 Stress it.** Done when: tests cover 10,000+ events, 50 parallel processes, truncated and
   missing logs on both sides, clocks that differ, odd file names and corrupted input; each either
   gives correct links, or a warning or error a person can act on; none produces a wrong "certain"
@@ -50,6 +47,10 @@ Each item gets its "done" line here before work on it starts.
   processes left behind still work afterwards.
   *Result: switched to seccomp mode. File-heavy work went from 66 to 18 times slower, small reads and
   writes from 401 to 2.1 times. Numbers in `docs/RESULTS.md`.*
+- [ ] **5, 6, 7 are skipped** under the owner's rule, because final-2 misses the target. They were to
+  come back only if both of the next two final sets (Part 4 item 2) met both targets. That was fixed
+  before those sets were written. *Neither did: 76.8% and 84.7%. So they stay skipped.* Linker 5 later
+  met the targets on two further sets. Whether to do items 5 to 7 now is the owner's decision.
 - [x] **8 Improve the report.** Done when: it has text search, filters by status, kind and action, a
   process tree, and works by keyboard alone; it reads well at 390 pixels wide and in dark mode; a
   10,000-event session stays quick; hostile names stay harmless; all checked by looking at
@@ -64,14 +65,15 @@ Each item gets its "done" line here before work on it starts.
   recording, checking by hand and clean-up, and says that none of it has been tried with a real agent.
 
 ## Part 3
-Review rounds from a fresh clone, logged in `docs/REVIEWS.md`, until two in a row find nothing
-important.
+Review rounds from a fresh clone, logged in `docs/REVIEWS.md`. Rounds 5 and 6 found nothing important,
+so Part 3 ended there. More rounds follow under Part 4 item 8.
 
 ## Part 4: what "done" means
 1. [x] **Repeat the linking measurements.** At least 10 recordings of the development set on an idle
    machine and 10 on a machine kept busy by a CPU and disk load. Report minimum, median and maximum
    for links correct and for wrong "certain" links, by event type. Every run is counted, including bad ones.
-2. [x] **Two more final sets.** Both contain wrapped commands, long-lived shells, PID namespaces and
+2. [x] **Two more final sets.** *Finals 3 and 4 missed the target, finals 5 and 6 (with linker 5) met
+   it.* Both contain wrapped commands, long-lived shells, PID namespaces and
    many threads, in shapes not used before. Linker commit noted first, each set run once, results
    files never overwritten, all results in the report, nothing tuned afterwards.
 3. [x] **Dependence on the agent log.** The same recordings linked with: no commands or paths; times

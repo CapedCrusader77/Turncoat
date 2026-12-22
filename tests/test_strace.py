@@ -282,7 +282,7 @@ def test_connections() -> None:
     events, parser = parse(
         START
         + f"""
-10 2.0 connect(3<TCP:[1]>, {v4}, 16) = 0
+10 2.0 connect(3<socket:[1]>, {v4}, 16) = 0
 10 2.1 connect(3<TCP:[1]>, {v4}, 16) = -1 EINPROGRESS (Operation now in progress)
 10 2.2 connect(3<TCPv6:[1]>, {v6 % "::1"}, 28) = -1 ECONNREFUSED (Connection refused)
 10 2.3 connect(3<TCPv6:[1]>, {v6 % "::ffff:127.0.0.1"}, 28) = 0
@@ -291,14 +291,14 @@ def test_connections() -> None:
 10 2.6 connect(3<NETLINK:[1]>, {{sa_family=AF_NETLINK, nl_pid=0, nl_groups=00000000}}, 12) = 0
 """
     )
-    found = [(e.family, e.transport, e.address, e.port, e.ok) for e in of_type(events, "connect")]
+    found = [(e.family, e.address, e.port, e.ok) for e in of_type(events, "connect")]
     assert found == [
-        ("ipv4", "tcp", "127.0.0.1", 80, True),
-        ("ipv4", "tcp", "127.0.0.1", 80, False),
-        ("ipv6", "tcpv6", "::1", 443, False),
-        ("ipv4", "tcpv6", "127.0.0.1", 443, True),
-        ("unix", "unix", "@abs", None, True),
-        ("netlink", "netlink", None, None, True),
+        ("ipv4", "127.0.0.1", 80, True),
+        ("ipv4", "127.0.0.1", 80, False),
+        ("ipv6", "::1", 443, False),
+        ("ipv4", "127.0.0.1", 443, True),
+        ("unix", "@abs", None, True),
+        ("netlink", None, None, True),
     ]
     assert not parser.unparsed
 

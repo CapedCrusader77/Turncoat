@@ -1,0 +1,186 @@
+{
+ "SIMULATED": true,
+ "rounds": 20,
+ "workloads": {
+  "start 300 processes": {
+   "plain": {
+    "median_seconds": 0.2419,
+    "median_ratio": 1.0,
+    "lowest_ratio": 1.0,
+    "highest_ratio": 1.0
+   },
+   "ordinary strace": {
+    "median_seconds": 0.8132,
+    "median_ratio": 3.33,
+    "lowest_ratio": 2.81,
+    "highest_ratio": 3.92
+   },
+   "seccomp strace": {
+    "median_seconds": 0.4338,
+    "median_ratio": 1.79,
+    "lowest_ratio": 1.68,
+    "highest_ratio": 1.95
+   }
+  },
+  "open 10,000 files": {
+   "plain": {
+    "median_seconds": 0.0433,
+    "median_ratio": 1.0,
+    "lowest_ratio": 1.0,
+    "highest_ratio": 1.0
+   },
+   "ordinary strace": {
+    "median_seconds": 0.685,
+    "median_ratio": 16.0,
+    "lowest_ratio": 8.59,
+    "highest_ratio": 44.22
+   },
+   "seccomp strace": {
+    "median_seconds": 0.3037,
+    "median_ratio": 6.98,
+    "lowest_ratio": 4.55,
+    "highest_ratio": 19.52
+   }
+  },
+  "40,000 small reads and writes": {
+   "plain": {
+    "median_seconds": 0.0055,
+    "median_ratio": 1.0,
+    "lowest_ratio": 1.0,
+    "highest_ratio": 1.0
+   },
+   "ordinary strace": {
+    "median_seconds": 0.205,
+    "median_ratio": 36.84,
+    "lowest_ratio": 30.35,
+    "highest_ratio": 39.65
+   },
+   "seccomp strace": {
+    "median_seconds": 0.0111,
+    "median_ratio": 2.04,
+    "lowest_ratio": 1.77,
+    "highest_ratio": 2.29
+   }
+  },
+  "pure computation": {
+   "plain": {
+    "median_seconds": 0.2016,
+    "median_ratio": 1.0,
+    "lowest_ratio": 1.0,
+    "highest_ratio": 1.0
+   },
+   "ordinary strace": {
+    "median_seconds": 0.2147,
+    "median_ratio": 1.06,
+    "lowest_ratio": 1.03,
+    "highest_ratio": 1.23
+   },
+   "seccomp strace": {
+    "median_seconds": 0.2097,
+    "median_ratio": 1.04,
+    "lowest_ratio": 0.99,
+    "highest_ratio": 1.08
+   }
+  },
+  "git: add and commit 200 files": {
+   "plain": {
+    "median_seconds": 0.1202,
+    "median_ratio": 1.0,
+    "lowest_ratio": 1.0,
+    "highest_ratio": 1.0
+   },
+   "ordinary strace": {
+    "median_seconds": 0.5621,
+    "median_ratio": 4.26,
+    "lowest_ratio": 3.07,
+    "highest_ratio": 5.62
+   },
+   "seccomp strace": {
+    "median_seconds": 0.229,
+    "median_ratio": 1.84,
+    "lowest_ratio": 1.18,
+    "highest_ratio": 2.89
+   }
+  },
+  "search a source tree": {
+   "plain": {
+    "median_seconds": 0.0316,
+    "median_ratio": 1.0,
+    "lowest_ratio": 1.0,
+    "highest_ratio": 1.0
+   },
+   "ordinary strace": {
+    "median_seconds": 0.298,
+    "median_ratio": 9.34,
+    "lowest_ratio": 4.22,
+    "highest_ratio": 29.76
+   },
+   "seccomp strace": {
+    "median_seconds": 0.1019,
+    "median_ratio": 3.27,
+    "lowest_ratio": 2.83,
+    "highest_ratio": 9.08
+   }
+  },
+  "a program with many imports": {
+   "plain": {
+    "median_seconds": 0.0769,
+    "median_ratio": 1.0,
+    "lowest_ratio": 1.0,
+    "highest_ratio": 1.0
+   },
+   "ordinary strace": {
+    "median_seconds": 0.2061,
+    "median_ratio": 2.61,
+    "lowest_ratio": 1.37,
+    "highest_ratio": 3.9
+   },
+   "seccomp strace": {
+    "median_seconds": 0.1172,
+    "median_ratio": 1.44,
+    "lowest_ratio": 0.94,
+    "highest_ratio": 1.93
+   }
+  },
+  "1,000 connections": {
+   "plain": {
+    "median_seconds": 0.0378,
+    "median_ratio": 1.0,
+    "lowest_ratio": 1.0,
+    "highest_ratio": 1.0
+   },
+   "ordinary strace": {
+    "median_seconds": 1.4231,
+    "median_ratio": 37.24,
+    "lowest_ratio": 28.65,
+    "highest_ratio": 43.68
+   },
+   "seccomp strace": {
+    "median_seconds": 1.3023,
+    "median_ratio": 33.44,
+    "lowest_ratio": 29.1,
+    "highest_ratio": 40.26
+   }
+  },
+  "8 busy processes at once": {
+   "plain": {
+    "median_seconds": 0.0269,
+    "median_ratio": 1.0,
+    "lowest_ratio": 1.0,
+    "highest_ratio": 1.0
+   },
+   "ordinary strace": {
+    "median_seconds": 0.1341,
+    "median_ratio": 4.98,
+    "lowest_ratio": 4.49,
+    "highest_ratio": 5.91
+   },
+   "seccomp strace": {
+    "median_seconds": 0.0419,
+    "median_ratio": 1.51,
+    "lowest_ratio": 1.4,
+    "highest_ratio": 1.97
+   }
+  }
+ }
+}
