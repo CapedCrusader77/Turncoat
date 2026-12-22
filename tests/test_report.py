@@ -5,7 +5,10 @@ import re
 from importlib.resources import files
 from pathlib import Path
 
+import pytest
+
 from tests.builders import Tape, command, on_path
+from turncoat.errors import TurncoatError
 from turncoat.report import build_report
 from turncoat.rules import Alert
 from turncoat.session import LinkedEvent, Session, load_session
@@ -85,6 +88,25 @@ def test_linked_session_survives_saving(tmp_path: Path) -> None:
     session = hostile_session()
     session.save(tmp_path / "linked.json")
     assert load_session(tmp_path / "linked.json") == session
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "message"),
+    [
+        ('"certain"', '"certin"', "checksum is wrong"),
+        ('"schema": 1', '"schema": 9', "unsupported schema"),
+        ('"kind": "linked"', '"kind": "other"', "not a linked session"),
+        ('"schema"', "", "not valid JSON"),
+    ],
+)
+def test_damaged_linked_session_is_refused(
+    tmp_path: Path, old: str, new: str, message: str
+) -> None:
+    path = tmp_path / "linked.json"
+    hostile_session().save(path)
+    path.write_text(path.read_text().replace(old, new, 1))
+    with pytest.raises(TurncoatError, match=message):
+        load_session(path)
 
 
 def test_empty_session_still_makes_a_page() -> None:

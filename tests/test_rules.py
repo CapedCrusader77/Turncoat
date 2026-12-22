@@ -61,8 +61,13 @@ def test_destination_rule_reports_each_new_place_once() -> None:
     connect(tape, 1.3, "127.0.0.2", 80)
     connect(tape, 1.4, "127.0.0.3", 9)
     tape.add(1.5, "connect", "1.1", family="unix", address="/run/x")
-    alerts = run_rules(session_from(tape), [NewDestination(["127.0.0.1:81", "127.0.0.3"])])
-    assert [a.message for a in alerts] == ["Contacted 127.0.0.1:80", "Contacted 127.0.0.2:80"]
+    tape.add(1.6, "connect", "1.1", family="ipv6", address="::1", port=80)
+    tape.add(1.7, "connect", "1.1", family="ipv6", address="::2", port=80)
+    known = ["127.0.0.1:81", "127.0.0.3", "[::2]:80"]
+    alerts = run_rules(session_from(tape), [NewDestination(known)])
+    assert [a.message.removeprefix("Contacted ") for a in alerts] == [
+        *("127.0.0.1:80", "127.0.0.2:80", "[::1]:80")
+    ]
 
 
 def test_rules_see_every_event_once_in_time_order() -> None:

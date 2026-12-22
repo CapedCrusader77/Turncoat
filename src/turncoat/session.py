@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
@@ -38,7 +39,7 @@ class Session:
             "events": [item.event.to_json() | {"link": asdict(item.link)} for item in self.events],
         }
         path.touch(mode=0o600)
-        path.write_text(json.dumps(data) + "\n")
+        path.write_text(json.dumps(data | {"sha256": _checksum(data)}) + "\n")
 
 
 def link_files(recording_path: Path, agent_log_path: Path, clock_offset: float = 0.0) -> Session:
@@ -75,16 +76,19 @@ def load_session(path: Path) -> Session:
         raise TurncoatError(f"{path}: this is not a linked session")
     if data.get("schema") != SCHEMA:
         raise TurncoatError(f"{path}: unsupported schema {data.get('schema')!r}")
-    try:
-        events = []
-        for item in data["events"]:
-            link = item.pop("link")
-            link["candidates"] = tuple(link["candidates"])
-            events.append(LinkedEvent(event_from_json(item), Link(**link)))
-        actions = []
-        for action in data["actions"]:
-            action["argv"] = tuple(action["argv"]) if action["argv"] is not None else None
-            actions.append(Action(**action))
-        return Session(actions, events, data["header"], data["warnings"])
-    except (KeyError, TypeError, ValueError, AttributeError) as error:
-        raise TurncoatError(f"{path}: damaged linked session ({error})") from error
+    if data.pop("sha256", None) != _checksum(data):  # so what follows is just as we saved it
+        raise TurncoatError(f"{path}: the checksum is wrong, so the file is damaged. Link again")
+    events = []
+    for item in data["events"]:
+        link = item.pop("link")
+        link["candidates"] = tuple(link["candidates"])
+        events.append(LinkedEvent(event_from_json(item), Link(**link)))
+    actions = []
+    for action in data["actions"]:
+        action["argv"] = None if action["argv"] is None else tuple(action["argv"])
+        actions.append(Action(**action))
+    return Session(actions, events, data["header"], data["warnings"])
+
+
+def _checksum(data: dict[str, Any]) -> str:
+    return hashlib.sha256(json.dumps(data).encode()).hexdigest()

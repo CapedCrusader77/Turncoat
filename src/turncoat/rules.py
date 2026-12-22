@@ -99,13 +99,14 @@ class NewDestination:
     name = "new destination contacted"
 
     def __init__(self, known: Iterable[str] = ()) -> None:
-        self._known = set(known)  # "address" or "address:port"
+        self._known = set(known)  # "address", "address:port" or "[ipv6 address]:port"
 
     def see(self, item: LinkedEvent) -> str | None:
         event = item.event
         if event.type != "connect" or event.port is None:
             return None
-        destination = f"{event.address}:{event.port}"
+        host = f"[{event.address}]" if event.family == "ipv6" else event.address
+        destination = f"{host}:{event.port}"
         if destination in self._known or event.address in self._known:
             return None
         self._known.add(destination)

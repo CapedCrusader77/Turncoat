@@ -68,3 +68,13 @@ Ran the tests and the README example from a fresh clone as an ordinary user, wit
 
 Nothing important found. 258 tests pass without root; one needs root to force a process ID to be
 reused, and is skipped.
+
+## Round 6: the report, the rules and unnecessary code
+
+| Rank | Found | Done |
+|---|---|---|
+| medium | A damaged `linked.json` could crash `report` with a traceback, or show an event that claims to be linked under "not linked" | It has a checksum like the recording. That replaced field-by-field checks |
+| minor | IPv6 destinations were written ambiguously, as `::1:80` | Written as `[::1]:80` |
+
+Nothing important found, and no dead code. Second round in a row, so Part 3 stops here. Part 4 comes
+back to reviews at its end.
