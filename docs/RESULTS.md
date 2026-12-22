@@ -409,6 +409,14 @@ each ran, the kernel's own feed of process events was collected separately and c
 | Node: `exec`, and `spawnSync` in worker threads | 1,189 | 200 and 200, same parents | identical |
 | `cargo test`; `javac` and `java` | 902 | 9 and 9, same parents | identical |
 
+**File opens, too.** The kernel can also report every file that is opened (`fanotify`). Ten programs were
+recorded while listening to that: the builds above, a shell, `grep` over a source tree, 24 threads opening
+files at once, and the stand-in agent's final-10 session. The kernel reported 38,967 different pairs of
+process and file. **All 38,967 were in the recording, and the recording had none that the kernel did not.**
+(In two of them a folder was renamed just after the open, and the kernel's report showed the later name.)
+This covers opens that worked, on the main disk. Failed opens, renames, deletes and connections have no such
+independent check.
+
 **A long session.** The stand-in agent caused 502,963 events in 45 seconds. Recording used 40 MB of memory,
 linking 12 s and 1.1 GB, making the report 12 s and 1.3 GB. The report is 117 MB, and opened in Chromium in
 1.5 s, with searches and filters answering at once. All of these grow in step with the number of events.
