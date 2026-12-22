@@ -21,11 +21,19 @@ report.
 ## Part 2
 Each item gets its "done" line here before work on it starts.
 
-- [ ] **1 Study every development linking mistake.** Done when: every wrong or unknown link in the
+- [x] **1 Study every development linking mistake.** Done when: every wrong or unknown link in the
   development set is traced to a cause and listed in `docs/RESULTS.md`; each cause is either fixed in
   general form with its own test, or explained as impossible from the evidence; the new linker is
   committed; a new final set at least as hard as development is written after that and run once; the
   old result is still shown.
+  *Result: no wrong "certain" links, but final-2 links 88.1% and the target is 90%.*
+- [ ] **5, 6, 7 are skipped for now** under the owner's rule, because final-2 misses the target. They
+  come back only if both of the next two final sets (Part 4 item 2) meet both targets. Fixed on
+  2026-12-22 before those sets were written.
+- [ ] **2 Stress it.** Done when: tests cover 10,000+ events, 50 parallel processes, truncated and
+  missing logs on both sides, clocks that differ, odd file names and corrupted input; each either
+  gives correct links, or a warning or error a person can act on; none produces a wrong "certain"
+  link; large inputs finish in seconds.
 
 ## Part 3
 Review rounds from a fresh clone, logged in `docs/REVIEWS.md`, until two in a row find nothing

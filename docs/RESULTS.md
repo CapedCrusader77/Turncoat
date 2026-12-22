@@ -27,8 +27,8 @@ unknown. The final set has nothing like that.
 
 | Cause | Events | What was done |
 |---|---|---|
-| The agent opens `/dev/null` for a process it is about to start | 28 missed | Fixed: linked when the same thread's next act is that fork |
-| Work done by a long-lived shell the agent feeds commands to | 34 missed | Fixed: linked when exactly one running command is otherwise unaccounted for |
+| The agent opens `/dev/null` for a process it is about to start | 26 missed | Fixed: linked when the same thread's next act is that fork |
+| Work done by a long-lived shell the agent feeds commands to | 36 missed | Fixed: linked when exactly one running command is otherwise unaccounted for |
 | Housekeeping on another thread opened the action's own file | 1 wrong "certain" | Fixed: several threads on one target makes it "likely" |
 | Two identical commands started in the same millisecond | 144 missed | **Impossible from this evidence.** The linker names both candidates and says unknown |
 | Two reads of one file in the same millisecond | 2 missed | **Impossible**, same reason |
@@ -42,7 +42,7 @@ unknown. The final set has nothing like that.
 
 Final set 2 was written to be as hard as development: it has identical twins, housekeeping on an
 action's own target, and an edit overlapping a read. It misses the 90% target. Of its 189 missed
-events, 144 belong to one pair of identical simultaneous commands. Another 38 are a subshell of the
-long-lived shell that ran within a millisecond of the next command.
+events, 146 belong to one pair of identical simultaneous commands. Another 39 were done by the
+long-lived shell within a millisecond of its next command.
 
 The 2% limit on wrong "certain" links holds everywhere.
