@@ -35,6 +35,7 @@ def test_record_link_report(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
 
 def test_record_passes_on_the_exit_code(tmp_path: Path) -> None:
     assert main(["record", str(tmp_path / "run"), "--", "/bin/sh", "-c", "exit 7"]) == 7
+    assert (tmp_path / "run").stat().st_mode & 0o077 == 0
 
 
 @pytest.mark.parametrize(

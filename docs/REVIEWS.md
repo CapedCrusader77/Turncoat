@@ -56,3 +56,15 @@ process events.
 After the fix the recordings match the kernel exactly on all three sets: 396 of 396 process starts
 with the right parent, 396 of 396 programs, 398 of 398 exits with the right code. File and network
 events have no such independent check.
+
+## Round 5: a stranger's first ten minutes
+
+Ran the tests and the README example from a fresh clone as an ordinary user, without uv.
+
+| Rank | Found | Done |
+|---|---|---|
+| medium | The session folder could be opened by other users of the machine, and the agent's own log in it is not redacted | The folder is now private, and the README says which files are redacted |
+| minor | Nothing tested Ctrl-C | It reaches the recorded program, the recorder finishes normally. Now tested |
+
+Nothing important found. 258 tests pass without root; one needs root to force a process ID to be
+reused, and is skipped.

@@ -19,7 +19,8 @@ FOLDER_HELP = "folder holding this session's files"
 def _record(args: argparse.Namespace) -> int:
     if not args.program:
         raise TurncoatError("nothing to record. Put the command after --")
-    args.folder.mkdir(parents=True, exist_ok=True)
+    # Private, because the agent's own log usually goes here too, and nothing redacts that.
+    args.folder.mkdir(parents=True, exist_ok=True, mode=0o700)
     result = record(
         args.program, args.folder / "events.jsonl", linger=args.linger, label=args.label
     )

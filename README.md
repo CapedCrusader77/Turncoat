@@ -84,8 +84,8 @@ record a real agent, use a throwaway virtual machine and follow [the guide](docs
 
 Recordings hold file names, program arguments and addresses. They never hold file contents,
 environment values or network data. Arguments that look like secrets are replaced by `[REDACTED]`, but
-this works by pattern and will miss some, so treat recordings as private. Only your user can read the
-files Turncoat writes.
+this works by pattern and will miss some, so treat recordings as private. Only your user can open the
+session folder. The agent's own log in it is **not** redacted; the linked file and the report are.
 
 ## More
 

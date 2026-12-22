@@ -141,6 +141,24 @@ def test_stopping_the_recorder_leaves_the_program_alone(tmp_path: Path, number: 
     assert "Recording was stopped by" in " ".join(read_recording(run / "events.jsonl").warnings)
 
 
+def test_ctrl_c_reaches_the_program_and_not_the_recorder(tmp_path: Path) -> None:
+    script = (
+        "trap 'echo x > cleaned; exit 5' INT; echo x > ready; while :; do /bin/sleep 0.05; done"
+    )
+    run = tmp_path / "run"
+    recorder = subprocess.Popen(
+        [sys.executable, "-m", "turncoat.cli", "record", str(run), "--", "/bin/sh", "-c", script],
+        cwd=tmp_path,
+        start_new_session=True,
+    )
+    wait_for(tmp_path / "ready")
+    os.killpg(recorder.pid, signal.SIGINT)  # what a terminal does
+    assert recorder.wait(timeout=10) == 5
+    recording = read_recording(run / "events.jsonl")
+    assert recording.warnings == []
+    assert any((e.path or "").endswith("/cleaned") for e in recording.events)
+
+
 def wait_for(path: Path) -> None:
     deadline = time.monotonic() + 10
     while not path.exists():
