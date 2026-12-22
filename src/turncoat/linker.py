@@ -663,10 +663,15 @@ def _build_processes(events: Sequence[Event]) -> dict[str, _Process]:
 
 def _reads_commands(argv: tuple[str, ...]) -> bool:
     """A shell started without a script or a command, so it takes commands from its input."""
-    name = argv[0].rsplit("/", 1)[-1].lstrip("-")
-    return name in ("sh", "bash", "dash", "zsh", "fish") and all(
-        re.fullmatch(r"-\w+|--\w+", arg) and not re.fullmatch(r"-\w*c", arg) for arg in argv[1:]
-    )
+    if argv[0].rsplit("/", 1)[-1].lstrip("-") not in ("sh", "bash", "dash", "zsh", "fish"):
+        return False
+    options = iter(argv[1:])
+    for option in options:
+        if option in ("-O", "+O", "-o", "+o", "--rcfile", "--init-file"):
+            next(options, None)  # its value
+        elif not option.startswith(("-", "+")) or re.fullmatch(r"-\w*c", option):
+            return False  # a script, or a command
+    return True
 
 
 _OPERATORS = "();<>|&\n"

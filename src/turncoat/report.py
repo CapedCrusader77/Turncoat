@@ -29,7 +29,7 @@ LIBRARY_FOLDERS = (
     "/usr/local/lib/",
     "/usr/share/locale",
 )
-LIBRARY_FILES = ("/etc/ld.so.cache", "/etc/ld.so.preload", "/proc/filesystems")
+LIBRARY_FILES = ("/etc/ld.so.cache", "/etc/ld.so.preload", "/etc/locale.alias", "/proc/filesystems")
 
 
 def _box(name: str, text: str, *, on: bool = True, key: bool = False) -> str:
@@ -143,11 +143,17 @@ def _event_data(item: LinkedEvent, reasons: dict[str, int]) -> dict[str, Any]:
         "rule": link.rule,
         "why": reasons.setdefault(link.reason, len(reasons)),
     }
-    if event.type == "file_open" and is_library(event.path or ""):
+    if event.type == "file_open" and is_library(event.path, event.real_path):
         data["library"] = True
     return data
 
 
-def is_library(path: str) -> bool:
-    """A file programs load just to start, rather than something they were asked to read."""
-    return path.startswith(LIBRARY_FOLDERS) or path in LIBRARY_FILES
+def is_library(path: str | None, real_path: str | None) -> bool:
+    """A file programs load just to start, rather than something they were asked to read.
+
+    Both names must say so, or a link in a library folder could hide what it leads to.
+    """
+    return all(
+        name.startswith(LIBRARY_FOLDERS) or name in LIBRARY_FILES
+        for name in (path or "", real_path or path or "")
+    )

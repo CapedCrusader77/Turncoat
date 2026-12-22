@@ -298,7 +298,8 @@ def test_back_to_back_shell_commands_are_told_apart_by_the_names_in_them() -> No
 
 
 @pytest.mark.parametrize(
-    "argv", [("sh", "-c", "while x"), ("sh", "watch.sh"), ("bash", "-lc", "x")]
+    "argv",
+    [("sh", "-c", "x"), ("sh", "x.sh"), ("bash", "-lc", "x"), ("bash", "-O", "extglob", "x.sh")],
 )
 def test_a_shell_running_its_own_script_is_not_a_fed_shell(argv: tuple[str, ...]) -> None:
     tape = Tape()

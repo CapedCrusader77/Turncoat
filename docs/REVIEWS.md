@@ -135,3 +135,16 @@ noticed in the obvious cases, and creating links is recorded.
 | important | An action that deletes **its own entry** from the agent's log was not noticed: with the entry gone, there was no action left to accuse. A hard link, a renamed folder and two identical actions also got past | The check now asks whether anything but the process that keeps the log changed it. Seven ways of changing the log are tested, plus ordinary work that must raise no alarm |
 | important | A rewrite of `docs/RESULTS.md` had cut off a whole section, and an explanation of the slowdown numbers was wrong (it blamed the cloud host; the cause was my own leftover test processes) | Section restored from Git, measurements repeated on an idle machine, explanation corrected |
 | medium | A failing Ctrl-C test left an endless loop running | It cleans up after itself |
+
+## Round 12: the parts around the core, and the measuring tools
+
+Broke seven more modules on purpose, reread the scenario runner, and read the README as a newcomer.
+
+| Rank | Found | Done |
+|---|---|---|
+| important | `turncoat-lab measure --run FOLDER` deleted whatever folder it was given. A mistyped path could have wiped someone's work | It only replaces folders it made itself, and refuses anything else |
+| important | The report folds away "library loads". A secret opened through a link placed in a library folder was folded away too, and nothing tested what gets folded | Both the name used and the file it leads to must be library files. Tested |
+| medium | 28 of 47 faults in the report module went unnoticed: warnings, alerts and labels on the page were not tested | They are now |
+| medium | A long-lived shell started with an option that takes a value (`bash --rcfile FILE`) was not recognised | It is |
+| minor | The design stated as fact that real agents log their commands. I expect it, but have not checked | It says so |
+| minor | Answer keys could be silent about a program without anyone knowing before the one run | The key check now counts such events |

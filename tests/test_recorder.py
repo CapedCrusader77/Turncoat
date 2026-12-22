@@ -317,6 +317,8 @@ def test_cut_off_recording_loads_with_a_warning(tmp_path: Path) -> None:
         (f"{HEADER}\n{EVENT}\n{FOOTER}\n{EVENT}\n", "after the footer"),
         (f"{HEADER}\n{EVENT.replace('exec', 'magic')}\n", "not a known event type"),
         (f"{HEADER}\n{EVENT.replace('1.0', '"soon"')}\n", "'time' has the wrong type"),
+        (f"{HEADER}\n{EVENT.replace('"pid": 1, ', '')}\n", "missing field 'pid'"),
+        (f"{HEADER}\n{EVENT.replace('"ok"', '"argv": [1], "ok"')}\n", "'argv' has the wrong type"),
         (f"{HEADER}\n{EVENT.replace('"pid"', '"pidd"')}\n", "unknown field"),
         (HEADER.replace("1", "2"), "unsupported schema"),
         (HEADER.replace("}", ', "command": 5}') + "\n", "header is damaged"),

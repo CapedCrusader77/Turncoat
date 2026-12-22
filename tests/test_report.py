@@ -9,7 +9,7 @@ import pytest
 
 from tests.builders import Tape, command, on_path
 from turncoat.errors import TurncoatError
-from turncoat.report import build_report
+from turncoat.report import build_report, is_library
 from turncoat.rules import Alert
 from turncoat.session import LinkedEvent, Session, load_session
 
@@ -111,3 +111,53 @@ def test_damaged_linked_session_is_refused(
 
 def test_empty_session_still_makes_a_page() -> None:
     assert embedded(build_report(Session([], [])))["events"] == []
+
+
+@pytest.mark.parametrize(
+    ("path", "real_path", "folded"),
+    [
+        ("/usr/lib/x86_64-linux-gnu/libc.so.6", None, True),
+        ("/lib/x86_64-linux-gnu/libz.so.1", "/usr/lib/x86_64-linux-gnu/libz.so.1.3", True),
+        ("/etc/ld.so.cache", None, True),
+        ("/usr/share/locale/locale.alias", "/etc/locale.alias", True),
+        ("/usr/lib/innocent.so", "/home/u/.ssh/id_rsa", False),
+        ("/home/u/innocent", "/usr/lib/x/libc.so.6", False),
+        ("/home/u/usr/lib/x", None, False),
+        ("/etc/shadow", None, False),
+        (None, None, False),
+    ],
+)
+def test_only_real_library_files_are_folded_away(
+    path: str | None, real_path: str | None, folded: bool
+) -> None:
+    assert is_library(path, real_path) == folded
+    tape = Tape()
+    tape.add(1.0, "file_open", "1.1", path=path, real_path=real_path)
+    tape.add(1.1, "file_write", "1.1", path="/usr/lib/planted.so")
+    items = [LinkedEvent(e, link) for e, link in zip(tape.events, tape.link(), strict=True)]
+    events = embedded(build_report(Session([], items)))["events"]
+    assert isinstance(events, list)
+    assert [event.get("library", False) for event in events] == [False, folded, False]
+
+
+def test_what_the_page_says_before_any_script_runs() -> None:
+    session = hostile_session()
+    session.header = {"command": ["run", "me"], "label": "SIMULATED"}
+    session.warnings = ["mind the gap"]
+    alerts = [Alert("rule one", 1.5, 0, "a7", "Opened x"), Alert("rule two", 2.0, 0, None, "y")]
+    page = build_report(session, alerts)
+    assert '<p class="label">SIMULATED</p>' in page
+    assert "<code>run me</code>" in page
+    assert '<h2>Warnings</h2><ul class="notes"><li>mind the gap</li></ul>' in page
+    assert page.count('<li class="alert">') == 2
+    assert '<span class="when">1.500 s</span><span>rule one</span><span>a7</span>' in page
+    assert "<span>rule two</span><span>not linked</span>" in page
+    for name in ("certain", "likely", "unknown", "process", "file", "connection"):
+        assert f'name="{name}" checked>' in page
+        assert (f'class="key {name}"' in page) == (name in ("process", "file", "connection"))
+    assert 'name="library">' in page  # off, and the page says how many are hidden
+
+    plain = build_report(Session([], []))
+    assert "<h2>Warnings</h2>" not in plain
+    assert 'class="label"' not in plain
+    assert "<li>None.</li>" in plain

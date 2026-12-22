@@ -67,3 +67,17 @@ def test_end_without_start_is_ignored_with_a_warning(tmp_path: Path) -> None:
 def test_contradictions_are_refused(tmp_path: Path, entries: list[object], message: str) -> None:
     with pytest.raises(TurncoatError, match=message):
         read(tmp_path, *entries)
+
+
+def test_argument_lists_are_kept(tmp_path: Path) -> None:
+    log = read(tmp_path, START | {"detail": {"argv": ["ls", "-l"], "cwd": "/w"}}, END)
+    assert (log.actions[0].argv, log.actions[0].cwd) == (("ls", "-l"), "/w")
+
+
+def test_empty_and_cut_off_logs_say_so(tmp_path: Path) -> None:
+    assert "nothing can be linked" in read(tmp_path).warnings[0]
+    path = tmp_path / "agent.jsonl"
+    path.write_text(json.dumps(START) + "\n" + json.dumps(END) + '\n{"event": "sta')
+    log = read_agent_log(path)
+    assert len(log.actions) == 1
+    assert log.warnings == ["The agent log was cut short. Later actions are missing."]

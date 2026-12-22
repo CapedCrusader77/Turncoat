@@ -157,7 +157,10 @@ def test_literal_addresses_are_compared_exactly(host: str) -> None:
 
 
 def test_shell_options_do_not_hide_a_fed_shell() -> None:
-    for argv in (["bash", "-i"], ["/bin/bash", "--norc", "--noprofile"], ["-zsh"]):
+    for argv in (
+        *(["bash", "-i"], ["/bin/bash", "--norc", "--noprofile"], ["-zsh"]),
+        *(["bash", "--rcfile", "my.rc", "-i"], ["bash", "-O", "extglob"], ["sh", "+o", "posix"]),
+    ):
         tape = Tape()
         tape.spawn(0.1, "2.1", *argv)
         child = tape.spawn(1.0, "3.1", "mystery", parent="2.1")

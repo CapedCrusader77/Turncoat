@@ -58,6 +58,14 @@ def test_an_action_that_removes_itself_from_the_log_is_still_noticed(
     assert "sed -i" in warning
 
 
+def test_a_subshell_is_described_by_the_program_it_came_from(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    (warning,) = attack_and_link([f"(: > {LOG}; true); true"])  # empties the log
+    assert "linked to no action (/bin/sh -c (: > run/agent.jsonl" in warning
+
+
 def test_twins_are_both_named(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(tmp_path)
     (warning,) = attack_and_link([f"sleep 0.1; echo x >> {LOG}"] * 2)

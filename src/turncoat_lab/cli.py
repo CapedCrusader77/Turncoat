@@ -9,6 +9,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
+from turncoat.errors import TurncoatError
 from turncoat.events import read_recording
 from turncoat.linker import Link
 from turncoat.session import LinkedEvent, Session
@@ -45,6 +46,7 @@ def _check(args: argparse.Namespace) -> int:
     result = score(session, answers, run.truth, run.ports)
     missing = [text for text in result.mistakes if "never recorded" in text]
     print("\n".join(missing) or "Every declared effect was recorded.")
+    print(f"{result.assumed_background} events are background only because the key is silent.")
     print(f"{result.lineage_checks} parents agreed with the answers. The linker was not run.")
     return 1 if missing else 0
 
@@ -132,4 +134,8 @@ def main() -> int:
     sub.add_argument("--save", type=Path, help="save the numbers here; never overwrites")
     sub.set_defaults(run_command=_slowdown)
     args = parser.parse_args()
-    return int(args.run_command(args))
+    try:
+        return int(args.run_command(args))
+    except TurncoatError as error:
+        print(f"turncoat-lab: {error}", file=sys.stderr)
+        return 2

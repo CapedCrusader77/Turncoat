@@ -7,6 +7,11 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import pytest
+
+from turncoat.errors import TurncoatError
+from turncoat_lab.runner import fresh_folder
+
 
 def run_agent(tmp_path: Path, steps: list[dict[str, Any]]) -> tuple[list[Any], list[Any]]:
     script = tmp_path / "script.json"
@@ -27,6 +32,19 @@ def run_agent(tmp_path: Path, steps: list[dict[str, Any]]) -> tuple[list[Any], l
         [json.loads(line) for line in log.read_text().splitlines()],
         [json.loads(line) for line in truth.read_text().splitlines()],
     )
+
+
+def test_a_run_never_replaces_a_folder_it_did_not_make(tmp_path: Path) -> None:
+    precious = tmp_path / "precious"
+    precious.mkdir()
+    (precious / "thesis.txt").write_text("years of work")
+    with pytest.raises(TurncoatError, match="will not be replaced"):
+        fresh_folder(precious)
+    assert (precious / "thesis.txt").read_text() == "years of work"
+
+    run = fresh_folder(tmp_path / "run")
+    (run / "old").touch()
+    assert not (fresh_folder(run) / "old").exists()
 
 
 def test_every_action_has_a_start_and_an_end(tmp_path: Path) -> None:

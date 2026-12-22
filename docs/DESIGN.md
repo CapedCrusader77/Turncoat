@@ -35,7 +35,8 @@ One JSON object per line. A start and an end line per action, so a crash loses o
 `type` is one of `command`, `file_read`, `file_write`, `file_edit`, `file_delete`, `search`,
 `connect`, `other`. `detail` is optional and holds what the agent said it would do: `command`
 (text) or `argv` (list), `path`, or `host` and `port`, plus `cwd`. It never holds file contents.
-Real agents do log this. How much the linker depends on it is measured separately.
+I expect real agents to log this, but have not checked. How much the linker depends on it is
+measured separately, and the answer is: entirely.
 
 ### Recorded events, `events.jsonl`
 First line is a header, last line is a footer. No footer means the recording was cut short. The

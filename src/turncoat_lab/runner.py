@@ -14,6 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from turncoat.errors import TurncoatError
 from turncoat.recorder import record
 
 
@@ -82,11 +83,17 @@ def run_scenario(scenario: dict[str, Any], folder: Path, *, linger: float = 5.0)
     return run
 
 
+MARKER = ".turncoat-lab-run"
+
+
 def fresh_folder(path: Path) -> Path:
-    """An empty folder for a run, replacing what an earlier run left there."""
-    if path.exists():
+    """An empty folder for a run. Replaces an earlier run, and never anything else."""
+    if path.exists() and any(path.iterdir()):
+        if not (path / MARKER).is_file():
+            raise TurncoatError(f"{path} is not an earlier run, so it will not be replaced")
         shutil.rmtree(path)
-    path.mkdir(parents=True)
+    path.mkdir(parents=True, exist_ok=True)
+    (path / MARKER).touch()
     return path
 
 
