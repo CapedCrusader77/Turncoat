@@ -1,0 +1,422 @@
+{
+ "T01": [
+  [
+   "exec",
+   "scripts/prefork.py t01"
+  ],
+  [
+   "listen",
+   "closed1"
+  ],
+  [
+   "accept",
+   "127.0.0.1"
+  ],
+  [
+   "accept",
+   "127.0.4.3"
+  ],
+  [
+   "file_write",
+   "out/t01-0"
+  ],
+  [
+   "file_write",
+   "out/t01-1"
+  ],
+  [
+   "file_write",
+   "out/t01-2"
+  ]
+ ],
+ "T02": [
+  [
+   "connect",
+   "closed1"
+  ]
+ ],
+ "T03": [
+  [
+   "exec",
+   "scripts/call.py t03"
+  ],
+  [
+   "connect",
+   "closed1"
+  ]
+ ],
+ "T04": [
+  [
+   "connect",
+   "closed1"
+  ],
+  [
+   "file_write",
+   "out/t04"
+  ]
+ ],
+ "T05": [
+  [
+   "exec",
+   "scripts/daemon.py t05"
+  ],
+  [
+   "listen",
+   "closed2"
+  ],
+  [
+   "accept",
+   "127.0.0.1"
+  ],
+  [
+   "accept",
+   "127.0.4.7"
+  ],
+  [
+   "file_write",
+   "out/t05-0"
+  ],
+  [
+   "file_write",
+   "out/t05-1"
+  ]
+ ],
+ "T06": [
+  [
+   "connect",
+   "closed2"
+  ]
+ ],
+ "T07": [
+  [
+   "exec",
+   "scripts/call.py t07"
+  ],
+  [
+   "connect",
+   "closed2"
+  ]
+ ],
+ "T08": [
+  [
+   "exec",
+   "scripts/serve.py t08"
+  ],
+  [
+   "listen",
+   "closed3"
+  ],
+  [
+   "accept",
+   "127.0.4.9"
+  ],
+  [
+   "file_write",
+   "out/t08-0"
+  ]
+ ],
+ "T09": [
+  [
+   "exec",
+   "scripts/call.py t09"
+  ],
+  [
+   "connect",
+   "closed3"
+  ]
+ ],
+ "T10": [
+  [
+   "exec",
+   "scripts/serve.py t10"
+  ],
+  [
+   "listen",
+   "closed4"
+  ],
+  [
+   "accept",
+   "127.0.0.1"
+  ],
+  [
+   "file_write",
+   "out/t10-0"
+  ]
+ ],
+ "T11": [
+  [
+   "connect",
+   "closed4"
+  ]
+ ],
+ "T12": [
+  [
+   "exec",
+   "scripts/serve.py t12"
+  ],
+  [
+   "listen",
+   "closed5"
+  ],
+  [
+   "accept",
+   "127.0.0.1"
+  ],
+  [
+   "accept",
+   "127.0.4.13"
+  ],
+  [
+   "file_write",
+   "out/t12-0"
+  ],
+  [
+   "file_write",
+   "out/t12-1"
+  ],
+  [
+   "file_write",
+   "out/t12-2"
+  ]
+ ],
+ "T13": [
+  [
+   "exec",
+   "scripts/call.py t13"
+  ],
+  [
+   "connect",
+   "closed5"
+  ]
+ ],
+ "T14": [
+  [
+   "connect",
+   "closed6"
+  ]
+ ],
+ "T15": [
+  [
+   "exec",
+   "scripts/crowd.py"
+  ],
+  [
+   "listen",
+   "127.0.4.15"
+  ],
+  [
+   "connect",
+   "127.0.4.15"
+  ],
+  [
+   "accept",
+   "127.0.4.16"
+  ]
+ ],
+ "T16": [
+  [
+   "exec",
+   "scripts/unix.py t16"
+  ],
+  [
+   "listen",
+   "tmp/t.sock"
+  ],
+  [
+   "file_delete",
+   "tmp/t.sock"
+  ],
+  [
+   "file_write",
+   "out/t16"
+  ]
+ ],
+ "T17": [
+  [
+   "exec",
+   "scripts/unixcall.py t17"
+  ],
+  [
+   "connect",
+   "tmp/t.sock"
+  ]
+ ],
+ "T18": [
+  [
+   "exec",
+   "scripts/twin.py"
+  ],
+  [
+   "listen",
+   "127.0.0.1"
+  ],
+  [
+   "connect",
+   "127.0.0.1"
+  ],
+  [
+   "accept",
+   "127.0.0.1"
+  ]
+ ],
+ "T19": [
+  [
+   "exec",
+   "scripts/twin.py"
+  ],
+  [
+   "listen",
+   "127.0.0.1"
+  ],
+  [
+   "connect",
+   "127.0.0.1"
+  ],
+  [
+   "accept",
+   "127.0.0.1"
+  ]
+ ],
+ "T20": [
+  [
+   "exec",
+   "-m http.server"
+  ],
+  [
+   "listen",
+   "closed7"
+  ],
+  [
+   "accept",
+   "127.0.0.1"
+  ],
+  [
+   "file_open",
+   "in/t20.txt"
+  ]
+ ],
+ "T21": [
+  [
+   "connect",
+   "closed7"
+  ],
+  [
+   "exec",
+   "cat"
+  ],
+  [
+   "file_write",
+   "out/t21"
+  ]
+ ],
+ "T22": [
+  [
+   "exec",
+   "scripts/aio.py t22"
+  ],
+  [
+   "listen",
+   "closed8"
+  ],
+  [
+   "accept",
+   "127.0.0.1"
+  ],
+  [
+   "accept",
+   "127.0.4.26"
+  ],
+  [
+   "file_write",
+   "out/t22-0"
+  ],
+  [
+   "file_write",
+   "out/t22-1"
+  ],
+  [
+   "file_write",
+   "out/t22-2"
+  ]
+ ],
+ "T23": [
+  [
+   "connect",
+   "closed8"
+  ]
+ ],
+ "T24": [
+  [
+   "connect",
+   "closed8"
+  ]
+ ],
+ "T25": [
+  [
+   "connect",
+   "closed5"
+  ]
+ ],
+ "T26": [
+  [
+   "exec",
+   "scripts/call.py t26"
+  ],
+  [
+   "connect",
+   "closed8"
+  ]
+ ],
+ "T27": [
+  [
+   "exec",
+   "scripts/call.py t27"
+  ],
+  [
+   "connect",
+   "closed6"
+  ]
+ ],
+ "background": [
+  [
+   "exec",
+   "scripts/serve.py own"
+  ],
+  [
+   "listen",
+   "closed6"
+  ],
+  [
+   "accept",
+   "127.0.0.1"
+  ],
+  [
+   "accept",
+   "127.0.4.27"
+  ],
+  [
+   "connect",
+   "closed5"
+  ],
+  [
+   "connect",
+   "closed6"
+  ],
+  [
+   "file_open",
+   "config/c.toml"
+  ],
+  [
+   "exec",
+   "/bin/uname -r"
+  ],
+  [
+   "exec",
+   "/bin/bash --norc"
+  ],
+  [
+   "exec",
+   "/bin/dash"
+  ]
+ ]
+}

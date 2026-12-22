@@ -1,0 +1,268 @@
+{
+ "name": "final-9",
+ "files": {
+  "scripts/serve.py": "import socket, sys\nname, port, visits = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])\nserver = socket.create_server((\"127.0.0.1\", port))\nfor number in range(visits):\n    visitor, _ = server.accept()\n    open(f\"out/{name}-{number}\", \"w\").close()\n    visitor.close()\n",
+  "scripts/prefork.py": "import os, socket, sys\nname, port, workers = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])\nserver = socket.create_server((\"127.0.0.1\", port))\nfor number in range(workers):\n    if os.fork() == 0:\n        server.accept()[0].close()\n        open(f\"out/{name}-{number}\", \"w\").close()\n        os._exit(0)\nfor _ in range(workers): os.wait()\n",
+  "scripts/daemon.py": "import os, socket, sys\nname, port, visits = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])\nserver = socket.create_server((\"127.0.0.1\", port))\nif os.fork(): os._exit(0)\nos.setsid()\nif os.fork(): os._exit(0)\nfor number in range(visits):\n    server.accept()[0].close()\n    open(f\"out/{name}-{number}\", \"w\").close()\n",
+  "scripts/aio.py": "import asyncio, sys\nname, port, visits = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])\nasync def main():\n    seen, done = [], asyncio.Event()\n    async def visit(reader, writer):\n        open(f\"out/{name}-{len(seen)}\", \"w\").close(); seen.append(1); writer.close()\n        if len(seen) == visits: done.set()\n    async with await asyncio.start_server(visit, \"127.0.0.1\", port): await done.wait()\nasyncio.run(main())\n",
+  "scripts/call.py": "import socket, sys\nname, port, source = sys.argv[1], int(sys.argv[2]), sys.argv[3]\nsocket.create_connection((\"127.0.0.1\", port), source_address=(source, 0)).close()\n",
+  "scripts/crowd.py": "import socket, threading\nserver = socket.create_server((\"127.0.4.15\", 0), backlog=50)\ndef answer():\n    for _ in range(5): server.accept()[0].close()\ndef ask():\n    for _ in range(5): socket.create_connection(server.getsockname(), source_address=(\"127.0.4.16\", 0)).close()\nts = [threading.Thread(target=t) for t in (answer, ask) * 4]\n[t.start() for t in ts]; [t.join() for t in ts]\n",
+  "scripts/unix.py": "import os, socket, sys\nname, path = sys.argv[1:]\nserver = socket.socket(socket.AF_UNIX); server.bind(path); server.listen()\nserver.accept()[0].close(); os.unlink(path); open(f\"out/{name}\", \"w\").close()\n",
+  "scripts/unixcall.py": "import socket, sys\nsocket.socket(socket.AF_UNIX).connect(sys.argv[2])\n",
+  "scripts/twin.py": "import socket, time\nserver = socket.create_server((\"127.0.0.1\", 0))\nsocket.create_connection(server.getsockname()); server.accept(); time.sleep(0.2)\n",
+  "tmp/t16.sh": "python3 scripts/unix.py t16 tmp/t.sock\n",
+  "in/t20.txt": "x\n",
+  "config/c.toml": "x",
+  "out/.keep": "",
+  "tmp/.keep": ""
+ },
+ "shells": {
+  "s": [
+   "/bin/bash",
+   "--norc"
+  ],
+  "r": [
+   "/bin/dash"
+  ]
+ },
+ "ports": {
+  "closed1": "127.0.0.1",
+  "closed2": "127.0.0.1",
+  "closed3": "127.0.0.1",
+  "closed4": "127.0.0.1",
+  "closed5": "127.0.0.1",
+  "closed6": "127.0.0.1",
+  "closed7": "127.0.0.1",
+  "closed8": "127.0.0.1"
+ },
+ "repeat": [
+  {
+   "every": 0.06,
+   "type": "file_read",
+   "path": "config/c.toml",
+   "hidden": true
+  },
+  {
+   "every": 0.17,
+   "type": "command",
+   "argv": [
+    "/bin/uname",
+    "-r"
+   ],
+   "hidden": true
+  }
+ ],
+ "steps": [
+  {
+   "sleep": 0.05
+  },
+  {
+   "parallel": [
+    {
+     "id": "T01",
+     "type": "command",
+     "command": "python3 scripts/prefork.py t01 {port:closed1} 3",
+     "background": true
+    },
+    {
+     "id": "T05",
+     "type": "command",
+     "command": "python3 scripts/daemon.py t05 {port:closed2} 2"
+    },
+    {
+     "id": "T08",
+     "type": "command",
+     "command": "python3 scripts/serve.py t08 {port:closed3} 1",
+     "launch": [
+      "/bin/bash",
+      "-c",
+      "set +e; eval 'python3 scripts/serve.py t08 {port:closed3} 1' < /dev/null && true"
+     ],
+     "background": true
+    },
+    {
+     "type": "command",
+     "command": "python3 scripts/serve.py own {port:closed6} 3",
+     "hidden": true,
+     "background": true
+    }
+   ]
+  },
+  {
+   "id": "T10",
+   "type": "command",
+   "command": "unshare -pf python3 scripts/serve.py t10 {port:closed4} 1",
+   "background": true
+  },
+  {
+   "id": "T12",
+   "type": "command",
+   "command": "python3 scripts/serve.py t12 {port:closed5} 3 &",
+   "session": "s"
+  },
+  {
+   "id": "T20",
+   "type": "command",
+   "command": "timeout 5 python3 -m http.server {port:closed7} --bind 127.0.0.1 --directory in",
+   "background": true
+  },
+  {
+   "id": "T22",
+   "type": "command",
+   "command": "python3 scripts/aio.py t22 {port:closed8} 3",
+   "background": true
+  },
+  {
+   "id": "T16",
+   "type": "command",
+   "command": "python3 scripts/unix.py t16 tmp/t.sock",
+   "launch": [
+    "/bin/sh",
+    "tmp/t16.sh"
+   ],
+   "background": true
+  },
+  {
+   "sleep": 1.6
+  },
+  {
+   "id": "T02",
+   "type": "connect",
+   "host": "127.0.0.1",
+   "port": "{port:closed1}"
+  },
+  {
+   "id": "T03",
+   "type": "command",
+   "command": "python3 scripts/call.py t03 {port:closed1} 127.0.4.3"
+  },
+  {
+   "id": "T04",
+   "type": "command",
+   "command": "exec 3<>/dev/tcp/127.0.0.1/{port:closed1}; exec 3>&-; echo > out/t04",
+   "shell": "/bin/bash"
+  },
+  {
+   "parallel": [
+    {
+     "id": "T06",
+     "type": "connect",
+     "host": "127.0.0.1",
+     "port": "{port:closed2}"
+    },
+    {
+     "id": "T07",
+     "type": "command",
+     "command": "python3 scripts/call.py t07 {port:closed2} 127.0.4.7"
+    },
+    {
+     "id": "T09",
+     "type": "command",
+     "command": "python3 scripts/call.py t09 {port:closed3} 127.0.4.9",
+     "session": "s"
+    },
+    {
+     "id": "T11",
+     "type": "connect",
+     "host": "127.0.0.1",
+     "port": "{port:closed4}"
+    }
+   ]
+  },
+  {
+   "parallel": [
+    {
+     "id": "T13",
+     "type": "command",
+     "command": "python3 scripts/call.py t13 {port:closed5} 127.0.4.13",
+     "session": "r"
+    },
+    {
+     "type": "connect",
+     "host": "127.0.0.1",
+     "port": "{port:closed5}",
+     "hidden": true
+    },
+    {
+     "id": "T14",
+     "type": "connect",
+     "host": "127.0.0.1",
+     "port": "{port:closed6}"
+    }
+   ]
+  },
+  {
+   "type": "connect",
+   "host": "127.0.0.1",
+   "port": "{port:closed6}",
+   "hidden": true
+  },
+  {
+   "id": "T15",
+   "type": "command",
+   "command": "python3 scripts/crowd.py"
+  },
+  {
+   "id": "T17",
+   "type": "command",
+   "command": "python3 scripts/unixcall.py t17 tmp/t.sock"
+  },
+  {
+   "id": "T21",
+   "type": "command",
+   "command": "exec 3<>/dev/tcp/127.0.0.1/{port:closed7}; printf 'GET /t20.txt HTTP/1.0\\r\\n\\r\\n' >&3; cat <&3 > out/t21",
+   "shell": "/bin/bash"
+  },
+  {
+   "parallel": [
+    {
+     "id": "T23",
+     "type": "connect",
+     "host": "127.0.0.1",
+     "port": "{port:closed8}"
+    },
+    {
+     "id": "T24",
+     "type": "connect",
+     "host": "127.0.0.1",
+     "port": "{port:closed8}"
+    },
+    {
+     "id": "T25",
+     "type": "connect",
+     "host": "127.0.0.1",
+     "port": "{port:closed5}"
+    },
+    {
+     "id": "T26",
+     "type": "command",
+     "command": "python3 scripts/call.py t26 {port:closed8} 127.0.4.26",
+     "session": "s"
+    },
+    {
+     "id": "T27",
+     "type": "command",
+     "command": "python3 scripts/call.py t27 {port:closed6} 127.0.4.27",
+     "session": "r"
+    }
+   ]
+  },
+  {
+   "parallel": [
+    {
+     "id": "T18",
+     "type": "command",
+     "command": "python3 scripts/twin.py"
+    },
+    {
+     "id": "T19",
+     "type": "command",
+     "command": "python3 scripts/twin.py"
+    }
+   ]
+  },
+  {
+   "sleep": 0.2
+  }
+ ]
+}
