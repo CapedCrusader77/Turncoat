@@ -1,0 +1,36 @@
+{
+ "SIMULATED": true,
+ "caused_events": 45712,
+ "caused_linked_correctly": 43071,
+ "declared_effects": 1983,
+ "declared_effects_linked_correctly": 1893,
+ "certain_links": 21991,
+ "certain_links_wrong": 0,
+ "likely_links": 21091,
+ "likely_links_wrong": 11,
+ "background_events": 16301,
+ "background_left_unlinked": 16290,
+ "assumed_background_events": 20,
+ "sessions": 40,
+ "actions_each": 25,
+ "first_seed": 13000,
+ "linked_percent": {
+  "lowest": 81.7,
+  "median": 95.3,
+  "highest": 100.0
+ },
+ "sessions_with_a_wrong_certain_link": 0,
+ "wrong": [
+  "seed 13007: background: connect 127.0.0.1: linked to R104 (likely, exact-target)",
+  "seed 13015: background: connect 127.0.0.1: linked to R124 (likely, exact-target)",
+  "seed 13018: background: connect 127.0.0.1: linked to R100 (likely, exact-target)",
+  "seed 13020: background: file_open in/106: linked to R106 (likely, exact-target)",
+  "seed 13023: background: file_open in/104: linked to R104 (likely, exact-target)",
+  "seed 13026: background: file_open in/111: linked to R111 (likely, exact-target)",
+  "seed 13030: background: file_open in/108: linked to R108 (likely, exact-target)",
+  "seed 13030: background: connect 127.0.0.1: linked to R111 (likely, exact-target)",
+  "seed 13030: background: connect 127.0.0.1: linked to R122 (likely, exact-target)",
+  "seed 13035: background: file_open in/117: linked to R117 (likely, exact-target)",
+  "seed 13038: background: connect 127.0.0.1: linked to R107 (likely, exact-target)"
+ ]
+}

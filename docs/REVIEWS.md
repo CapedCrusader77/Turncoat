@@ -227,3 +227,18 @@ recorder was compared with the kernel's own list of processes again on three set
 What would the owner meet first when recording a real agent? Real build tools and far longer sessions than
 tried so far. Both were tried, without finding a problem: see "Real programs and long sessions" in RESULTS.
 The VM guide now says how much memory linking needs.
+
+## Round 21: are the reasons true?
+
+Every link comes with a sentence of evidence. Whether links are *right* had been tested at length; whether
+the sentences are *true* had not. A separate script, sharing no code with the linker, checked each claim in
+every reason against the raw data: who started what and when, what ran, what was open at that moment.
+
+| Rank | Found | Done |
+|---|---|---|
+| medium | 956 "elimination" reasons said that one action "had the same command", without naming the other. One of my own tests insisted on that sentence | Both are named |
+| medium | 628 reasons said "at this moment" about when the *process* started, not about the event shown | They say "when process X started" |
+| none | The other 13 kinds of claim were true in every case, between 1,900 and 146,000 times each | |
+
+No link was wrong because of this. After the fix all claims hold, and none of 379,177 events in 209 recordings
+changed its link. The linker file did change, so there is a new final test all the same (final-12).

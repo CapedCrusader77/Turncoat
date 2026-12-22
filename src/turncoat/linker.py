@@ -418,9 +418,11 @@ class _Linker:
             )
             if not alone:
                 rule_used = "elimination"
+                # A few of its rivals are enough to name others: only one of them had no choice.
+                same = sorted(set().union(*(remaining[rival] for rival in rivals[action_id][:5])))
                 reason += (
-                    f". {' and '.join(names)} had the same command. If each started one process, "
-                    "timing leaves only this pairing"
+                    f". {_listed(same, ' and ')} had the same command. If each started one "
+                    "process, timing leaves only this pairing"
                 )
             else:
                 rule_used = rule
@@ -474,7 +476,8 @@ class _Linker:
                 else f"Where process {process_id} came from was not recorded."
             )
             return Link(None, UNKNOWN, "agent-side", reason)
-        return Link(None, UNKNOWN, "agent-side", self._no_fit(process.start, "this program"))
+        when = f"when process {process_id} started"
+        return Link(None, UNKNOWN, "agent-side", self._no_fit(process.start, "this program", when))
 
     # ---- things the agent did itself, without starting a process
 
@@ -609,12 +612,11 @@ class _Linker:
         """Active actions that could have done this but do not say what they did."""
         return [a for a in self._active(time) if a.type in _COULD_DO[kind] and not _declares(a)]
 
-    def _no_fit(self, time: float, what: str) -> str:
+    def _no_fit(self, time: float, what: str, when: str = "at this moment") -> str:
         active = [a.id for a in self._active(time)]
         if not active:
-            return "No action was running at this moment."
-        listed = ", ".join(active[:5]) + (" and others" if len(active) > 5 else "")
-        return f"Running at this moment: {listed}. None of them declared {what}."
+            return f"No action was running {when}."
+        return f"Running {when}: {_listed(active, ', ')}. None of them declared {what}."
 
 
 _Fits = Callable[[tuple[str, ...], Action], bool]
@@ -641,6 +643,10 @@ def _time_step(actions: Sequence[Action]) -> float:
 
 def _place(event: Event) -> str | None:
     return f"{event.address}:{event.port}" if event.type == "connect" else None
+
+
+def _listed(names: Sequence[str], between: str) -> str:
+    return between.join(names[:5]) + (" and others" if len(names) > 5 else "")
 
 
 def _declares(action: Action) -> bool:

@@ -79,7 +79,7 @@ def test_right_command_at_the_wrong_time_is_unknown() -> None:
     late = tape.spawn(2.5, "3.1", "/bin/sh", "-c", "make")
     links = tape.link(command("a", 0.9, 2, "make"))
     assert (told(links[early]), told(links[late])) == ((None, "unknown"),) * 2
-    assert links[early].reason == "No action was running at this moment."
+    assert links[early].reason.startswith("No action was running when process ")
 
 
 def test_direct_arguments_and_failed_programs_match() -> None:

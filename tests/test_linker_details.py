@@ -175,7 +175,7 @@ def test_reasons_name_what_matters() -> None:
     one = tape.spawn(1.0, "2.1", "/bin/sh", "-c", "same")
     tape.spawn(1.2, "3.1", "/bin/sh", "-c", "same")
     links = tape.link(command("a", 0.9, 2, "same"), command("b", 1.1, 2, "same"))
-    assert "a had the same command" in links[one].reason
+    assert "a and b had the same command" in links[one].reason
     assert "timing leaves only this pairing" in links[one].reason
 
     tape = Tape()
@@ -399,3 +399,24 @@ def test_a_process_that_is_its_own_parent_is_refused() -> None:
     tape.spawn(1.0, "2.1", "loop", parent="2.1")
     with pytest.raises(TurncoatError, match=r"2\.1 is its own ancestor"):
         tape.link()
+
+
+def test_a_reason_about_when_a_process_started_says_so() -> None:
+    tape = Tape()
+    tape.spawn(1.0, "2.1", "early")
+    tape.spawn(5.0, "3.1", "late")
+    ended = [tape.add(9.0, "process_exit", proc, exit_code=0) for proc in ("2.1", "3.1")]
+    links = tape.link(command("a", 4.0, 6.0, "something else"), command("b", 8.0, 9.5, "x"))
+    first, second = (links[index].reason for index in ended)
+    assert first == "No action was running when process 2.1 started."
+    assert second.startswith("Running when process 3.1 started: a. None of them declared")
+
+
+def test_elimination_names_every_action_with_the_same_command() -> None:
+    tape = Tape()
+    early = tape.spawn(1.0, "2.1", "twin")
+    late = tape.spawn(2.0, "3.1", "twin")
+    links = tape.link(command("a", 0.9, 3, "twin"), command("b", 1.9, 3, "twin"))
+    for index, action in ((early, "a"), (late, "b")):
+        assert (links[index].action_id, links[index].rule) == (action, "elimination")
+        assert "a and b had the same command" in links[index].reason
