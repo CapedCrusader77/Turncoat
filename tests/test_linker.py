@@ -1,5 +1,7 @@
 """The linker, on small hand-made recordings where the right answer is obvious."""
 
+import time
+
 import pytest
 
 from tests.builders import Tape, command, on_path
@@ -320,3 +322,23 @@ def test_one_target_opened_by_two_threads_is_only_likely() -> None:
     links = tape.link(on_path("r", "file_read", 0.9, 1.1, "a"))
     assert (told(links[one]), told(links[two])) == (("r", "likely"),) * 2
     assert "housekeeping" in links[one].reason
+
+
+@pytest.mark.parametrize("filler", ["\n", " ", "; ", "eval ", "make x", "'"])
+def test_no_argument_can_stall_the_linker(filler: str) -> None:
+    tape = Tape()
+    tape.spawn(1.0, "2.1", "/bin/sh", "-c", "make xq" + filler * (131_000 // len(filler)))
+    began = time.perf_counter()
+    tape.link(command("a", 0.9, 2, "make x"))
+    assert time.perf_counter() - began < 2
+
+
+def test_reasons_do_not_grow_with_depth() -> None:
+    tape = Tape()
+    tape.spawn(1.0, "2.1", "/bin/sh", "-c", "make")
+    for depth in range(500):
+        last = tape.spawn(1.1 + depth / 1000, f"{depth + 3}.1", parent=f"{depth + 2}.1")
+    link = tape.link(command("a", 0.9, 2, "make"))[last]
+    assert told(link) == ("a", "certain")
+    assert "502.1 was started by 501.1, itself started from 2.1" in link.reason
+    assert len(link.reason) < 300

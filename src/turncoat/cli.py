@@ -115,3 +115,7 @@ def main(argv: list[str] | None = None) -> int:
     except TurncoatError as error:
         print(f"turncoat: {error}", file=sys.stderr)
         return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

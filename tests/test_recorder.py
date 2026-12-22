@@ -3,6 +3,8 @@
 import hashlib
 import json
 import os
+import signal
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -90,10 +92,44 @@ def test_left_behind_process_is_reported_and_left_unharmed(tmp_path: Path) -> No
     assert result.exit_code == 0
     assert "still running" in result.warnings[0]
     assert read_recording(out).warnings == result.warnings
-    deadline = time.monotonic() + 10
-    while not (tmp_path / "later").exists() and time.monotonic() < deadline:
-        time.sleep(0.05)
+    wait_for(tmp_path / "later")
     assert (tmp_path / "later").read_text() == "survived\n"
+
+
+def test_killing_strace_is_reported_loudly(tmp_path: Path) -> None:
+    out = tmp_path / "events.jsonl"
+    # The recorded program kills its own tracer, as a hostile one might.
+    code = "import os, signal; os.kill(os.getppid(), signal.SIGKILL)"
+    result = record([sys.executable, "-c", code], out, cwd=tmp_path)
+    assert any("strace ended before the program did" in warning for warning in result.warnings)
+    assert read_recording(out).warnings == result.warnings
+
+
+@pytest.mark.parametrize("number", [signal.SIGTERM, signal.SIGHUP])
+def test_stopping_the_recorder_leaves_the_program_alone(tmp_path: Path, number: int) -> None:
+    script = "echo a > started; /bin/sleep 0.6; echo b > finished; /bin/cp finished copied"
+    run = tmp_path / "run"
+    recorder = subprocess.Popen(
+        [sys.executable, "-m", "turncoat.cli", "record", str(run), "--", "/bin/sh", "-c", script],
+        cwd=tmp_path,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    wait_for(tmp_path / "started")
+    recorder.send_signal(number)
+    wait_for(tmp_path / "copied")
+    _, messages = recorder.communicate(timeout=10)
+    assert recorder.returncode == 1
+    assert "Recording was stopped by" in messages
+    assert "Broken pipe" not in messages
+    assert "Recording was stopped by" in " ".join(read_recording(run / "events.jsonl").warnings)
+
+
+def wait_for(path: Path) -> None:
+    deadline = time.monotonic() + 10
+    while not path.exists():
+        assert time.monotonic() < deadline, f"{path} never appeared"
+        time.sleep(0.02)
 
 
 def test_the_recorded_command_cannot_reach_the_trace(tmp_path: Path) -> None:
@@ -174,6 +210,9 @@ def test_cut_off_recording_loads_with_a_warning(tmp_path: Path) -> None:
         (f"{HEADER}\n{EVENT.replace('1.0', '"soon"')}\n", "'time' has the wrong type"),
         (f"{HEADER}\n{EVENT.replace('"pid"', '"pidd"')}\n", "unknown field 'pidd'"),
         (HEADER.replace("1", "2"), "unsupported schema"),
+        (HEADER.replace("}", ', "command": 5}') + "\n", "header is damaged"),
+        (f"{HEADER}\n{EVENT.replace('1.0', 'NaN')}\n", "not a sensible time"),
+        (f"{HEADER}\n{EVENT.replace('1.0', '1' + '0' * 400)}\n", "not a sensible time"),
     ],
 )
 def test_corrupted_recording_is_refused(tmp_path: Path, text: str, message: str) -> None:

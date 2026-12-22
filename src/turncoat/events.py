@@ -72,6 +72,11 @@ _EXPECTED: dict[str, tuple[type, ...]] = {
 }
 
 
+def is_time(value: float) -> bool:
+    """Rules out NaN, infinity and numbers too large to compare safely. JSON allows them all."""
+    return 0 <= value < 1e12
+
+
 def event_from_json(data: object) -> Event:
     """Check and convert one decoded line. Raises ValueError if anything is off."""
     if not isinstance(data, dict):
@@ -86,6 +91,8 @@ def event_from_json(data: object) -> Event:
         allowed = _EXPECTED.get(name, (str,))
         if not isinstance(value, allowed) or (isinstance(value, bool) and bool not in allowed):
             raise ValueError(f"field {name!r} has the wrong type")
+    if not is_time(data["time"]):
+        raise ValueError("'time' is not a sensible time")
     if data["type"] not in EVENT_TYPES:
         raise ValueError(f"unknown event type {data['type']!r}")
     values = dict(data)
@@ -149,6 +156,13 @@ def read_recording(path: Path) -> Recording:
                 raise TurncoatError(f"{where}: this is not a Turncoat recording (no header)")
             if data.get("schema") != SCHEMA:
                 raise TurncoatError(f"{where}: unsupported schema {data.get('schema')!r}")
+            command = data.get("command", [])
+            if not (
+                isinstance(command, list)
+                and all(isinstance(arg, str) for arg in command)
+                and isinstance(data.get("cwd", ""), str)
+            ):
+                raise TurncoatError(f"{where}: the header is damaged")
             header = data
         elif isinstance(data, dict) and data.get("kind") == "footer":
             footer = data

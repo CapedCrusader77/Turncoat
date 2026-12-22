@@ -110,6 +110,10 @@ at least a tenth did, nothing is called certain. It never corrects the clock by 
 A time window on its own is never enough for a link when the action declared something else.
 
 ## Known weaknesses
+- **A hostile agent can fight back.** The agent runs as the same user as Turncoat. It can kill strace,
+  edit its own log, or change the recording after it is written. Killing strace is reported. Editing
+  files is not noticed, and the checksum does not prevent it. Against a determined attacker, record
+  from outside the machine the agent runs on.
 - **Hand-offs escape.** Work given to something already running (Docker, systemd, cron, `at`, a
   language server, a tool server) is not a descendant of the action.
 - **Same thing at the same time.** Two actions reading one file at once cannot be told apart. The
@@ -123,6 +127,11 @@ A time window on its own is never enough for a link when the action declared som
   link creation, permission changes, memory-mapped access after opening.
 - **strace is visible and slow.** Processes can detect it, `sudo` and other setuid programs lose
   their privileges under it, and debuggers fail.
+- **Traps left in a shared shell.** If one command leaves a hook in a shell the agent keeps open, what
+  the hook does later is linked, as "likely", to whichever command is running then.
+- **Paths are as the process saw them.** Inside a container or `chroot`, `/etc/passwd` is a different
+  file from yours.
+- **Only tested on x86-64.** On ARM, strace is told to skip calls that do not exist there. Untested.
 - **Host names.** strace sees addresses, not names, so a named destination matches on port only.
 - **Agent log detail matters.** Without command and path details most links between the agent and
   its direct children cannot be made safely.

@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from turncoat.errors import TurncoatError
-from turncoat.events import CUT_OFF, read_json_lines
+from turncoat.events import CUT_OFF, is_time, read_json_lines
 from turncoat.redact import redact_argv, redact_text
 
 ACTION_TYPES = (
@@ -58,6 +58,8 @@ def _number(entry: dict[str, Any], name: str) -> float:
     value = entry.get(name)
     if not isinstance(value, (int, float)) or isinstance(value, bool):
         raise ValueError(f"{name!r} is missing or not a number")
+    if not is_time(value):
+        raise ValueError(f"{name!r} is not a sensible time")
     return float(value)
 
 

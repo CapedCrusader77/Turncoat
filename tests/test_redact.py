@@ -1,6 +1,7 @@
 """Secret-looking arguments disappear. Ordinary ones stay. All secrets here are made up."""
 
 import shlex
+import time
 
 import pytest
 
@@ -71,3 +72,65 @@ def test_ordinary_commands_are_left_alone(text: str) -> None:
 def test_redacting_twice_changes_nothing_more() -> None:
     once = redact_text(f"A_TOKEN={S} curl -u me:{S} -H 'Authorization: Basic {S}' <<X\n{S}\nX\n")
     assert redact_text(once) == once
+
+
+@pytest.mark.parametrize(
+    "piece",
+    [
+        *(
+            "token",
+            "a=",
+            "-eyJ",
+            "eyJ",
+            "mysql ",
+            "mysql -",
+            "redis-cli ",
+            "<<A\n",
+            "<<A",
+            "a",
+            " ",
+        ),
+        *(
+            "--key ",
+            "key='",
+            'key="',
+            "key=",
+            "key: ",
+            "key=\\\\",
+            "://",
+            "a://b",
+            "bearer ",
+            "Bearer x",
+        ),
+        *(
+            "-----BEGIN ",
+            "-----BEGIN A-----",
+            "sk-",
+            "_key",
+            "-u a",
+            "-u a:",
+            "ghp_",
+            "aA1",
+            "/aA1",
+        ),
+    ],
+)
+def test_no_argument_can_stall_the_recorder(piece: str) -> None:
+    text = piece * (131_072 // len(piece))  # the longest argument Linux allows
+    began = time.perf_counter()
+    redact_text(text)
+    redact_argv(["sh", "-c", text])
+    assert time.perf_counter() - began < 2
+
+
+def test_a_quote_that_never_closes_still_hides_the_rest() -> None:
+    assert S not in redact_text(f'echo password="{S} and more')
+    assert S not in redact_text(f"echo password='{S}")
+
+
+def test_heredoc_bodies_go_and_the_script_around_them_stays() -> None:
+    text = f"cat <<A <<'B' > x\n{S}\nA\n{S}\n  B\necho done\ncat <<-C\n{S}"
+    marker = "[heredoc removed]"
+    assert redact_text(text) == (
+        f"cat <<A <<'B' > x\n{marker}\nA\n{marker}\n  B\necho done\ncat <<-C\n{marker}"
+    )

@@ -12,36 +12,33 @@ from collections.abc import Sequence
 
 HIDDEN = "[REDACTED]"
 
-_NAME = (
-    r"(?:[\w.-]*(?:passw(?:or)?d|passphrase|secret|token|api[_-]?key|access[_-]?key|private[_-]?key"
-    r"|credential|authorization|cookie)[\w.-]*|[\w.-]*[_-](?:auth|key|pass|pwd)|auth|pass|pwd)"
+# Every pattern here must take time in proportion to the text, whatever the text is: a recorded
+# program chooses its own arguments, and could otherwise stall the recorder. Hence the possessive
+# "++" and the bounded repeats.
+_SECRET_NAME = re.compile(
+    r"passw(?:or)?d|passphrase|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|credential"
+    r"|authorization|cookie|(?:^|[_.-])(?:auth|key|pass|pwd)$",
+    re.IGNORECASE,
 )
-_QUOTED = r"\"(?:[^\"\\]|\\.)*\"|'[^']*'"
-_VALUE = rf"(?:{_QUOTED}|\\+\"[^\"]*\"|[^\s\"'&;,|<>)}}]+)"
+_NAME_THEN_VALUE = re.compile(r"(?<![\w.-])([\w.-]++)\\*[\"']?\s*+[=:]\s*+")
+_FLAG_THEN_VALUE = re.compile(r"(?<!\S)--?([\w.-]++)\s++(?!-)")
+_FLAG_ALONE = re.compile(r"--?([\w.-]+)")
+_VALUE = re.compile(
+    r"\"(?:[^\"\\]|\\.)*+\"|'[^']*+'|\\+\"[^\"]*+\"|\\*[\"'].*|[^\s\"'&;,|<>)}]++", re.DOTALL
+)
+_KEEP = re.compile(r"\[REDACTED\]|(?:Bearer|Basic|Digest)\s", re.IGNORECASE)
 
-_HEREDOC = re.compile(
-    r"((?<!<)<<-?\s*(['\"\\]?)([\w.-]+)['\"]?[^\n]*\n)(.*?)(^[ \t]*\3(?!\w)|\Z)",
-    re.DOTALL | re.MULTILINE,
-)
+_HEREDOC = re.compile(r"(?<!<)<<-?\s*+['\"\\]?([\w.-]++)")
 _PRIVATE_KEY = re.compile(r"-----BEGIN [^-]*-----.*?(?:-----END [^-]*-----|\Z)", re.DOTALL)
 _KNOWN_SHAPES = re.compile(
     r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"
-    r"|\bgh[pousr]_\w{16,}|\bgithub_pat_\w{16,}|\bglpat-[\w-]{16,}"
-    r"|\bsk-[\w-]{16,}|\bxox[abeprs]-[\w-]{10,}|\bAIza[\w-]{30,}"
-    r"|\beyJ[\w-]{8,}\.[\w-]{8,}(?:\.[\w-]*)?"
+    r"|(?<!\w)(?:gh[pousr]_|github_pat_)\w{16,}+"
+    r"|(?<![\w-])(?:glpat-[\w-]{16,}+|sk-[\w-]{16,}+|xox[abeprs]-[\w-]{10,}+|AIza[\w-]{30,}+)"
+    r"|(?<![\w-])eyJ[\w-]{8,}+\.[\w-]{8,}+(?:\.[\w-]*+)?"
 )
-_RANDOM_LOOKING = re.compile(
-    r"(?<![\w/+-])(?:[0-9a-fA-F]{32,}"
-    r"|(?=[\w+=-]*[a-z])(?=[\w+=-]*[A-Z])(?=[\w+=-]*\d)[\w+=-]{32,})(?![\w/+-])"
-)
+_LONG_WORD = re.compile(r"[\w+/=-]{32,}+")
 _URL_LOGIN = re.compile(r"(\w://)[^/\s@\"']+@")
 _SCHEME = re.compile(r"\b(Bearer|Basic|Digest)(\s+)(?!\[REDACTED\])[\w.~+/=-]{4,}", re.IGNORECASE)
-_ASSIGNMENT = re.compile(
-    rf"(?<![\w.-])({_NAME}\\*[\"']?\s*(?:=|:)\s*)(?!(?:Bearer|Basic|Digest)\s|\[REDACTED\])({_VALUE})",
-    re.IGNORECASE,
-)
-_FLAG = re.compile(rf"(?<!\S)(--?{_NAME}\s+)(?![-\s])({_VALUE})", re.IGNORECASE)
-_FLAG_ALONE = re.compile(rf"--?{_NAME}", re.IGNORECASE)
 _LOGIN_FLAG = re.compile(r"(?<!\S)((?:-u|--user|--proxy-user)[\s=]+[\"']?[^\s:\"']+:)[^\s\"']+")
 
 # Programs whose short password flag has no telling name.
@@ -53,23 +50,63 @@ _PASSWORD_FLAGS = {
     "redis-cli": "-a",
 }
 _PROGRAM_FLAG = re.compile(
-    r"\b(sshpass|mysql|mysqldump|mariadb)(\s(?:[^|;&\n]*?\s)?-p\s?)(?![\s-])\S+"
-    r"|\b(redis-cli)(\s(?:[^|;&\n]*?\s)?-a\s?)(?![\s-])\S+"
+    r"\b(sshpass|mysql|mysqldump|mariadb)(\s(?:[^|;&\n]{0,300}?\s)?-p\s?)(?![\s-])\S+"
+    r"|\b(redis-cli)(\s(?:[^|;&\n]{0,300}?\s)?-a\s?)(?![\s-])\S+"
 )
 
 
 def redact_text(text: str) -> str:
     """Redact one string, such as a shell command."""
-    text = _HEREDOC.sub(lambda m: f"{m[1]}[heredoc removed]\n{m[5]}", text)
-    text = _PRIVATE_KEY.sub(HIDDEN, text)
+    text = _PRIVATE_KEY.sub(HIDDEN, _remove_heredocs(text))
     text = _URL_LOGIN.sub(rf"\1{HIDDEN}@", text)
     text = _SCHEME.sub(rf"\1\2{HIDDEN}", text)
     text = _KNOWN_SHAPES.sub(HIDDEN, text)
     text = _LOGIN_FLAG.sub(rf"\1{HIDDEN}", text)
     text = _PROGRAM_FLAG.sub(lambda m: f"{m[1] or m[3]}{m[2] or m[4]}{HIDDEN}", text)
-    text = _ASSIGNMENT.sub(rf"\1{HIDDEN}", text)
-    text = _FLAG.sub(rf"\1{HIDDEN}", text)
-    return _RANDOM_LOOKING.sub(HIDDEN, text)
+    text = _hide_values(text, _NAME_THEN_VALUE)
+    text = _hide_values(text, _FLAG_THEN_VALUE)
+    return _LONG_WORD.sub(lambda m: HIDDEN if _looks_random(m[0]) else m[0], text)
+
+
+def _remove_heredocs(text: str) -> str:
+    """Drop the bodies of ``<<EOF`` blocks. They are file contents."""
+    kept: list[str] = []
+    waiting: list[str] = []  # the words that will end the blocks we are inside
+    for line in text.split("\n"):
+        if not waiting:
+            kept.append(line)
+            waiting = [match[1] for match in _HEREDOC.finditer(line)]
+        elif re.match(rf"[ \t]*{re.escape(waiting[0])}(?!\w)", line):
+            kept.append(line)
+            del waiting[0]
+        elif kept[-1] != "[heredoc removed]":
+            kept.append("[heredoc removed]")
+    return "\n".join(kept)
+
+
+def _hide_values(text: str, pattern: re.Pattern[str]) -> str:
+    """Hide what follows a secret-sounding name."""
+    kept: list[str] = []
+    done = 0
+    for match in pattern.finditer(text):
+        end = match.end()
+        if match.start() < done or not _SECRET_NAME.search(match[1]) or _KEEP.match(text, end):
+            continue
+        if value := _VALUE.match(text, end):
+            kept += [text[done:end], HIDDEN]
+            done = value.end()
+    return "".join(kept) + text[done:]
+
+
+def _looks_random(word: str) -> bool:
+    """Long hex, or a long mix of cases and digits. Anything with a slash may be a path."""
+    if "/" in word:
+        return False
+    if all(c in "0123456789abcdefABCDEF" for c in word):
+        return True
+    return (
+        any(map(str.islower, word)) and any(map(str.isupper, word)) and any(map(str.isdigit, word))
+    )
 
 
 def redact_argv(argv: Sequence[str]) -> list[str]:
@@ -83,7 +120,9 @@ def redact_argv(argv: Sequence[str]) -> list[str]:
             result.append(HIDDEN)
             hide_next = False
             continue
-        hide_next = index > 0 and (arg == short_flag or bool(_FLAG_ALONE.fullmatch(arg)))
+        flag = _FLAG_ALONE.fullmatch(arg)
+        named = bool(flag and _SECRET_NAME.search(flag[1]))
+        hide_next = index > 0 and (arg == short_flag or named)
         if short_flag and index > 0 and arg.startswith(short_flag) and arg != short_flag:
             result.append(short_flag + HIDDEN)
         elif index > 0 and argv[index - 1] in ("-u", "--user", "--proxy-user") and ":" in arg:

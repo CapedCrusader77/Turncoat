@@ -89,8 +89,8 @@ def record(
             source = os.open(fifo, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC)
             try:
                 process = _start(strace, fifo, command, folder, pass_fds, seccomp=seccomp)
-                with _ignoring_interrupts():
-                    stopped_early = _pump(source, process, parser, linger)
+                with _Signals() as signals:
+                    stopped_early = _pump(source, process, parser, linger, signals)
             finally:
                 os.close(source)
         if parser.events == 0:
@@ -99,7 +99,7 @@ def record(
                 f"strace recorded nothing (it ended with code {process.returncode}). "
                 "The command may not exist, or this machine may not allow tracing."
             )
-        warnings = _wrap_up(parser, stopped_early)
+        warnings = _wrap_up(parser, stopped_early, signals)
         footer = {
             "kind": "footer",
             "events": parser.events,
@@ -125,14 +125,19 @@ def _start(
         *(["--seccomp-bpf"] if seccomp else []),
         *("-f", "-ttt", "-yy", "--pidns-translation", "--quiet=attach,personality"),
         *("-s", str(LONGEST_ARGUMENT)),
-        *("-e", "trace=" + ",".join(TRACED_CALLS), "-e", "signal=none"),
+        # "?" lets strace skip calls this processor does not have, such as fork on ARM.
+        *("-e", "trace=" + ",".join(f"?{call}" for call in TRACED_CALLS), "-e", "signal=none"),
         *("-o", str(fifo)),
     ]
     return subprocess.Popen([strace, *options, "--", *command], cwd=cwd, pass_fds=pass_fds)
 
 
 def _pump(
-    source: int, process: subprocess.Popen[bytes], parser: StraceParser, linger: float
+    source: int,
+    process: subprocess.Popen[bytes],
+    parser: StraceParser,
+    linger: float,
+    signals: _Signals,
 ) -> bool:
     """Feed strace's output to the parser until it ends. True if we had to stop it ourselves."""
     poll = select.poll()
@@ -151,9 +156,9 @@ def _pump(
             break
         if parser.root_exited:
             deadline = deadline or time.monotonic() + linger
-            if time.monotonic() > deadline:
-                _let_go(source)
-                return True
+        if signals.told_to_stop or (deadline and time.monotonic() > deadline):
+            _let_go(source)
+            return True
     process.wait()
     if leftover:
         parser.unparsed["cut-off last line"] += 1
@@ -177,9 +182,19 @@ def _let_go(source: int) -> None:
     )
 
 
-def _wrap_up(parser: StraceParser, stopped_early: bool) -> list[str]:
+def _wrap_up(parser: StraceParser, stopped_early: bool, signals: _Signals) -> list[str]:
     running = parser.finish()
     warnings = list(parser.warnings)
+    if signals.told_to_stop:
+        warnings.append(
+            f"Recording was stopped by {signals.told_to_stop} before the program ended. "
+            "What it did after that is not recorded."
+        )
+    elif not parser.root_exited:
+        warnings.append(
+            "strace ended before the program did. What the program did after that is not recorded. "
+            "Something may have killed strace on purpose."
+        )
     if stopped_early:
         warnings.append(
             f"Stopped recording while {len(running)} process(es) were still running: "
@@ -195,14 +210,26 @@ def _wrap_up(parser: StraceParser, stopped_early: bool) -> list[str]:
     return warnings
 
 
-class _ignoring_interrupts:
-    """Ctrl-C belongs to the recorded command. The recorder ends when the command does."""
+class _Signals:
+    """While recording: leave Ctrl-C to the recorded command, and stop tidily when told to.
 
-    def __enter__(self) -> None:
-        self._old: Any = None
+    Dying at once would leave the recorded program's strace with nobody reading what it writes.
+    """
+
+    def __init__(self) -> None:
+        self.told_to_stop = ""
+        self._before: dict[signal.Signals, Any] = {}
+
+    def __enter__(self) -> _Signals:
         if threading.current_thread() is threading.main_thread():
-            self._old = signal.signal(signal.SIGINT, signal.SIG_IGN)
+            self._before[signal.SIGINT] = signal.signal(signal.SIGINT, signal.SIG_IGN)
+            for number in (signal.SIGTERM, signal.SIGHUP):
+                self._before[number] = signal.signal(number, self._stop)
+        return self
 
     def __exit__(self, *_: object) -> None:
-        if self._old is not None:
-            signal.signal(signal.SIGINT, self._old)
+        for number, handler in self._before.items():
+            signal.signal(number, handler)
+
+    def _stop(self, number: int, _: object) -> None:
+        self.told_to_stop = signal.Signals(number).name

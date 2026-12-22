@@ -324,21 +324,25 @@ class _Linker:
         return Link(None, UNKNOWN, "ambiguous", reason, names)
 
     def _inherit(self) -> None:
-        queue = [p for p in self.processes.values() if p.parent is None]
+        # Each entry is a process, and the linked process it descends from, if any.
+        queue: list[tuple[_Process, _Process | None]] = [
+            (p, None) for p in self.processes.values() if p.parent is None
+        ]
         while queue:
-            process = queue.pop()
-            for child_id in process.children:
-                child = self.processes[child_id]
-                if process.link and child.link is None:
-                    top = process.link
-                    child.link = Link(
-                        top.action_id,
-                        top.status,
-                        "inherited" if top.action_id else top.rule,
-                        f"Process {child.id} was started by {process.id}. {top.reason}",
-                        top.candidates,
-                    )
-                queue.append(child)
+            process, source = queue.pop()
+            if process.link:
+                source = process
+            elif source and source.link:
+                top = source.link
+                how = "" if process.parent == source.id else f", itself started from {source.id}"
+                process.link = Link(
+                    top.action_id,
+                    top.status,
+                    "inherited" if top.action_id else top.rule,
+                    f"Process {process.id} was started by {process.parent}{how}. {top.reason}",
+                    top.candidates,
+                )
+            queue.extend((self.processes[child], source) for child in process.children)
 
     def _ancestors(self, process: str) -> Iterable[str]:
         parent = self.processes[process].parent
@@ -622,7 +626,7 @@ def _contains_command(argv: tuple[str, ...], action: Action) -> bool:
     }
     return any(
         re.search(
-            rf"(?:^|['\"\n;&|({{]|\beval)\s*{re.escape(form)}\s*(?:$|['\"\n;&|)}}<>]|\d>)", arg
+            rf"(?:^|['\"\n;&|({{]|\beval)[ \t]*+{re.escape(form)}\s*+(?:$|['\"\n;&|)}}<>]|\d>)", arg
         )
         for arg in argv
         for form in forms
