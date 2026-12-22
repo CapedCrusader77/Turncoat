@@ -1,0 +1,86 @@
+{
+ "SIMULATED": true,
+ "rounds": 10,
+ "workloads": {
+  "start 300 processes": {
+   "plain": {
+    "median_seconds": 0.2418,
+    "median_ratio": 1.0,
+    "lowest_ratio": 1.0,
+    "highest_ratio": 1.0
+   },
+   "ordinary strace": {
+    "median_seconds": 0.8925,
+    "median_ratio": 3.57,
+    "lowest_ratio": 3.44,
+    "highest_ratio": 4.05
+   },
+   "seccomp strace": {
+    "median_seconds": 0.424,
+    "median_ratio": 1.72,
+    "lowest_ratio": 1.64,
+    "highest_ratio": 1.77
+   }
+  },
+  "open 10,000 files": {
+   "plain": {
+    "median_seconds": 0.0429,
+    "median_ratio": 1.0,
+    "lowest_ratio": 1.0,
+    "highest_ratio": 1.0
+   },
+   "ordinary strace": {
+    "median_seconds": 2.906,
+    "median_ratio": 66.07,
+    "lowest_ratio": 63.72,
+    "highest_ratio": 73.71
+   },
+   "seccomp strace": {
+    "median_seconds": 0.7934,
+    "median_ratio": 18.05,
+    "lowest_ratio": 17.62,
+    "highest_ratio": 20.3
+   }
+  },
+  "40,000 small reads and writes": {
+   "plain": {
+    "median_seconds": 0.0048,
+    "median_ratio": 1.0,
+    "lowest_ratio": 1.0,
+    "highest_ratio": 1.0
+   },
+   "ordinary strace": {
+    "median_seconds": 1.9552,
+    "median_ratio": 401.07,
+    "lowest_ratio": 379.64,
+    "highest_ratio": 422.55
+   },
+   "seccomp strace": {
+    "median_seconds": 0.0103,
+    "median_ratio": 2.12,
+    "lowest_ratio": 1.95,
+    "highest_ratio": 2.38
+   }
+  },
+  "pure computation": {
+   "plain": {
+    "median_seconds": 0.1976,
+    "median_ratio": 1.0,
+    "lowest_ratio": 1.0,
+    "highest_ratio": 1.0
+   },
+   "ordinary strace": {
+    "median_seconds": 0.2312,
+    "median_ratio": 1.17,
+    "lowest_ratio": 1.08,
+    "highest_ratio": 1.24
+   },
+   "seccomp strace": {
+    "median_seconds": 0.2056,
+    "median_ratio": 1.04,
+    "lowest_ratio": 0.97,
+    "highest_ratio": 1.08
+   }
+  }
+ }
+}

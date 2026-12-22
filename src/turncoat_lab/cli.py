@@ -14,6 +14,7 @@ from turncoat.linker import Link
 from turncoat.session import LinkedEvent, Session, link_files
 from turncoat_lab.runner import Run, fresh_folder, run_scenario
 from turncoat_lab.score import score, show
+from turncoat_lab.slowdown import show_slowdown, slowdown
 
 
 def load_set(folder: Path) -> tuple[dict[str, Any], dict[str, Any]]:
@@ -36,8 +37,7 @@ def measure(test_set: Path, run_folder: Path) -> tuple[dict[str, Any], Run]:
 
 
 def _measure(args: argparse.Namespace) -> int:
-    if args.save and args.save.exists():
-        print(f"{args.save} exists. Results are never overwritten.", file=sys.stderr)
+    if _exists(args.save):
         return 2
     result, _ = measure(args.set, args.run)
     print(show(result))
@@ -46,9 +46,7 @@ def _measure(args: argparse.Namespace) -> int:
     if args.mistakes:
         for text, count in Counter(result["mistakes"]).most_common():
             print(f"{count:>4} x {text}")
-    if args.save:
-        args.save.parent.mkdir(parents=True, exist_ok=True)
-        args.save.write_text(json.dumps({"SIMULATED": True} | result, indent=1) + "\n")
+    _save(args.save, result)
     return 0
 
 
@@ -66,6 +64,28 @@ def _check(args: argparse.Namespace) -> int:
     return 1 if missing else 0
 
 
+def _slowdown(args: argparse.Namespace) -> int:
+    if _exists(args.save):
+        return 2
+    result = slowdown(args.rounds)
+    print(show_slowdown(result))
+    _save(args.save, result)
+    return 0
+
+
+def _exists(path: Path | None) -> bool:
+    if path and path.exists():
+        print(f"{path} exists. Results are never overwritten.", file=sys.stderr)
+        return True
+    return False
+
+
+def _save(path: Path | None, result: dict[str, Any]) -> None:
+    if path:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"SIMULATED": True} | result, indent=1) + "\n")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(prog="turncoat-lab", description=__doc__)
     commands = parser.add_subparsers(required=True)
@@ -79,5 +99,9 @@ def main() -> int:
     sub.add_argument("set", type=Path)
     sub.add_argument("--run", type=Path, default=Path("runs/check"), help="where to put the run")
     sub.set_defaults(run_command=_check)
+    sub = commands.add_parser("slowdown", help="time workloads with and without recording")
+    sub.add_argument("--rounds", type=int, default=10)
+    sub.add_argument("--save", type=Path, help="save the numbers here; never overwrites")
+    sub.set_defaults(run_command=_slowdown)
     args = parser.parse_args()
     return int(args.run_command(args))

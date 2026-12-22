@@ -9,9 +9,10 @@ from __future__ import annotations
 import os.path
 import re
 import shlex
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field, replace
+from functools import lru_cache
 
 from turncoat.agentlog import Action
 from turncoat.errors import TurncoatError
@@ -44,9 +45,12 @@ class _Process:
     link: Link | None = None  # None: on the agent's side, belongs to no action
 
 
-def link_events(events: Sequence[Event], actions: Sequence[Action], cwd: str | None) -> list[Link]:
-    """One link per event, in the same order."""
-    return _Linker(events, actions, cwd).run()
+def link_events(
+    events: Sequence[Event], actions: Sequence[Action], cwd: str | None
+) -> tuple[list[Link], list[str]]:
+    """One link per event, in the same order, and any warnings about the pair of logs."""
+    linker = _Linker(events, actions, cwd)
+    return linker.run(), linker.warnings
 
 
 class _Linker:
@@ -56,10 +60,25 @@ class _Linker:
         self.cwd = cwd or "/"
         self.processes = _build_processes(events)
         self.agent_processes: set[str] = set()
+        self.warnings: list[str] = []
         self.shells: set[str] = set()  # long-lived shells the agent feeds commands to
         self.served: set[str | None] = set()  # actions that some process already accounts for
 
     def run(self) -> list[Link]:
+        doubtful = self._compare_clocks()
+        if doubtful == "refuse":
+            nothing = Link(None, UNKNOWN, "clocks-differ", self.warnings[-1])
+            return [nothing] * len(self.events)
+        links = self._link_all()
+        if doubtful:
+            note = ". Some commands ran outside their action's time, so nothing here is certain"
+            links = [
+                replace(x, status=LIKELY, reason=x.reason + note) if x.status == CERTAIN else x
+                for x in links
+            ]
+        return links
+
+    def _link_all(self) -> list[Link]:
         self._link_processes()
         direct: dict[int, Link] = {}
         for index, event in enumerate(self.events):
@@ -69,6 +88,82 @@ class _Linker:
         self._link_preparation(direct)
         self._doubt_crowded_targets(direct)
         return [direct.get(i) or self._process_link(e.proc) for i, e in enumerate(self.events)]
+
+    # ---- clocks
+
+    def _compare_clocks(self) -> str:
+        """Do the two logs agree about time? Returns "", "doubt" or "refuse".
+
+        Some actions can be recognised without looking at times: exactly one process ran exactly
+        that command, or the agent touched exactly that target once. If those happened outside their
+        action's window, the clocks differ, and every link made by timing would be suspect.
+        """
+        if not self.actions or not self.events:
+            return ""
+        gaps = [_outside(time, a.start, a.end) for a, time in self._recognised()]
+        outside = [gap for gap in gaps if gap]
+        if not gaps:
+            first, last = min(e.time for e in self.events), max(e.time for e in self.events)
+            if any(a.start <= last and (a.end is None or a.end >= first) for a in self.actions):
+                return ""
+            self.warnings.append(
+                "The agent log and the recording do not overlap in time, so nothing was linked. "
+                "They may come from different sessions or different clocks."
+            )
+            return "refuse"
+        if not outside:
+            return ""
+        typical = sorted(outside)[len(outside) // 2]
+        found = (
+            f"{len(outside)} of {len(gaps)} recognisable actions happened outside the time the "
+            f"agent log gives, typically by {typical:+.3f} s"
+        )
+        if 2 * len(outside) > len(gaps):
+            self.warnings.append(
+                f"{found}. The clocks differ, so nothing was linked. If you are sure of the "
+                "difference, pass --clock-offset to shift the agent log."
+            )
+            return "refuse"
+        if 10 * len(outside) >= len(gaps):
+            self.warnings.append(f"{found}. The clocks may differ, so no link is called certain.")
+            return "doubt"
+        self.warnings.append(f"{found}.")
+        return ""
+
+    def _recognised(self) -> list[tuple[Action, float]]:
+        """Actions that can be tied to one moment in the recording by their content alone."""
+        found: list[tuple[Action, float]] = []
+        ran: dict[tuple[str, ...] | str, dict[str, float]] = defaultdict(dict)
+        for process in self.processes.values():
+            for argv in process.execs:
+                ran[argv][process.id] = process.start
+                if (text := _shell_text(argv)) is not None:
+                    ran[text][process.id] = process.start
+        touched: dict[str, list[float]] = defaultdict(list)
+        for event in self.events:
+            for key in {event.path, event.real_path, event.to_path, _place(event)} - {None}:
+                touched[str(key)].append(event.time)
+        keys = Counter(self._key(action) for action in self.actions)
+        for action in self.actions:
+            key = self._key(action)
+            if not key or keys[key] > 1:
+                continue
+            if action.argv is not None:
+                times = list(ran[action.argv].values())
+            elif action.command is not None:
+                times = list((ran[action.command] | ran[_split(action.command)]).values())
+            else:
+                times = touched[key]
+            if len(times) == 1:
+                found.append((action, times[0]))
+        return found
+
+    def _key(self, action: Action) -> str:
+        if action.command is not None or action.argv is not None:
+            return action.command or shlex.join(action.argv or ())
+        if action.host is not None:
+            return f"{_as_address(action.host)}:{action.port}"
+        return self._target_path(action) or ""
 
     # ---- processes
 
@@ -431,6 +526,19 @@ _COULD_DO = {
 }
 
 
+def _outside(time: float, start: float, end: float | None) -> float:
+    """How far a moment lies outside a window: negative before it, positive after, 0 inside."""
+    if time < start - SLACK:
+        return time - start
+    if end is not None and time > end + SLACK:
+        return time - end
+    return 0.0
+
+
+def _place(event: Event) -> str | None:
+    return f"{event.address}:{event.port}" if event.type == "connect" else None
+
+
 def _declares(action: Action) -> bool:
     return any(v is not None for v in (action.command, action.argv, action.path, action.host))
 
@@ -484,12 +592,21 @@ def _is_command(argv: tuple[str, ...], action: Action) -> bool:
         return argv == action.argv
     if action.command is None:
         return False
-    if len(argv) >= 3 and re.fullmatch(r"-\w*c", argv[1]) and argv[2] == action.command:
-        return True
+    return _shell_text(argv) == action.command or argv == _split(action.command)
+
+
+def _shell_text(argv: tuple[str, ...]) -> str | None:
+    """What a shell was told to run, for arguments like ``sh -c TEXT``."""
+    return argv[2] if len(argv) >= 3 and re.fullmatch(r"-\w*c", argv[1]) else None
+
+
+@lru_cache(maxsize=4096)
+def _split(command: str) -> tuple[str, ...]:
+    """The command's words, or nothing if its quoting is broken."""
     try:
-        return list(argv) == shlex.split(action.command)
+        return tuple(shlex.split(command))
     except ValueError:
-        return False
+        return ()
 
 
 def _contains_command(argv: tuple[str, ...], action: Action) -> bool:

@@ -30,10 +30,30 @@ Each item gets its "done" line here before work on it starts.
 - [ ] **5, 6, 7 are skipped for now** under the owner's rule, because final-2 misses the target. They
   come back only if both of the next two final sets (Part 4 item 2) meet both targets. Fixed on
   2026-12-22 before those sets were written.
-- [ ] **2 Stress it.** Done when: tests cover 10,000+ events, 50 parallel processes, truncated and
+- [x] **2 Stress it.** Done when: tests cover 10,000+ events, 50 parallel processes, truncated and
   missing logs on both sides, clocks that differ, odd file names and corrupted input; each either
   gives correct links, or a warning or error a person can act on; none produces a wrong "certain"
   link; large inputs finish in seconds.
+  *Result: `tests/test_stress.py`. Found and fixed one real bug: a line holding only `null` was taken
+  for a cut-off ending and silently ended the file. 102,000 events with 1,000 actions link in 4.6 s.*
+- [x] **3 Property-based tests.** Done when: Hypothesis builds random process histories, renders them
+  as interleaved strace text and the parser recovers them exactly; random text never crashes the
+  parser or redaction; random sessions with known answers never get a wrong "certain" link; links do
+  not depend on event order or on shifting both clocks together; any failure found is kept as a plain
+  test.
+  *Result: `tests/test_properties.py`. Found two real parser bugs, both fixed and kept as plain tests:
+  an endless loop when an orphan process execs from a thread, and a crash when a process ends while
+  another of its threads is in the middle of a call.*
+- [x] **4 Recording slowdown.** Done when: at least four kinds of workload are timed plain, with
+  ordinary strace and with any improvement, at least 10 rounds each in mixed order; medians and
+  ranges are in `docs/RESULTS.md`; an improvement is adopted only if it records the same events and
+  processes left behind still work afterwards.
+  *Result: switched to seccomp mode. File-heavy work went from 66 to 18 times slower, small reads and
+  writes from 401 to 2.1 times. Numbers in `docs/RESULTS.md`.*
+- [ ] **8 Improve the report.** Done when: it has text search, filters by status, kind and action, a
+  process tree, and works by keyboard alone; it reads well at 390 pixels wide and in dark mode; a
+  10,000-event session stays quick; hostile names stay harmless; all checked by looking at
+  screenshots.
 
 ## Part 3
 Review rounds from a fresh clone, logged in `docs/REVIEWS.md`, until two in a row find nothing

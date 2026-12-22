@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -41,18 +41,25 @@ class Session:
         path.write_text(json.dumps(data) + "\n")
 
 
-def link_files(recording_path: Path, agent_log_path: Path) -> Session:
-    """Link a recording with an agent log."""
+def link_files(recording_path: Path, agent_log_path: Path, clock_offset: float = 0.0) -> Session:
+    """Link a recording with an agent log. ``clock_offset`` is added to the agent log's times."""
     recording = read_recording(recording_path)
     log = read_agent_log(agent_log_path)
     events = sorted(recording.events, key=lambda event: (event.time, event.seq))
-    links = link_events(events, log.actions, recording.header.get("cwd"))
-    warnings = recording.warnings + log.warnings
+    actions = [
+        replace(
+            a, start=a.start + clock_offset, end=None if a.end is None else a.end + clock_offset
+        )
+        for a in log.actions
+    ]
+    links, warnings = link_events(events, actions, recording.header.get("cwd"))
+    if clock_offset:
+        warnings.append(f"The agent log's times were shifted by {clock_offset:+g} s, as asked.")
     return Session(
-        actions=log.actions,
+        actions=actions,
         events=[LinkedEvent(e, link) for e, link in zip(events, links, strict=True)],
         header=recording.header,
-        warnings=warnings,
+        warnings=recording.warnings + log.warnings + warnings,
     )
 
 

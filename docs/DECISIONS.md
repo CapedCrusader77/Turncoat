@@ -12,9 +12,12 @@ Choices made without asking, newest last. "Check" marks ones worth a second look
 | 6 | Failed opens are kept | Failed attempts on secrets matter to later rules. Costs log size | |
 | 7 | Two packages: `turncoat` (the tool) and `turncoat_lab` (stand-in agent, tests sets, measuring) | Keeps answers and simulation out of the tool | |
 | 8 | No runtime dependencies | The standard library is enough | |
-| 9 | Stay on ordinary strace mode until slowdown is measured | `--seccomp-bpf` breaks processes left running (see ENVIRONMENT.md) | |
+| 9 | ~~Stay on ordinary strace mode until slowdown is measured~~ Replaced by 15 | `--seccomp-bpf` breaks processes left running (see ENVIRONMENT.md) | |
 | 10 | Answer keys are checked with a command that never runs the linker | Typing mistakes in a key should not use up the one final run | |
 | 11 | The report labels files that programs load at start-up as library loads and folds them away | They are most events and rarely matter. They stay one click away | |
 | 12 | Baseline rules report once per file and action, or once per destination | Repeats add noise, not information | |
 | 13 | **Items 5 to 7 of Part 2 skipped for now** | Final-1 met the targets, but final-2, which is harder and newer, links 88.1%. The brief says to skip them if the target is still missed. The kinder reading was available; I took the strict one. They return only if both next final sets meet both targets | **yes** |
 | 14 | The linker was not changed in response to final-2 | Its misses have been seen now, so fixing them would be tuning on a final set. A fix needs the same cause to show up in development | yes |
+| 15 | Use strace's seccomp mode. After recording ends, strace stays attached to processes left behind, with its output discarded | Up to 200 times less slowdown, and leftover processes keep working. The cost is one idle strace per recording until those processes end | yes |
+| 16 | Refuse to link when the clocks clearly differ; never correct them silently | A wrong correction would create confident wrong links | |
+| 17 | The recording has a checksum | One flipped digit could otherwise move a link. It is not protection against tampering | |

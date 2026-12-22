@@ -13,7 +13,7 @@ from __future__ import annotations
 import ipaddress
 import os.path
 import re
-from collections import Counter
+from collections import Counter, deque
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -135,6 +135,7 @@ class StraceParser:
     _threads: dict[int, _Process] = field(default_factory=dict)
     _lifetimes: Counter[int] = field(default_factory=Counter)
     _halves: dict[int, _Half] = field(default_factory=dict)
+    _queue: deque[str] = field(default_factory=deque)
     # Lines from IDs no fork has explained yet: one list per lifetime.
     _held: dict[int, list[list[str]]] = field(default_factory=dict)
 
@@ -142,6 +143,11 @@ class StraceParser:
 
     def feed(self, line: str) -> None:
         """Handle one line, without its newline."""
+        self._queue.append(line)
+        while self._queue:
+            self._take(self._queue.popleft())
+
+    def _take(self, line: str) -> None:
         head = _LINE.fullmatch(line)
         if not head:
             if line.strip():
@@ -157,12 +163,13 @@ class StraceParser:
 
     def finish(self) -> list[str]:
         """Account for everything still open. Returns the processes that were still running."""
-        for tid, lifetimes in list(self._held.items()):
-            for lines in lifetimes:
-                process = self._new_process(tid, None)
-                self.warnings.append(f"Process {process.id} appeared without a visible parent.")
-                self._replay(lines)
-        self._held.clear()
+        while self._held:
+            tid = next(iter(self._held))
+            lines = self._release(tid)
+            process = self._new_process(tid, None)
+            self.warnings.append(f"Process {process.id} appeared without a visible parent.")
+            for line in lines:
+                self.feed(line)
         for tid in list(self._halves):
             self._complete_without_result(tid)
         running = sorted({process.id for process in self._threads.values()})
@@ -177,10 +184,13 @@ class StraceParser:
         if ended:
             lifetimes[-1].append("")  # marks the lifetime as over
 
-    def _replay(self, lines: list[str]) -> None:
-        for line in lines:
-            if line:
-                self.feed(line)
+    def _release(self, tid: int) -> list[str]:
+        """Take back the lines of the oldest unexplained lifetime of this ID."""
+        lifetimes = self._held.get(tid, [])
+        lines = lifetimes.pop(0) if lifetimes else []
+        if not lifetimes:
+            self._held.pop(tid, None)
+        return [line for line in lines if line]
 
     def _line(self, tid: int, time: float, body: str) -> None:
         if resumed := _RESUMED.fullmatch(body):
@@ -215,8 +225,7 @@ class StraceParser:
         process = self._threads.pop(tid)
         if tid != process.pid:
             return  # only a thread ended
-        for other in [t for t, p in self._threads.items() if p is process]:
-            del self._threads[other]
+        self._end_threads(process)
         code = int(exited[1]) if exited[1] is not None else None
         if process.id == self.root:
             self.root_exited, self.root_exit_code = True, code
@@ -228,10 +237,14 @@ class StraceParser:
         """A thread that execs takes over the process ID, and every other thread ends."""
         self._complete_without_result(leader)
         process = self._threads[tid]
-        for other in [t for t, p in self._threads.items() if p is process]:
-            del self._threads[other]
+        self._end_threads(process)
         self._threads[leader] = process
         self._halves[leader] = half
+
+    def _end_threads(self, process: _Process) -> None:
+        for tid in [t for t, p in self._threads.items() if p is process]:
+            self._complete_without_result(tid)
+            del self._threads[tid]
 
     def _complete_without_result(self, tid: int) -> None:
         """The other half will never come: the call was made, but how it went is unknown."""
@@ -252,19 +265,13 @@ class StraceParser:
         if child in self._threads:
             old = self._threads[child]
             self.warnings.append(f"Process {old.id} was replaced without a visible exit.")
-            for other in [t for t, p in self._threads.items() if p is old]:
-                del self._threads[other]
+            self._end_threads(old)
         if is_thread:
             self._threads[child] = parent
         else:
             process = self._new_process(child, parent.cwd)
             self._emit("process_start", process, tid, time, parent=parent.id)
-        lifetimes = self._held.get(child)
-        if lifetimes:
-            lines = lifetimes.pop(0)
-            if not lifetimes:
-                del self._held[child]
-            self._replay(lines)
+        self._queue.extendleft(reversed(self._release(child)))
 
     # ---- calls
 

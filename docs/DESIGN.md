@@ -38,7 +38,8 @@ One JSON object per line. A start and an end line per action, so a crash loses o
 Real agents do log this. How much the linker depends on it is measured separately.
 
 ### Recorded events, `events.jsonl`
-First line is a header, last line is a footer. No footer means the recording was cut short.
+First line is a header, last line is a footer. No footer means the recording was cut short. The
+footer holds a checksum of everything before it, which catches damage, not deliberate tampering.
 
 | type | meaning | extra fields |
 |---|---|---|
@@ -52,6 +53,7 @@ First line is a header, last line is a footer. No footer means the recording was
 | `connect` | connection attempted | `family`, `address`, `port` |
 
 Every event also has `seq`, `time` (seconds, wall clock), `pid`, `tid`, `ok`, `error`, and `proc`.
+`tid` is the thread that made the call; for `process_start` that is a thread of the parent.
 `proc` names one process *lifetime*: `812.1` is the first process seen with ID 812 and `812.2` is a
 later one that reused the number.
 
@@ -84,15 +86,26 @@ Processes are visited from the top down.
    possible pairing. **likely**
 4. **Contained command.** The arguments contain the action's command inside a wrapper such as
    `bash -c "source env; eval '...'"`. **likely**
+   Also **likely**: work done by a shell the agent keeps open and feeds commands to, when only one
+   running command fits and nothing else accounts for it.
 5. **Exact target.** The agent process itself touched exactly the path, or address and port, that
    one active action declared. **certain**; **likely** if some other helper process did it.
-6. **Renamed onto target.** A temporary file that was then renamed onto an action's path.
+   If several threads touched it, one may be housekeeping, so **likely**.
+6. **Renamed onto target.** A temporary file that was then renamed onto an action's path. Same status
+   as the rename. **Preparation:** `/dev/null` opened by a thread whose next act is starting an
+   action's process. **likely**
 7. **Inside target.** A path under the directory a `search` action declared. **likely**
 8. Anything else is **unknown**, with the candidates listed.
 
 *Certain* means: given a truthful log and correct clocks, the evidence fits this action and no other
 action in the log. *Likely* means the evidence points one way but another explanation exists.
 *Unknown* counts as not linked.
+
+Before any of this, the linker checks the clocks. Some actions can be recognised without looking at
+times, because exactly one process ran exactly that command. If more than half of those ran outside
+their action's window, it refuses to link anything and says by how much the clocks seem to differ. If
+at least a tenth did, nothing is called certain. It never corrects the clock by itself;
+`--clock-offset` does that when a person asks.
 
 A time window on its own is never enough for a link when the action declared something else.
 
@@ -102,7 +115,9 @@ A time window on its own is never enough for a link when the action declared som
 - **Same thing at the same time.** Two actions reading one file at once cannot be told apart. The
   agent's own housekeeping touching an action's exact path during that action will be linked to it,
   wrongly.
-- **Shared clock assumed.** Different clocks for log and recording break the time windows.
+- **Shared clock assumed.** A difference that puts recognisable commands outside their windows is
+  caught. A small one can hide inside long actions, and with no recognisable actions only a complete
+  mismatch is caught.
 - **Not seen at all:** `io_uring` file and network calls (the recorder warns if a process sets
   io_uring up), UDP sent without `connect`, writes through already-open files, hard and symbolic
   link creation, permission changes, memory-mapped access after opening.

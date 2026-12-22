@@ -15,6 +15,7 @@ class Tape:
 
     def __init__(self) -> None:
         self.events: list[Event] = []
+        self.warnings: list[str] = []
         self.add(0.0, "exec", "1.1", argv=("agent",))
 
     def add(self, time: float, kind: str, proc: str, **extra: Any) -> int:
@@ -31,7 +32,7 @@ class Tape:
         return index
 
     def link(self, *actions: Action) -> list[Link]:
-        links = link_events(self.events, actions, "/w")
+        links, self.warnings = link_events(self.events, actions, "/w")
         assert len(links) == len(self.events)
         for link in links:
             assert link.reason

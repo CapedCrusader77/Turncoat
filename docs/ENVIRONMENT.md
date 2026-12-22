@@ -29,6 +29,7 @@ These were tested here, not assumed.
    C escapes, so a file name cannot forge a log line.
 5. **`--seccomp-bpf` is faster but unsafe to detach from.** When strace stopped early, a
    background process left behind could no longer open files (7 of 30 writes succeeded).
-   In ordinary mode all 30 succeeded.
+   In ordinary mode all 30 succeeded. Turncoat uses the fast mode, and therefore never stops strace:
+   when it is done recording, it leaves strace attached and throws away what it writes.
 6. **With `-o`, strace ignores SIGTERM.** Only SIGKILL stops it early. The last line can then be
    cut short.

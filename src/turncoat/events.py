@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 from collections.abc import Iterator
 from dataclasses import dataclass, field, fields
@@ -105,10 +106,13 @@ class Recording:
     warnings: list[str] = field(default_factory=list)
 
 
-def read_json_lines(path: Path) -> Iterator[tuple[int, object]]:
-    """Yield (line number, decoded line).
+CUT_OFF = object()
 
-    A broken last line without a newline is what a crash leaves behind, so it is yielded as None.
+
+def read_json_lines(path: Path) -> Iterator[tuple[int, bytes, object]]:
+    """Yield (line number, raw line, decoded line).
+
+    A broken last line without a newline is what a crash leaves behind, so CUT_OFF stands in for it.
     A broken line anywhere else is corruption, and stops everything.
     """
     try:
@@ -120,10 +124,10 @@ def read_json_lines(path: Path) -> Iterator[tuple[int, object]]:
         if not line.strip():
             continue
         try:
-            yield number, json.loads(line)
+            yield number, line, json.loads(line)
         except (ValueError, RecursionError) as error:
             if number == len(lines):
-                yield number, None
+                yield number, line, CUT_OFF
                 return
             raise TurncoatError(f"{path}, line {number}: not valid JSON") from error
 
@@ -133,11 +137,12 @@ def read_recording(path: Path) -> Recording:
     header: dict[str, Any] | None = None
     footer: dict[str, Any] | None = None
     events: list[Event] = []
-    for number, data in read_json_lines(path):
+    digest = hashlib.sha256()
+    for number, line, data in read_json_lines(path):
         where = f"{path}, line {number}"
         if footer is not None:
             raise TurncoatError(f"{where}: more data after the footer")
-        if data is None:
+        if data is CUT_OFF:
             break
         if header is None:
             if not isinstance(data, dict) or data.get("kind") != "header":
@@ -147,11 +152,16 @@ def read_recording(path: Path) -> Recording:
             header = data
         elif isinstance(data, dict) and data.get("kind") == "footer":
             footer = data
+            promised = footer.pop("sha256", None)
+            digest.update(json.dumps(footer, separators=(",", ":")).encode())
+            if promised != digest.hexdigest():
+                raise TurncoatError(f"{path}: the checksum is wrong, so the recording is damaged")
         else:
             try:
                 events.append(event_from_json(data))
             except ValueError as error:
                 raise TurncoatError(f"{where}: {error}") from error
+        digest.update(line + b"\n")
     if header is None:
         raise TurncoatError(f"{path}: the recording is empty")
     recording = Recording(header, events, footer)

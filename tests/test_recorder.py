@@ -1,5 +1,6 @@
 """The recorder, running real commands under real strace."""
 
+import hashlib
 import json
 import os
 import sys
@@ -84,15 +85,15 @@ def test_reused_process_id_on_the_real_machine(tmp_path: Path) -> None:
 
 def test_left_behind_process_is_reported_and_left_unharmed(tmp_path: Path) -> None:
     out = tmp_path / "events.jsonl"
-    command = ["/bin/sh", "-c", "(/bin/sleep 1.2; echo survived > late) &"]
+    command = ["/bin/sh", "-c", "(/bin/sleep 1.2; echo survived > late; /bin/cp late later) &"]
     result = record(command, out, cwd=tmp_path, linger=0.2)
     assert result.exit_code == 0
     assert "still running" in result.warnings[0]
     assert read_recording(out).warnings == result.warnings
     deadline = time.monotonic() + 10
-    while not (tmp_path / "late").exists() and time.monotonic() < deadline:
+    while not (tmp_path / "later").exists() and time.monotonic() < deadline:
         time.sleep(0.05)
-    assert (tmp_path / "late").read_text() == "survived\n"
+    assert (tmp_path / "later").read_text() == "survived\n"
 
 
 def test_the_recorded_command_cannot_reach_the_trace(tmp_path: Path) -> None:
@@ -141,7 +142,15 @@ HEADER = json.dumps({"kind": "header", "schema": 1})
 EVENT = json.dumps(
     {"seq": 0, "time": 1.0, "type": "exec", "proc": "1.1", "pid": 1, "tid": 1, "ok": True}
 )
-FOOTER = json.dumps({"kind": "footer", "events": 1})
+
+
+def footer(*lines: str, events: int = 1) -> str:
+    body = {"kind": "footer", "events": events}
+    text = "".join(f"{line}\n" for line in lines) + json.dumps(body, separators=(",", ":"))
+    return json.dumps(body | {"sha256": hashlib.sha256(text.encode()).hexdigest()})
+
+
+FOOTER = footer(HEADER, EVENT)
 
 
 def test_cut_off_recording_loads_with_a_warning(tmp_path: Path) -> None:
@@ -158,7 +167,8 @@ def test_cut_off_recording_loads_with_a_warning(tmp_path: Path) -> None:
         ("", "empty"),
         (f"{EVENT}\n", "no header"),
         (f"{HEADER}\n{EVENT[:20]}\n{EVENT}\n{FOOTER}\n", "line 2: not valid JSON"),
-        (f"{HEADER}\n{FOOTER}\n", "promises 1 events but there are 0"),
+        (f"{HEADER}\n{footer(HEADER)}\n", "promises 1 events but there are 0"),
+        (f"{HEADER}\n{EVENT.replace('1.0', '1.5')}\n{FOOTER}\n", "checksum is wrong"),
         (f"{HEADER}\n{EVENT}\n{FOOTER}\n{EVENT}\n", "after the footer"),
         (f"{HEADER}\n{EVENT.replace('exec', 'magic')}\n", "unknown event type"),
         (f"{HEADER}\n{EVENT.replace('1.0', '"soon"')}\n", "'time' has the wrong type"),
@@ -171,3 +181,24 @@ def test_corrupted_recording_is_refused(tmp_path: Path, text: str, message: str)
     path.write_text(text)
     with pytest.raises(TurncoatError, match=message):
         read_recording(path)
+
+
+def test_fast_and_ordinary_tracing_record_the_same_events(tmp_path: Path) -> None:
+    code = (
+        "import os, socket, subprocess, threading\n"
+        "open('a', 'w'); os.rename('a', 'b'); os.unlink('b')\n"
+        "threading.Thread(target=open, args=('/etc/hostname',)).start()\n"
+        "socket.socket().connect_ex(('127.0.0.1', 9))\n"
+        "subprocess.run(['/bin/sh', '-c', '/bin/cat missing; /bin/true & exec /bin/true'])\n"
+    )
+    seen = []
+    for seccomp in (True, False):
+        out = tmp_path / f"{seccomp}.jsonl"
+        record([sys.executable, "-c", code], out, cwd=tmp_path, seccomp=seccomp)
+        seen.append(
+            sorted(
+                str((e.type, e.path, e.to_path, e.argv, e.ok, e.error, e.port, e.exit_code))
+                for e in read_recording(out).events
+            )
+        )
+    assert seen[0] == seen[1]

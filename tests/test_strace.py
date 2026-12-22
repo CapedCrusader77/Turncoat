@@ -305,3 +305,44 @@ def test_arguments_are_redacted_and_environment_is_absent() -> None:
     )
     assert events[0].argv == ("tool", "--password", "[REDACTED]", "ok")
     assert "FAKE-pw" not in str(events[0].to_json())
+
+
+def test_orphan_whose_thread_execs_does_not_loop_forever() -> None:
+    # Found by a property test: the held lines used to grow while being replayed.
+    events, parser = parse(
+        START
+        + """
+99 2.0 execve("/bin/a", ["a"], 0x1 /* 1 var */ <pid changed to 98 ...>
+99 2.1 unlink("/w/x") = 0
+99 2.2 unlink("/w/y") = 0
+"""
+    )
+    assert [e.path for e in of_type(events, "file_delete")] == ["/w/x", "/w/y"]
+    assert len(parser.warnings) == 2
+
+
+def test_long_chain_of_forks_that_return_late() -> None:
+    depth = 3000
+    lines = [f"{100 + i} {2 + i}.0 vfork( <unfinished ...>" for i in range(depth)]
+    lines += [
+        f"{100 + i} {9000 - i}.0 <... vfork resumed>) = {101 + i}" for i in reversed(range(depth))
+    ]
+    events, parser = parse(START.replace("10 ", "100 ") + "\n".join(lines))
+    assert len(of_type(events, "process_start")) == depth
+    assert not parser.warnings
+
+
+def test_process_ending_while_another_thread_is_mid_call() -> None:
+    # Found by a property test: this used to crash.
+    events, parser = parse(
+        START
+        + """
+10 2.0 clone3({flags=CLONE_VM|CLONE_THREAD}, 88) = 11
+11 2.1 openat(AT_FDCWD</w>, "a", O_RDONLY <unfinished ...>
+10 2.2 +++ exited with 0 +++
+"""
+    )
+    (opened,) = of_type(events, "file_open")
+    assert (opened.path, opened.ok, opened.proc) == ("/w/a", None, "10.1")
+    assert events[-1].type == "process_exit"
+    assert not parser.unparsed

@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from turncoat.errors import TurncoatError
-from turncoat.events import read_json_lines
+from turncoat.events import CUT_OFF, read_json_lines
 from turncoat.redact import redact_argv, redact_text
 
 ACTION_TYPES = (
@@ -88,9 +88,9 @@ def read_agent_log(path: Path) -> AgentLog:
     """Load and check a log. Contradictions raise; a cut-off ending becomes a warning."""
     actions: dict[str, dict[str, Any]] = {}
     warnings: list[str] = []
-    for number, entry in read_json_lines(path):
+    for number, _, entry in read_json_lines(path):
         where = f"{path}, line {number}"
-        if entry is None:
+        if entry is CUT_OFF:
             warnings.append("The agent log was cut short. Later actions are missing.")
             break
         if not isinstance(entry, dict):

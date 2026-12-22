@@ -29,9 +29,8 @@ def _record(args: argparse.Namespace) -> int:
 
 
 def _link(args: argparse.Namespace) -> int:
-    session = link_files(
-        args.folder / "events.jsonl", args.agent_log or args.folder / "agent.jsonl"
-    )
+    agent_log = args.agent_log or args.folder / "agent.jsonl"
+    session = link_files(args.folder / "events.jsonl", agent_log, args.clock_offset)
     session.save(args.folder / "linked.json")
     _warn(session.warnings)
     counts = Counter(item.link.status for item in session.events)
@@ -86,6 +85,13 @@ def main(argv: list[str] | None = None) -> int:
     sub = commands.add_parser("link", help="decide which action caused each event")
     sub.add_argument("folder", type=Path, help=FOLDER_HELP)
     sub.add_argument("--agent-log", type=Path, help="default: agent.jsonl in the folder")
+    sub.add_argument(
+        "--clock-offset",
+        type=float,
+        default=0.0,
+        metavar="SECONDS",
+        help="add this to every time in the agent log, if its clock is known to differ",
+    )
     sub.set_defaults(run=_link)
 
     sub = commands.add_parser("report", help="write the linked session as one HTML page")

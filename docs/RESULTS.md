@@ -43,6 +43,23 @@ unknown. The final set has nothing like that.
 Final set 2 was written to be as hard as development: it has identical twins, housekeeping on an
 action's own target, and an edit overlapping a read. It misses the 90% target. Of its 189 missed
 events, 146 belong to one pair of identical simultaneous commands. Another 39 were done by the
-long-lived shell within a millisecond of its next command.
+long-lived shell within a millisecond of the agent's next command.
 
 The 2% limit on wrong "certain" links holds everywhere.
+
+## Recording slowdown
+
+Ten rounds, random order, on a 4-CPU cloud VM. "Times slower" is the median, with lowest and highest.
+Raw numbers: `testsets/results/05-slowdown.json`.
+
+| Workload | Ordinary strace | Seccomp strace (used) |
+|---|---|---|
+| start 300 processes | 3.6x (3.4 to 4.1) | **1.7x** (1.6 to 1.8) |
+| open 10,000 files | 66x (64 to 74) | **18x** (18 to 20) |
+| 40,000 small reads and writes | 401x (380 to 423) | **2.1x** (2.0 to 2.4) |
+| pure computation | 1.2x (1.1 to 1.2) | **1.0x** (1.0 to 1.1) |
+
+Seccomp mode stops a process only for the calls Turncoat records. Both modes record the same events
+(`tests/test_recorder.py`). Opening files is still slow, about 75 microseconds more per open, because
+strace must stop the process twice each time. Turncoat's own parsing takes about 11 of those and runs
+alongside.

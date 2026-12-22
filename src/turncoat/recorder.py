@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import select
@@ -39,11 +40,15 @@ def record(
     cwd: Path | None = None,
     pass_fds: Sequence[int] = (),
     label: str | None = None,
+    seccomp: bool = True,
 ) -> Result:
     """Run ``command``, recording it and all its descendants into ``out``.
 
     When the command itself has ended but processes it left behind have not, wait ``linger``
-    seconds more, then stop watching. Those processes carry on unharmed.
+    seconds more, then stop recording. Those processes carry on unharmed.
+
+    ``seccomp`` makes the kernel stop a process only for the calls we record. It is much faster, and
+    the only reason to turn it off is to measure the difference.
     """
     strace = shutil.which("strace")
     if not strace:
@@ -64,11 +69,18 @@ def record(
     except OSError as error:
         raise TurncoatError(f"cannot create {out}: {error.strerror}") from error
 
-    with os.fdopen(descriptor, "w") as file:
-        file.write(json.dumps(header) + "\n")
+    with os.fdopen(descriptor, "wb") as file:
+        digest = hashlib.sha256()
+
+        def write(data: dict[str, Any]) -> None:
+            line = json.dumps(data, separators=(",", ":")).encode() + b"\n"
+            digest.update(line)
+            file.write(line)
 
         def save(event: Event) -> None:
-            file.write(json.dumps(event.to_json(), separators=(",", ":")) + "\n")
+            write(event.to_json())
+
+        write(header)
 
         parser = StraceParser(save, cwd=folder)
         with tempfile.TemporaryDirectory(prefix="turncoat-") as private:
@@ -76,7 +88,7 @@ def record(
             os.mkfifo(fifo, 0o600)
             source = os.open(fifo, os.O_RDONLY | os.O_NONBLOCK | os.O_CLOEXEC)
             try:
-                process = _start(strace, fifo, command, folder, pass_fds)
+                process = _start(strace, fifo, command, folder, pass_fds, seccomp=seccomp)
                 with _ignoring_interrupts():
                     stopped_early = _pump(source, process, parser, linger)
             finally:
@@ -95,14 +107,22 @@ def record(
             "unparsed": dict(parser.unparsed),
             "warnings": warnings,
         }
-        file.write(json.dumps(footer) + "\n")
+        digest.update(json.dumps(footer, separators=(",", ":")).encode())
+        write(footer | {"sha256": digest.hexdigest()})
     return Result(parser.root_exit_code, parser.events, warnings)
 
 
 def _start(
-    strace: str, fifo: Path, command: Sequence[str], cwd: str, pass_fds: Sequence[int]
+    strace: str,
+    fifo: Path,
+    command: Sequence[str],
+    cwd: str,
+    pass_fds: Sequence[int],
+    *,
+    seccomp: bool,
 ) -> subprocess.Popen[bytes]:
     options = [
+        *(["--seccomp-bpf"] if seccomp else []),
         *("-f", "-ttt", "-yy", "--pidns-translation", "--quiet=attach,personality"),
         *("-s", str(LONGEST_ARGUMENT)),
         *("-e", "trace=" + ",".join(TRACED_CALLS), "-e", "signal=none"),
@@ -119,7 +139,6 @@ def _pump(
     poll.register(source, select.POLLIN)
     leftover = b""
     deadline: float | None = None
-    stopped = False
     while True:
         # Before strace opens the pipe there is nothing to poll; after it closes, POLLHUP.
         ready = poll.poll(100)
@@ -130,15 +149,32 @@ def _pump(
                 parser.feed(line.decode("utf-8", "surrogateescape"))
         elif ready or process.poll() is not None:
             break
-        if parser.root_exited and not stopped:
+        if parser.root_exited:
             deadline = deadline or time.monotonic() + linger
             if time.monotonic() > deadline:
-                process.kill()  # strace ignores gentler signals; what it traced lives on
-                stopped = True
+                _let_go(source)
+                return True
     process.wait()
     if leftover:
         parser.unparsed["cut-off last line"] += 1
-    return stopped
+    return False
+
+
+def _let_go(source: int) -> None:
+    """Stop recording without disturbing the processes that are still running.
+
+    strace has to stay: once it is gone, the calls it watched for would fail in those processes. So
+    something must keep reading what it writes, and throw it away. Both end when they do.
+    """
+    os.set_blocking(source, True)
+    subprocess.Popen(
+        ["/bin/cat"],
+        stdin=source,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+        cwd="/",
+    )
 
 
 def _wrap_up(parser: StraceParser, stopped_early: bool) -> list[str]:
@@ -146,7 +182,7 @@ def _wrap_up(parser: StraceParser, stopped_early: bool) -> list[str]:
     warnings = list(parser.warnings)
     if stopped_early:
         warnings.append(
-            f"Stopped watching while {len(running)} process(es) were still running: "
+            f"Stopped recording while {len(running)} process(es) were still running: "
             + ", ".join(running)
         )
     elif running:
