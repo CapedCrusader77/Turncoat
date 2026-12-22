@@ -242,3 +242,10 @@ every reason against the raw data: who started what and when, what ran, what was
 
 No link was wrong because of this. After the fix all claims hold, and none of 379,177 events in 209 recordings
 changed its link. The linker file did change, so there is a new final test all the same (final-12).
+
+## Round 22: what does the report hide?
+
+| Rank | Found | Done |
+|---|---|---|
+| medium | Files in library folders are folded away as "library loads", even when reading one was the action's whole purpose, or the command named it. The most relevant event was hidden | Those are shown. Files that programs merely load stay folded |
+| minor | The secret file rule skips library folders on purpose, which only the code said | Said in RULES_TODO |

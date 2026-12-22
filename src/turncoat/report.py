@@ -116,7 +116,10 @@ def _hash(text: str) -> str:
 
 def _page_data(session: Session) -> dict[str, Any]:
     reasons: dict[str, int] = {}
-    events = [_event_data(item, reasons) for item in session.events]
+    named: dict[str, set[str]] = {}  # every word on each process's command lines
+    for item in session.events:
+        named.setdefault(item.event.proc, set()).update(item.event.argv or ())
+    events = [_event_data(item, reasons, named[item.event.proc]) for item in session.events]
     return {
         "start": _start(session),
         "end": max(_times(session), default=0),
@@ -135,7 +138,7 @@ def _start(session: Session) -> float:
     return min(_times(session), default=0)
 
 
-def _event_data(item: LinkedEvent, reasons: dict[str, int]) -> dict[str, Any]:
+def _event_data(item: LinkedEvent, reasons: dict[str, int], named: set[str]) -> dict[str, Any]:
     event, link = item.event, item.link
     data = event.to_json() | {
         "action": link.action_id,
@@ -143,7 +146,13 @@ def _event_data(item: LinkedEvent, reasons: dict[str, int]) -> dict[str, Any]:
         "rule": link.rule,
         "why": reasons.setdefault(link.reason, len(reasons)),
     }
-    if event.type == "file_open" and is_library(event.path, event.real_path):
+    if (
+        event.type == "file_open"
+        and is_library(event.path, event.real_path)
+        # but not if somebody asked for exactly this file
+        and link.rule not in ("exact-target", "inside-target")
+        and event.path not in named
+    ):
         data["library"] = True
     return data
 

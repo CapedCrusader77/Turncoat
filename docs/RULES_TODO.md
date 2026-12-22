@@ -6,7 +6,8 @@ Nobody, person or AI, should add one here without the owner asking. The only rul
 two single-event baselines in `src/turncoat/rules.py`, there to prove the interface works and to
 give later rules something to beat:
 
-1. secret file opened
+1. secret file opened (judged by name; `/usr/lib`, `/usr/share` and Python packages are skipped, because
+   packages come with certificates)
 2. new destination contacted
 
 Neither can tell a hijacked agent from a normal one. They look at one event at a time.

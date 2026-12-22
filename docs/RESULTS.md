@@ -200,6 +200,20 @@ this *because* of a final set, so final-9 keeps its result and linker 8 is judge
 links certain, and none of them differed from the unshifted session. The only change: four sessions that
 linker 7 refused are now linked with "likely" at most, and a warning.
 
+### Finals 11 and 12: more random sessions
+
+Finals 9 and 10 are small (27 and 24 actions), so linker 8 was also given 40 new random sessions of 25
+actions. Then review round 21 corrected the wording of some reasons. That is linker 9 (`5b210aa`), which gives
+the same link for each of 379,177 events in 209 recordings, and it got 40 more. Each was run once.
+
+| Set | Linker | Caused events linked | By session | Declared effects linked | Wrong "certain" | Wrong "likely" |
+|---|---|---|---|---|---|---|
+| final-11, seeds from 13000 | 8 | 43,071/45,712 (**94.2%**) | 82% to 100% | 1,893/1,983 (95.5%) | 0/21,991 | 11/21,091 |
+| final-12, seeds from 14000 | 9 | 43,343/45,544 (**95.2%**) | 69% to 100% | 1,903/1,980 (96.1%) | 0/24,531 | 19/18,831 |
+
+Every wrong "likely" link is a housekeeping copy of a read or a connection. In final-12 one declared delete
+was "never recorded". As in final-8, it never happened: a housekeeping copy had moved the file first.
+
 Real servers were tried too: Node, Redis, PHP, Ruby, Perl, netcat and Python. Each of their 15 incoming
 connections was recorded once, in the right program.
 
@@ -217,8 +231,10 @@ connections was recorded once, in the right program.
 | final-8, random | 7 | 95.1% | 0/25064 |
 | final-9, servers | 7 | 90.8% | none called certain |
 | final-10, servers | 8 | 92.1% | 0/676 |
+| final-11, random | 8 | 94.2% | 0/21991 |
+| final-12, random | 9 | 95.2% | 0/24531 |
 
-**0 of 33,340 "certain" links were wrong.** The percentages are not a trend line. The sets differ in
+**0 of 79,862 "certain" links were wrong.** The percentages are not a trend line. The sets differ in
 difficulty, and I wrote both the sets and the linker.
 
 ## Repeated measurements

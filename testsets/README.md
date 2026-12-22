@@ -44,3 +44,5 @@ neither.
 | `29-final-9-linker7.json` | `5d0c7d4` | final-9, about servers, run once |
 | `30-final-10-linker8.json` | `64fdf75` | final-10, about servers and background launches, run once |
 | `31-slowdown-20-rounds-idle.json` | `64fdf75` | slowdown, idle, with incoming connections recorded |
+| `32-final-11-random-13000-linker8.json` | `42b3d6d` | final-11: 40 random sessions, seeds 13000 to 13039, run once |
+| `33-final-12-random-14000-linker9.json` | `5b210aa` | final-12: 40 random sessions, seeds 14000 to 14039, run once |

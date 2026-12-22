@@ -141,6 +141,28 @@ def test_only_real_library_files_are_folded_away(
     assert [event.get("library", False) for event in events] == [False, folded, False]
 
 
+def test_a_library_file_somebody_asked_for_is_not_folded_away() -> None:
+    lib = "/usr/lib/python3/tool.py"
+    tape = Tape()
+    tape.add(1.0, "file_open", "1.1", path=lib)  # the action's own target
+    tape.add(1.1, "file_open", "1.1", path="/usr/lib/a/b.py")  # inside the folder it searched
+    tape.spawn(3.0, "2.1", "python3", lib)
+    tape.add(3.1, "file_open", "2.1", path=lib)  # named on the command line
+    tape.add(3.2, "file_open", "2.1", path="/usr/lib/python3/os.py")  # just loaded
+    tape.spawn(4.0, "3.1", "other")
+    tape.add(4.1, "file_open", "3.1", path=lib)  # named, but by another process
+    actions = [
+        on_path("r", "file_read", 0.9, 2.0, lib),
+        on_path("s", "search", 0.9, 2.0, "/usr/lib/a"),
+    ]
+    links = tape.link(*actions)
+    items = [LinkedEvent(e, link) for e, link in zip(tape.events, links, strict=True)]
+    events = embedded(build_report(Session(actions, items)))["events"]
+    assert isinstance(events, list)
+    folded = [event.get("library", False) for event in events if event["type"] == "file_open"]
+    assert folded == [False, False, False, True, True]
+
+
 def test_what_the_page_says_before_any_script_runs() -> None:
     session = hostile_session()
     session.header = {"command": ["run", "me"], "label": "SIMULATED"}

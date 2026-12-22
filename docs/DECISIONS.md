@@ -14,7 +14,7 @@ Choices made without asking, newest last. "Check" marks ones worth a second look
 | 8 | No runtime dependencies | The standard library is enough | |
 | 9 | ~~Stay on ordinary strace mode until slowdown is measured~~ Replaced by 15 | `--seccomp-bpf` breaks processes left running (see ENVIRONMENT.md) | |
 | 10 | Answer keys are checked with a command that never runs the linker | Typing mistakes in a key should not use up the one final run | |
-| 11 | The report labels files that programs load at start-up as library loads and folds them away | They are most events and rarely matter. They stay one click away | |
+| 11 | The report labels files that programs load at start-up as library loads and folds them away | They are most events and rarely matter. They stay one click away. Not folded: a file the action declared, or one named on the command line | |
 | 12 | Baseline rules report once per file and action, or once per destination | Repeats add noise, not information | |
 | 13 | **Items 5 to 7 of Part 2 skipped for now** | Final-1 met the targets, but final-2, which is harder and newer, links 88.1%. The brief says to skip them if the target is still missed. The kinder reading was available; I took the strict one. They return only if both next final sets meet both targets | **yes** |
 | 14 | The linker was not changed in response to final-2 | Its misses have been seen now, so fixing them would be tuning on a final set. A fix needs the same cause to show up in development | yes |
