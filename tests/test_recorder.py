@@ -6,6 +6,7 @@ import json
 import os
 import pty
 import signal
+import socket
 import struct
 import subprocess
 import sys
@@ -451,3 +452,32 @@ def test_everything_odd_about_the_trace_is_reported(
     assert unclear == (
         "Some strace lines were not understood: cut-off last line (1), malformed line (1)"
     )
+
+
+def test_ipv6_connection(tmp_path: Path) -> None:
+    try:
+        server = socket.create_server(("::1", 0), family=socket.AF_INET6)
+    except OSError:
+        pytest.skip("this machine has no IPv6")
+    port = server.getsockname()[1]
+    code = f"import socket; socket.create_connection(('::1', {port}))"
+    out = tmp_path / "events.jsonl"
+    assert record([sys.executable, "-c", code], out).warnings == []
+    server.close()
+    (connect,) = [e for e in read_recording(out).events if e.type == "connect" and e.port]
+    assert (connect.family, connect.address, connect.port) == ("ipv6", "::1", port)
+
+
+def test_ipv4_reached_through_an_ipv6_socket(tmp_path: Path) -> None:
+    if not socket.has_dualstack_ipv6():
+        pytest.skip("this machine has no IPv6")
+    with socket.create_server(("127.0.0.1", 0)) as server:
+        port = server.getsockname()[1]
+        code = (
+            "import socket; s = socket.socket(socket.AF_INET6); "
+            f"s.setsockopt(41, 26, 0); s.connect(('::ffff:127.0.0.1', {port}))"
+        )
+        out = tmp_path / "events.jsonl"
+        record([sys.executable, "-c", code], out)
+    (connect,) = [e for e in read_recording(out).events if e.type == "connect"]
+    assert (connect.family, connect.address) == ("ipv4", "127.0.0.1")  # one name for one place
