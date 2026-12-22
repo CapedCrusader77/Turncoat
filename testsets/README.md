@@ -15,3 +15,5 @@ neither.
 |---|---|---|
 | `01-development-linker1.json` | `6ce3523` | development |
 | `02-final-1-linker1.json` | `6ce3523` | final-1, run once |
+| `03-development-linker2.json` | `9e1f280` | development |
+| `04-final-2-linker2.json` | `9e1f280` | final-2, run once |

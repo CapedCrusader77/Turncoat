@@ -22,3 +22,27 @@ The final set scored higher because it is easier, not because the linker is bett
 suggests. Development includes pairs of identical commands started at the same moment, and two reads
 of one file at once. Those cannot be told apart from the available evidence, so the linker says
 unknown. The final set has nothing like that.
+
+### Every development mistake, traced to a cause
+
+| Cause | Events | What was done |
+|---|---|---|
+| The agent opens `/dev/null` for a process it is about to start | 28 missed | Fixed: linked when the same thread's next act is that fork |
+| Work done by a long-lived shell the agent feeds commands to | 34 missed | Fixed: linked when exactly one running command is otherwise unaccounted for |
+| Housekeeping on another thread opened the action's own file | 1 wrong "certain" | Fixed: several threads on one target makes it "likely" |
+| Two identical commands started in the same millisecond | 144 missed | **Impossible from this evidence.** The linker names both candidates and says unknown |
+| Two reads of one file in the same millisecond | 2 missed | **Impossible**, same reason |
+
+## Linker 2 (`9e1f280`)
+
+| Set | Actions | Caused events linked | Declared effects linked | Wrong "certain" links | Background left alone |
+|---|---|---|---|---|---|
+| development | 40 | 1188/1336 (88.9%) **misses target** | 70/76 (92.1%) | 0/937 (0.0%) | 4588/4589 |
+| final-2, run once | 36 | 1398/1587 (88.1%) **misses target** | 81/93 (87.1%) | 0/1085 (0.0%) | 2413/2416 |
+
+Final set 2 was written to be as hard as development: it has identical twins, housekeeping on an
+action's own target, and an edit overlapping a read. It misses the 90% target. Of its 189 missed
+events, 144 belong to one pair of identical simultaneous commands. Another 38 are a subshell of the
+long-lived shell that ran within a millisecond of the next command.
+
+The 2% limit on wrong "certain" links holds everywhere.
