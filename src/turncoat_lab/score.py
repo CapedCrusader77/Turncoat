@@ -169,6 +169,14 @@ def _label(
             known = process_labels.setdefault(event.proc, label)
             if known != label:
                 raise AssertionError(f"answers disagree about {event}: {known} or {label}")
+    # A subshell runs no program of its own, but the files it touches can identify it.
+    touched: dict[str, set[str]] = {}
+    for event in events:
+        if event.type.startswith("file") and event.proc not in process_labels:
+            touched.setdefault(event.proc, set()).update(claimed_by(event))
+    for process, claims in touched.items():
+        if len(claims) == 1 and BACKGROUND not in claims:
+            (process_labels[process],) = claims
     checks = 0
     for start in starts:
         above = process_labels.get(start.parent or "")

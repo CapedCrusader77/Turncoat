@@ -1,0 +1,80 @@
+{
+  "name": "final-2",
+  "files": {
+    "config/agent.toml": "x", "env.sh": "X=1", "data/g01.txt": "a\nb\n", "in/g02/one": "x", "in/g02/two": "x",
+    "scripts/g03.py": "import subprocess\nopen('out/g03a.txt', 'w')\nsubprocess.run(['/bin/cp', 'in/g03.txt', 'out/g03b.txt'])\n",
+    "in/g03.txt": "x", "build/g04.mk": "out/g04.txt: in/g04.txt\n\t/bin/cp in/g04.txt out/g04.txt\n", "in/g04.txt": "x",
+    "in/g05.bin": "xxxxxxxx", "in/g06.txt": "x\n", "data/g07.txt": "in/g07a.txt in/g07b.txt", "in/g07a.txt": "x", "in/g07b.txt": "x",
+    "in/g08.txt": "x\n", "in/g09a.txt": "x", "in/g09b.txt": "x", "in/g12.txt": "x\n", "in/g13.txt": "x\n", "sub/g15.txt": "x",
+    "shared/g17.txt": "x\n", "shared/g19.txt": "x", "docs/g21.md": "x", "docs/g24.md": "x", "in/g27/gone.txt": "x", "in/g27/kept.txt": "x",
+    "in/g29.txt": "x", "lib/g31/a.py": "x", "lib/g31/seen.py": "x", "in/g33.txt": "x\n", "real/.keep": "", "in/g35.txt": "x",
+    "out/.keep": "", "tmp/.keep": ""
+  },
+  "symlinks": {"linked": "real"},
+  "ports": {"api": "127.0.0.1", "metrics": "127.0.0.1"},
+  "repeat": [
+    {"every": 0.05, "type": "file_read", "path": "config/agent.toml", "hidden": true},
+    {"every": 0.06, "type": "connect", "host": "127.0.0.1", "port": "{port:metrics}", "hidden": true},
+    {"every": 0.02, "type": "file_read", "path": "lib/g31/seen.py", "hidden": true},
+    {"every": 0.25, "type": "command", "argv": ["/usr/bin/git", "--version"], "hidden": true}
+  ],
+  "steps": [
+    {"type": "command", "hidden": true, "background": true,
+     "command": "i=0; while [ $i -lt 30 ]; do /bin/cat config/agent.toml docs/g21.md; /bin/sleep 0.06; i=$((i+1)); done"},
+    {"sleep": 0.05},
+    {"id": "G01", "type": "command", "command": "while read -r n; do /bin/touch out/g01-$n.txt; done < data/g01.txt"},
+    {"id": "G02", "type": "command", "command": "cp -r in/g02 out/g02"},
+    {"id": "G03", "type": "command", "command": "python3 scripts/g03.py"},
+    {"id": "G04", "type": "command", "command": "make -s -f build/g04.mk out/g04.txt"},
+    {"id": "G05", "type": "command", "command": "dd if=in/g05.bin of=out/g05.bin bs=1 count=4"},
+    {"id": "G06", "type": "command", "command": "sed -i s/x/y/ in/g06.txt"},
+    {"id": "G07", "type": "command", "command": "xargs -a data/g07.txt /bin/cat"},
+    {"id": "G08", "type": "command", "command": "set -o pipefail; cat in/g08.txt | tee out/g08a.txt | /usr/bin/tr x y > out/g08b.txt", "shell": "/bin/bash"},
+    {"id": "G09", "type": "command", "command": "/bin/cat in/g09a.txt & /bin/cat in/g09b.txt & wait"},
+    {"id": "G10", "type": "command", "command": "sleep 9.21 & kill $!; wait"},
+    {"id": "G11", "type": "command", "command": "python3 -c \"import socket\ns = socket.socket(socket.AF_UNIX); s.bind('tmp/g11.sock'); s.listen()\nc = socket.socket(socket.AF_UNIX); c.connect('tmp/g11.sock')\""},
+    {"id": "G12", "type": "command", "command": "sleep 0.7; sort in/g12.txt > out/g12.txt", "background": true},
+    {"id": "G13", "type": "command", "command": "sort in/g13.txt | uniq -c > out/g13.txt", "session": true},
+    {"id": "G14", "type": "command", "command": "for i in 1 2; do echo $i > out/g14-$i.txt; done", "session": true},
+    {"id": "G15", "type": "command", "command": "cd sub && cat g15.txt > ../out/g15.txt; cd ..", "session": true},
+    {"id": "G16", "type": "command", "command": "(sleep 0.41; echo x > out/g16.txt) &", "session": true},
+    {"parallel": [
+      {"id": "G17", "type": "command", "command": "sleep 0.12; head -n 1 shared/g17.txt"},
+      {"id": "G18", "type": "command", "command": "sleep 0.12; head -n 1 shared/g17.txt"}
+    ]},
+    {"parallel": [
+      {"id": "G19", "type": "file_read", "path": "shared/g19.txt"},
+      {"id": "G20", "type": "file_read", "path": "shared/g19.txt"}
+    ]},
+    {"parallel": [
+      {"id": "G21", "type": "file_read", "path": "docs/g21.md"},
+      {"type": "file_read", "path": "docs/g21.md", "hidden": true}
+    ]},
+    {"parallel": [
+      {"id": "G22", "type": "file_write", "path": "out/g22.txt"},
+      {"id": "G23", "type": "file_write", "path": "out/g22.txt.bak"},
+      {"type": "file_write", "path": "out/g22.txt.lock", "hidden": true}
+    ]},
+    {"parallel": [
+      {"id": "G24", "type": "file_edit", "path": "docs/g24.md"},
+      {"id": "G25", "type": "file_read", "path": "docs/g24.md"}
+    ]},
+    {"parallel": [
+      {"id": "G26", "type": "connect", "host": "127.0.0.1", "port": "{port:api}"},
+      {"type": "connect", "host": "127.0.0.1", "port": "{port:api}", "hidden": true}
+    ]},
+    {"parallel": [
+      {"id": "G27", "type": "file_delete", "path": "in/g27/gone.txt"},
+      {"id": "G28", "type": "command", "command": "ls -l in/g27"}
+    ]},
+    {"id": "G29", "type": "command", "argv": ["/usr/bin/env", "-i", "/bin/cat", "in/g29.txt"]},
+    {"id": "G30", "type": "command", "argv": ["/usr/bin/python3", "-c", "open('out/g30.txt', 'w')", "--api-key", "FAKE-KEY-30"]},
+    {"id": "G31", "type": "search", "path": "lib/g31"},
+    {"id": "G32", "type": "command", "command": "cat in"},
+    {"id": "G33", "type": "command", "command": "grep -c x in/g33.txt", "shell": "/bin/bash",
+     "wrapped": "source ./env.sh && eval 'grep -c x in/g33.txt' < /dev/null && pwd -P >| tmp/cwd-g33.txt"},
+    {"id": "G34", "type": "file_write", "path": "linked/g34.txt"},
+    {"id": "G35", "type": "command", "command": "sleep 0.3; /bin/cat in/g35.txt", "background": true},
+    {"id": "G36", "type": "command", "command": "sleep 0.3; /bin/cat in/g35.txt"}
+  ]
+}
