@@ -126,7 +126,10 @@ def histories(draw: st.DrawFn) -> History:
             ends.append((tick(), tid))
 
     rows: list[tuple[int, int, str]] = [(at, tid, "+++ exited with 0 +++") for at, tid in ends]
+    timed = draw(st.booleans())  # strace can add how long each call took
     for call in calls:
+        if timed:
+            call.result += f" <{call.returned - call.made}.000000>"
         call_name = call.text.split("(")[0]
         together = not any(call.made < row[0] < call.returned for row in rows) and not any(
             other is not call
@@ -189,6 +192,9 @@ noisy_line = st.one_of(
                     'chdir("x") = 0',
                     'unlink("y") = 0',
                     "connect(3, NULL, 0) = -1 EFAULT (Bad address)",
+                    "listen(3<socket:[1]>, 5) = 0 <0.1>",
+                    "accept(3<socket:[1]>, NULL, NULL) = 4 <0.1>",
+                    "accept(3<socket:[1]>,  <unfinished ...>",
                 ]
             ),
         ),

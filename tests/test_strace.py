@@ -303,6 +303,69 @@ def test_connections() -> None:
     assert not parser.unparsed
 
 
+V4 = '{sa_family=AF_INET, sin_port=htons(%d), sin_addr=inet_addr("%s")}'
+
+
+def test_listening_is_told_with_the_address_the_socket_was_bound_to() -> None:
+    events, parser = parse(
+        START
+        + f"""
+10 2.0 bind(3<socket:[1]>, {V4 % (80, "0.0.0.0")}, 16) = 0 <0.000050>
+10 2.1 bind(4<socket:[2]>, {V4 % (80, "0.0.0.0")}, 16) = -1 EADDRINUSE (Address in use) <0.1>
+10 2.2 bind(5<socket:[3]>, {V4 % (53, "127.0.0.1")}, 16) = 0 <0.000050>
+10 2.3 vfork() = 11 <0.000050>
+11 2.4 listen(3<socket:[1]>, 5) = 0 <0.000025>
+10 2.5 listen(3<socket:[1]>, 128) = 0 <0.000025>
+10 2.6 listen(4<socket:[2]>, 5) = 0 <0.000025>
+10 2.7 bind(6<socket:[4]>, {{sa_family=AF_UNIX, sun_path="s"}}, 9) = 0 <0.000050>
+10 2.8 listen(6<socket:[4]>, 5) = -1 EADDRINUSE (Address already in use) <0.000025>
+10 2.9 listen(6<socket:[4]>, 5) = 0 <0.000025>
+10 3.0 listen(7, 5) = 0 <0.000025>
+10 3.1 listen(8, 5) = 0 <0.000025>
+"""
+    )
+    assert not parser.unparsed
+    assert [
+        (e.time, e.proc, e.family, e.address, e.port, e.ok) for e in of_type(events, "listen")
+    ] == [
+        (2.4, "11.1", "ipv4", "0.0.0.0", 80, True),  # a child may inherit the socket
+        # 2.5 only changes the length of the queue
+        (2.6, "10.1", None, None, None, True),  # binding failed, so the system picks
+        (2.8, "10.1", "unix", "s", None, False),
+        (2.9, "10.1", "unix", "s", None, True),
+        (3.0, "10.1", None, None, None, True),
+        (3.1, "10.1", None, None, None, True),  # without a note these could be two sockets
+    ]
+    assert not of_type(events, "connect")
+
+
+def test_an_incoming_connection_is_told_when_it_arrives() -> None:
+    peer = V4 % (45330, "10.0.0.7")
+    again = "ERESTARTSYS (To be restarted if SA_RESTART is set)"
+    events, parser = parse(
+        START
+        + f"""
+10 2.0 accept4(3<socket:[1]>, {peer}, [16], SOCK_CLOEXEC) = 4<socket:[2]> <30.500000>
+10 40.0 accept4(3<socket:[1]>,  <unfinished ...>
+10 45.0 <... accept4 resumed>{peer}, [128 => 16], 0) = 5<socket:[3]> <5.000000>
+10 46.0 accept(3<socket:[1]>, NULL, NULL) = 6<socket:[4]> <0.250000>
+10 47.0 accept4(6<socket:[5]>, {{sa_family=AF_UNIX}}, [110 => 2], SOCK_CLOEXEC) = 7<socket:[6]>
+10 48.0 accept4(6, {{sa_family=AF_UNIX, sun_path=@"me"}}, [110 => 5], 0) = 7 <0.000000>
+10 50.0 accept4(3<socket:[1]>, 0x7fff, [16], 0) = -1 EAGAIN (Resource temporarily unavailable) <0.1>
+10 51.0 accept(3<socket:[1]>, 0x7fff, [16]) = ? {again} <1.000000>
+10 52.0 accept4(3<socket:[1]>,  <unfinished ...>
+"""
+    )
+    assert not parser.unparsed
+    assert [(e.time, e.family, e.address, e.port) for e in of_type(events, "accept")] == [
+        (32.5, "ipv4", "10.0.0.7", 45330),
+        (45.0, "ipv4", "10.0.0.7", 45330),
+        (46.25, None, None, None),  # the program did not ask who it was
+        (47.0, "unix", None, None),
+        (48.0, "unix", "@me", None),
+    ]
+
+
 def test_lines_that_make_no_sense_are_counted_not_guessed() -> None:
     events, parser = parse(
         START
@@ -532,3 +595,25 @@ def test_links_show_what_they_lead_to() -> None:
         ("/w/never", "/w/gone", False),
     ]
     assert not parser.unparsed
+
+
+def test_only_a_clean_exit_is_ok() -> None:
+    script = "10 2.0 vfork() = 11\n11 2.1 +++ exited with %s +++\n"
+    for code, ok in (("0", True), ("1", False)):
+        (ended,) = of_type(parse(START + script % code)[0], "process_exit")
+        assert (ended.exit_code, ended.ok) == (int(code), ok)
+
+
+def test_values_strace_could_not_read() -> None:
+    events, parser = parse(
+        START
+        + """
+10 2.0 symlink("a", 0x7ffc) = -1 EFAULT (Bad address)
+10 2.1 connect(3<socket:[1]>, {???}, 16) = -1 EINVAL (Invalid argument)
+10 2.2 execve("/bin/a", ["a", "long"...], 0x7f /* 3 vars */) = 0
+"""
+    )
+    (link,) = of_type(events, "file_link")
+    assert (link.path, link.to_path) == ("a", None)
+    assert parser.unparsed == {"connect": 1}
+    assert of_type(events, "exec")[-1].argv == ("a", "long...")

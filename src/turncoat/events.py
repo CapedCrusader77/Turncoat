@@ -23,6 +23,8 @@ EVENT_TYPES = (
     "file_link",
     "file_delete",
     "connect",
+    "listen",
+    "accept",
 )
 
 

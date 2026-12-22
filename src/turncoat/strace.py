@@ -27,7 +27,8 @@ TRACED_CALLS = (
     *("execve", "execveat", "open", "openat", "openat2", "creat", "truncate"),
     *("rename", "renameat", "renameat2", "unlink", "unlinkat", "rmdir"),
     *("link", "linkat", "symlink", "symlinkat"),
-    *("connect", "chdir", "fchdir", "io_uring_setup"),
+    *("connect", "bind", "listen", "accept", "accept4"),
+    *("chdir", "fchdir", "io_uring_setup"),
 )
 
 _LINE = re.compile(r"(\d+)\s+(\d+\.\d+) (.*)", re.DOTALL)
@@ -47,7 +48,8 @@ _REST = r"[^\"]*?"
 _ARGV = rf"(\[(?:{_TEXT}(?:\.\.\.)?|[^\"\]])*\]|NULL|0x[0-9a-f]+(?: /\* [^*]* \*/)?)"
 _ERROR = r"(?: (E\w+) \(.*\)| \(errno \d+\))?"
 _RESULT = (
-    rf"\)\s+= (\?|-?\d+)(?: <unavailable>)?{_NOTE}{_ERROR}(?: /\* (\d+) in strace's PID NS \*/)?$"
+    rf"\)\s+= (\?|-?\d+)(?: <unavailable>)?{_NOTE}{_ERROR}(?: /\* (\d+) in strace's PID NS \*/)?"
+    r"(?: <(\d+\.\d+)>)?$"  # how long the call took
 )
 
 _PATTERNS = {
@@ -73,7 +75,10 @@ _PATTERNS = {
         "unlinkat": rf"{_FD}, {_STR}, {_REST}",
         "chdir": _STR,
         "fchdir": _FD,
-        "connect": rf"{_FD}, (\{{.*\}}), \d+",
+        **{name: rf"{_FD}, (\{{.*\}}), \d+" for name in ("connect", "bind")},
+        "listen": rf"{_FD}, -?\d+",
+        # A server that is still waiting when it ends leaves only the first argument.
+        **{name: rf"{_FD},\s*(\{{.*\}})?{_REST}" for name in ("accept", "accept4")},
         "io_uring_setup": r".*",
     }.items()
 }
@@ -145,6 +150,8 @@ class StraceParser:
     _halves: dict[int, _Half] = field(default_factory=dict)
     _already_done: set[int] = field(default_factory=set)
     _queue: deque[str] = field(default_factory=deque)
+    # Where each socket was bound, by strace's note for it. None once it is known to be listening.
+    _bound: dict[str, dict[str, Any] | None] = field(default_factory=dict)
     # Lines from IDs that no fork has explained yet.
     _held: dict[int, list[str]] = field(default_factory=dict)
 
@@ -291,7 +298,7 @@ class StraceParser:
         if match is None:
             self.unparsed[name] += 1
             return
-        *args, returned, note, error, real_pid = match.groups()
+        *args, returned, note, error, real_pid, took = match.groups()
         process = self._threads[tid]
         ok = None if returned == "?" else not returned.startswith("-")
 
@@ -316,15 +323,33 @@ class StraceParser:
             return
 
         extra: dict[str, Any] = {"ok": ok, "error": error}
-        if name == "connect":
+        if name in ("connect", "bind"):
             kind = "connect"
             destination = _destination(args[2])
             if destination is None:
                 self.unparsed[name] += 1
                 return
+            if name == "bind":
+                if ok and args[1]:
+                    self._bound[args[1]] = destination
+                return  # only matters if the program then listens
             if destination["family"] == "unspec":
                 return  # this undoes an earlier connect; nothing is contacted
             extra |= destination
+        elif name == "listen":
+            kind = "listen"
+            where = self._bound.get(args[1], {})
+            if where is None:
+                return  # some programs say it twice
+            if ok and args[1]:
+                self._bound[args[1]] = None
+            extra |= where
+        elif name.startswith("accept"):
+            kind = "accept"
+            if not ok:
+                return  # nobody connected
+            time += float(took or 0)  # it may have waited a long time for this
+            extra |= (args[2] and _destination(args[2])) or {}
         elif name in ("execve", "execveat"):
             kind = "exec"
             self.root_ran |= process.id == self.root

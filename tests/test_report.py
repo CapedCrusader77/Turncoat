@@ -23,7 +23,8 @@ def hostile_session() -> Session:
     tape.spawn(1.0, "2.1", "/bin/sh", "-c", HOSTILE)
     tape.add(1.1, "file_write", "2.1", path=f"/w/{HOSTILE}", real_path=HOSTILE)
     tape.add(1.2, "file_rename", "1.1", path=f"/w/{HOSTILE}", to_path=HOSTILE, error=HOSTILE)
-    tape.add(1.3, "connect", "2.1", family=HOSTILE, address=HOSTILE)
+    for kind in ("connect", "listen", "accept"):
+        tape.add(1.3, kind, "2.1", family=HOSTILE, address=HOSTILE)
     actions = [command(HOSTILE, 0.9, 2, HOSTILE), on_path("p", "file_write", 0.9, 2, HOSTILE)]
     links = tape.link(*actions)
     return Session(

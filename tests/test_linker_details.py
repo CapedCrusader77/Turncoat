@@ -309,11 +309,25 @@ PIPELINE = (("sort", "f"), ("uniq", "-c"), ("tee", "g"))
 
 def test_confusion_about_one_action_does_not_spread_to_another() -> None:
     tape = Tape()
-    both = [tape.spawn(1.0, f"{pid}.1", "git", "status") for pid in (2, 3)]
-    other = tape.spawn(1.0, "4.1", "make")
-    links = tape.link(command("a", 0.9, 2, "git status"), command("b", 0.9, 2, "make"))
+    before = tape.spawn(1.0, "2.1", "make")
+    both = [tape.spawn(1.0, f"{pid}.1", "git", "status") for pid in (3, 4)]
+    after = tape.spawn(1.0, "5.1", "build")
+    links = tape.link(
+        command("a", 0.9, 2, "git status"),
+        command("b", 0.9, 2, "make"),
+        command("c", 0.9, 2, "build"),
+    )
     assert [told(links[i]) for i in both] == [(None, "unknown")] * 2
-    assert told(links[other]) == ("b", "certain")
+    assert (told(links[before]), told(links[after])) == (("b", "certain"), ("c", "certain"))
+
+
+def test_an_ordinary_helper_is_not_a_fed_shell() -> None:
+    tape = Tape()
+    tape.spawn(0.1, "2.1", "tool-server")
+    child = tape.spawn(1.0, "3.1", "mystery", parent="2.1")
+    itself = tape.add(1.1, "file_write", "2.1", path="/w/x")
+    links = tape.link(command("a", 0.9, 2, "$X"))
+    assert (told(links[child]), told(links[itself])) == ((None, "unknown"),) * 2
 
 
 @pytest.mark.parametrize("program", [("step",), ("sort", "f"), ("/bin/sh", "-c", "sort f | uniq")])

@@ -31,6 +31,8 @@ happened and `item.link` is which action caused it and how sure we are. All thei
   final tests no "certain" link was wrong, and about 1 in 1,000 "likely" ones were.
 - When several actions fit equally well, the link is `unknown` but `item.link.candidates` names them.
   For two identical commands that may be all you need: whichever it was, it was the same command.
+- `listen` events show a program opening a port, and `accept` events show who then called it. A server's
+  calls belong to the action that started the server, however long ago that was.
 - `file_link` events show a file being given another name. `ln .env notes; cat notes` opens `notes`,
   and for a hard link nothing about that open says `.env`. The baseline rule misses it.
 - Links are made after the session ends and may use later events (a temporary file is linked when it

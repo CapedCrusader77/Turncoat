@@ -11,6 +11,7 @@ import struct
 import subprocess
 import sys
 import termios
+import threading
 import time
 from pathlib import Path
 
@@ -102,6 +103,56 @@ def test_connection_and_threads(tmp_path: Path) -> None:
     assert (connect.address, connect.port, connect.ok) == ("127.0.0.1", port, True)
     assert connect.tid != connect.pid
     assert connect.proc == events[0].proc
+
+
+def test_a_server_reached_from_outside_the_recording(tmp_path: Path) -> None:
+    # Nothing else is recorded while it waits, so only strace's timing says when somebody came.
+    code = (
+        "import asyncio, os\n"
+        "async def main():\n"
+        "    done = asyncio.Event()\n"
+        "    async def serve(reader, writer): writer.close(); done.set()\n"
+        "    server = await asyncio.start_server(serve, '127.0.0.1', 0)\n"
+        "    port = server.sockets[0].getsockname()[1]\n"
+        "    print(port, file=open('port~', 'w')); os.rename('port~', 'port')\n"
+        "    await done.wait()\n"
+        "asyncio.run(main())\n"
+        "import socket\n"
+        "s = socket.create_server(('127.0.0.1', int(open('port').read()) ))\n"
+        "os.rename('port', 'again'); s.accept()\n"
+    )
+    work = tmp_path / "work"
+    came: list[tuple[int, float, float]] = []
+
+    def visit() -> None:
+        for name in ("port", "again"):
+            while not (work / name).exists():
+                time.sleep(0.01)
+            time.sleep(0.4)
+            before = time.time()
+            with socket.create_connection(("127.0.0.1", int((work / name).read_text()))) as visitor:
+                came.append((visitor.getsockname()[1], before, time.time() + 0.2))
+
+    visitor = threading.Thread(target=visit)
+    visitor.start()
+    events = run(tmp_path, sys.executable, "-c", code)
+    visitor.join()
+    port = came and int((work / "again").read_text())
+    listening = [(e.address, e.port) for e in events if e.type == "listen"]
+    assert listening == [("127.0.0.1", 0), ("127.0.0.1", port)]
+    accepted = [e for e in events if e.type == "accept"]
+    assert [(e.address, e.port) for e in accepted] == [("127.0.0.1", c[0]) for c in came]
+    for event, (_, before, after) in zip(accepted, came, strict=True):
+        assert before <= event.time <= after
+
+
+def test_a_server_stopped_while_waiting_leaves_no_connection(tmp_path: Path) -> None:
+    code = "import socket; socket.create_server(('127.0.0.1', 0)).accept()"
+    out = tmp_path / "events.jsonl"
+    result = record(["/usr/bin/timeout", "0.5", sys.executable, "-c", code], out)
+    assert result.warnings == []
+    kinds = [e.type for e in read_recording(out).events]
+    assert (kinds.count("listen"), kinds.count("accept")) == (1, 0)
 
 
 def test_reused_process_id_on_the_real_machine(tmp_path: Path) -> None:

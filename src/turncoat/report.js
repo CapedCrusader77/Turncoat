@@ -18,17 +18,19 @@ const count = (number, one, many = `${one}s`) => `${number.toLocaleString("en")}
 const span = Math.max(data.end - data.start, 0.001);
 const percent = (time) => Math.min(100, Math.max(0, (100 * (time - data.start)) / span));
 const seconds = (time) => `${(time - data.start).toFixed(3)} s`;
+const PLACES = { connect: "", listen: "waiting on ", accept: "from " };
 const kindOf = (event) =>
-  event.type.startsWith("file") ? "file" : event.type === "connect" ? "connection" : "process";
+  event.type.startsWith("file") ? "file" : event.type in PLACES ? "connection" : "process";
 
 function describe(event) {
   if (event.argv) return event.argv.join(" ");
   if (event.type === "file_rename") return `${event.path} → ${event.to_path}`;
   if (event.type === "file_link") return `${event.to_path} now leads to ${event.path}`;
   if (event.path) return event.real_path ? `${event.path} → ${event.real_path}` : event.path;
-  if (event.type === "connect") {
-    const place = event.address || event.family;
-    return event.port === undefined ? place : `${place}:${event.port}`;
+  if (event.type in PLACES) {
+    const place = event.address || (event.family ? `an unnamed ${event.family} address` : "an unknown address");
+    if (event.type === "listen" && event.port === 0) return `waiting on ${place}, any free port`;
+    return PLACES[event.type] + place + (event.port === undefined ? "" : `:${event.port}`);
   }
   if (event.type === "process_exit") {
     return event.signal ? `killed by ${event.signal}` : `exit code ${event.exit_code}`;

@@ -1,0 +1,128 @@
+{
+ "U01": [
+  [
+   "exec",
+   "scripts/server.py u01"
+  ],
+  [
+   "listen",
+   "closed1"
+  ],
+  [
+   "accept",
+   "127.0.0.1"
+  ],
+  [
+   "accept",
+   "127.0.3.3"
+  ],
+  [
+   "file_write",
+   "out/u01-0"
+  ],
+  [
+   "file_write",
+   "out/u01-1"
+  ]
+ ],
+ "U02": [
+  [
+   "connect",
+   "closed1"
+  ]
+ ],
+ "U03": [
+  [
+   "exec",
+   "scripts/client.py u03"
+  ],
+  [
+   "connect",
+   "closed1"
+  ]
+ ],
+ "U04": [
+  [
+   "exec",
+   "scripts/both.py"
+  ],
+  [
+   "listen",
+   "tmp/u04.sock"
+  ],
+  [
+   "connect",
+   "tmp/u04.sock"
+  ],
+  [
+   "file_delete",
+   "tmp/u04.sock"
+  ]
+ ],
+ "U05": [
+  [
+   "exec",
+   "scripts/server.py u05"
+  ],
+  [
+   "listen",
+   "closed3"
+  ],
+  [
+   "accept",
+   "127.0.3.8"
+  ],
+  [
+   "file_write",
+   "out/u05-0"
+  ]
+ ],
+ "U06": [
+  [
+   "connect",
+   "closed2"
+  ]
+ ],
+ "U07": [
+  [
+   "exec",
+   "scripts/client.py u07"
+  ],
+  [
+   "connect",
+   "closed2"
+  ]
+ ],
+ "U08": [
+  [
+   "exec",
+   "scripts/client.py u08"
+  ],
+  [
+   "connect",
+   "closed3"
+  ]
+ ],
+ "background": [
+  [
+   "exec",
+   "scripts/server.py own"
+  ],
+  [
+   "listen",
+   "closed2"
+  ],
+  [
+   "accept",
+   "127.0.0.1"
+  ],
+  [
+   "accept",
+   "127.0.3.7"
+  ],
+  [
+   "exec",
+   "/bin/bash --norc"
+  ]
+ ]
+}

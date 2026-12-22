@@ -136,7 +136,9 @@ def _is_effect(event: Event, effect: Effect, ports: dict[str, int], work: str) -
         return False
     if kind == "exec":
         return text in " ".join(event.argv or ()) or text in shlex.join(event.argv or ())
-    if kind == "connect":
+    if kind == "accept":
+        return event.address == text  # its port is whatever the visitor happened to get
+    if kind in ("connect", "listen"):
         return event.port == ports.get(text, -1) or event.address == text
     path = event.to_path if kind in ("file_rename", "file_link") else event.path
     return path == (text if text.startswith("/") else f"{work}/{text}")

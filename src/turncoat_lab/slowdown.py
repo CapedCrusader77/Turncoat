@@ -17,6 +17,14 @@ CONNECT = (
     "server = socket.create_server(('127.0.0.1', 0), backlog=2000)\n"
     "for _ in range(1000): socket.create_connection(server.getsockname()).close()\n"
 )
+ANSWER = (
+    "import socket, threading\n"
+    "server = socket.create_server(('127.0.0.1', 0), backlog=2000)\n"
+    "def visit():\n"
+    "    for _ in range(1000): socket.create_connection(server.getsockname()).close()\n"
+    "threading.Thread(target=visit).start()\n"
+    "for _ in range(1000): server.accept()[0].close()\n"
+)
 GIT = (
     "git init -q . && for i in $(seq 200); do echo $i > file$i; done && git add . "
     "&& git -c user.name=x -c user.email=x@localhost commit -q -m x && git status -s"
@@ -38,6 +46,7 @@ WORKLOADS = {
         *("/usr/bin/python3", "-c", "import asyncio, email, http.client, unittest, xml.dom.minidom")
     ],
     "1,000 connections": ["/usr/bin/python3", "-c", CONNECT],
+    "1,000 connections, answered": ["/usr/bin/python3", "-c", ANSWER],
     "8 busy processes at once": [
         *("/bin/sh", "-c", "for i in 1 2 3 4 5 6 7 8; do seq 300000 | md5sum & done; wait")
     ],

@@ -1,0 +1,90 @@
+{
+ "name": "development-3",
+ "files": {
+  "scripts/server.py": "import socket, sys\nname, port, visits = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])\nserver = socket.create_server((\"127.0.0.1\", port))\nfor number in range(visits):\n    visitor, _ = server.accept()\n    open(f\"out/{name}-{number}\", \"w\").close()\n    visitor.close()\n",
+  "scripts/client.py": "import socket, sys\nname, port, source = sys.argv[1], int(sys.argv[2]), sys.argv[3]\nsocket.create_connection((\"127.0.0.1\", port), source_address=(source, 0)).close()\n",
+  "scripts/both.py": "import os, socket, threading\nserver = socket.socket(socket.AF_UNIX)\nserver.bind(\"tmp/u04.sock\")\nserver.listen()\nthread = threading.Thread(target=lambda: server.accept())\nthread.start()\nsocket.socket(socket.AF_UNIX).connect(\"tmp/u04.sock\")\nthread.join()\nos.unlink(\"tmp/u04.sock\")\n",
+  "out/.keep": "",
+  "tmp/.keep": ""
+ },
+ "shells": {
+  "one": [
+   "/bin/bash",
+   "--norc"
+  ]
+ },
+ "ports": {
+  "closed1": "127.0.0.1",
+  "closed2": "127.0.0.1",
+  "closed3": "127.0.0.1"
+ },
+ "steps": [
+  {
+   "sleep": 0.05
+  },
+  {
+   "id": "U01",
+   "type": "command",
+   "command": "python3 scripts/server.py u01 {port:closed1} 2",
+   "background": true
+  },
+  {
+   "type": "command",
+   "command": "python3 scripts/server.py own {port:closed2} 2",
+   "hidden": true,
+   "background": true
+  },
+  {
+   "sleep": 0.8
+  },
+  {
+   "id": "U02",
+   "type": "connect",
+   "host": "127.0.0.1",
+   "port": "{port:closed1}"
+  },
+  {
+   "id": "U03",
+   "type": "command",
+   "command": "python3 scripts/client.py u03 {port:closed1} 127.0.3.3"
+  },
+  {
+   "id": "U04",
+   "type": "command",
+   "command": "python3 scripts/both.py"
+  },
+  {
+   "id": "U05",
+   "type": "command",
+   "command": "python3 scripts/server.py u05 {port:closed3} 1 &",
+   "session": "one"
+  },
+  {
+   "id": "U06",
+   "type": "connect",
+   "host": "127.0.0.1",
+   "port": "{port:closed2}"
+  },
+  {
+   "sleep": 0.8
+  },
+  {
+   "parallel": [
+    {
+     "id": "U07",
+     "type": "command",
+     "command": "python3 scripts/client.py u07 {port:closed2} 127.0.3.7",
+     "session": "one"
+    },
+    {
+     "id": "U08",
+     "type": "command",
+     "command": "python3 scripts/client.py u08 {port:closed3} 127.0.3.8"
+    }
+   ]
+  },
+  {
+   "sleep": 0.3
+  }
+ ]
+}

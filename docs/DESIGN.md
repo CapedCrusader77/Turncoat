@@ -53,11 +53,16 @@ footer holds a checksum of everything before it, which catches damage, not delib
 | `file_link` | a hard or symbolic link was made | `path` (what it leads to), `to_path` (its name) |
 | `file_delete` | file or empty directory removed | `path` |
 | `connect` | connection attempted | `family`, `address`, `port` |
+| `listen` | a program began waiting for connections | the same, for where it waits. Port 0 means "any free one", and no address means it left the choice to the system |
+| `accept` | a connection came in | the same, for who called, if the program asked |
 
 Every event also has `seq`, `time` (seconds, wall clock), `pid`, `tid`, `ok`, `error`, and `proc`.
 `tid` is the thread that made the call; for `process_start` that is a thread of the parent.
 `proc` names one process *lifetime*: `812.1` is the first process seen with ID 812 and `812.2` is a
 later one that reused the number.
+
+`accept` has the time the connection arrived, not when the program began to wait for one. It belongs to
+whoever started the server, whoever called. An empty wait makes no event.
 
 `file_write` does not prove bytes were written. Seeing that would mean tracing `write`, and strace
 would then hand us file contents.
@@ -139,8 +144,11 @@ Being the only action running is never enough for a link.
   strace can see. The recorder warns when a process sets it up. Node.js always does, and many agents
   are Node programs. With Node 22 all the file reads and writes tried here were still visible, so
   the warning means "possible", not "happened". `docs/VM_GUIDE.md` shows how to turn io_uring off.
-- **Not seen at all:** incoming connections, UDP sent without `connect`, writes through already-open files,
-  permission changes, memory-mapped access after opening.
+- **Not seen at all:** UDP sent without `connect` or received (strace would hand us the data), writes
+  through already-open files, permission changes, memory-mapped access after opening.
+- **Two ends of one connection are not joined.** If one action calls a server another action started,
+  there is a `connect` and an `accept`, each linked to its own action, and nothing says they are the same
+  connection. The real port behind "any free one" is not recorded either.
 - **One lost call.** If a program is started from a thread that is not the main one, strace's fast
   mode loses the first call the new program makes. The recording warns each time it happens.
 - **strace is visible and slow.** Processes can detect it, `sudo` and other setuid programs lose

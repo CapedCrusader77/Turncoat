@@ -26,3 +26,5 @@ Choices made without asking, newest last. "Check" marks ones worth a second look
 | 20 | A second development set, and linker 5 | Wrapped commands and long-lived shells were the largest weakness. I had seen finals 3 and 4 when choosing this, and say so in the results. Finals 5 and 6 were written after the linker was frozen | yes |
 | 21 | **Items 5 to 7 still skipped, although finals 5 and 6 meet the target** | The condition for bringing them back was fixed in advance and was not met. Changing it afterwards would defeat its purpose. It is your decision now | **yes** |
 | 22 | When a saved result and a corrected one differ, the lower one is the headline | Answer keys have had gaps in both directions | |
+| 23 | Record `listen` and `accept`, with the same `connect` fields | Incoming connections were the largest listed blind spot strace could still reach without showing data. The linker needed no change: it goes by who started the server | |
+| 24 | UDP without `connect` stays unrecorded | strace shows those calls only together with the data being sent, and the brief forbids handling that. Another kind of tracer could do it | |

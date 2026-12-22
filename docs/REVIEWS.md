@@ -203,6 +203,6 @@ Searched every tracked file and the whole history for personal details, machine 
 anything shaped like a real credential. **Nothing found.** The README example and screenshot were made
 again with the final code.
 
-Rounds 13 to 18 found nothing important, six in a row. The reviews stop here. What remains in the list of
-known weaknesses cannot be solved with strace (hand-offs, identical twins), would mean reading network
-data (UDP), or needs the owner's decision or a real agent.
+Rounds 13 to 18 found nothing important, six in a row. I first wrote here that everything left in the
+list of known weaknesses was out of reach. **That was wrong about incoming connections:** strace can show
+them without showing any data. That is the next piece of work (Part 4 item 10).

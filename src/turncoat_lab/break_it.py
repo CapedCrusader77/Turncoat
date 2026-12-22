@@ -7,6 +7,7 @@ import copy
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -90,8 +91,34 @@ def _without_one_alternative(pattern: str) -> Iterator[tuple[str, str]]:
         yield "|".join(parts[:index] + parts[index + 1 :]), part
 
 
-def break_module(module: str, tests: list[str], workers: int) -> tuple[int, list[str]]:
-    """Returns how many faults were tried and descriptions of those no test noticed."""
+HANGS = "it hangs"
+
+# A fault can make a loop endless and fill the memory. The first limit counts memory really in use:
+# limiting addresses instead (--as) makes healthy programs with many threads hang. The second stops
+# a loop even if this program is gone by then.
+LIMITS = ["prlimit", f"--data={1_500_000_000}", "--cpu=60"]
+
+
+def _run(command: list[str], environment: dict[str, str], seconds: float) -> str:
+    """What the tests say. Empty if they pass. Leaves nothing running."""
+    with subprocess.Popen(
+        [*LIMITS, *command],
+        env=environment,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        errors="replace",
+        start_new_session=True,
+    ) as process:
+        try:
+            said, _ = process.communicate(timeout=seconds)
+        except subprocess.TimeoutExpired:
+            os.killpg(process.pid, signal.SIGKILL)
+            return HANGS
+    return "" if process.returncode == 0 else said[-2500:] or "it ended without a word"
+
+
+def break_module(module: str, tests: list[str], workers: int) -> tuple[int, list[str], list[str]]:
+    """How many faults were tried, those no test noticed, and those that made the tests hang."""
     source = Path(__file__).parent.parent
     original = (source / "turncoat" / f"{module}.py").read_text(encoding="utf-8")
     tried = [(name, ast.unparse(broken)) for name, broken in faults(ast.parse(original))]
@@ -101,23 +128,17 @@ def break_module(module: str, tests: list[str], workers: int) -> tuple[int, list
         with tempfile.TemporaryDirectory() as folder:
             shutil.copytree(source / "turncoat", Path(folder, "turncoat"))
             Path(folder, "turncoat", f"{module}.py").write_text(text, encoding="utf-8")
-            # A fault can make a loop endless, so limit memory as well as time.
-            command = ["prlimit", f"--as={1_500_000_000}", sys.executable, "-m", "pytest", "-x"]
-            command += ["-q", "-p", "no:cacheprovider", "--hypothesis-seed=0", *tests]
+            command = [sys.executable, "-m", "pytest", "-x", "-q", "-p", "no:cacheprovider"]
+            command += ["--hypothesis-seed=0", *tests]
             environment = os.environ | {"PYTHONPATH": folder, "PYTHONDONTWRITEBYTECODE": "1"}
-            try:
-                done = subprocess.run(
-                    command, env=environment, capture_output=True, errors="replace", timeout=60
-                )
-            except subprocess.TimeoutExpired:
-                return "it hangs"
-        return "" if done.returncode == 0 else done.stdout[-2000:] + done.stderr[-500:]
+            return _run(command, environment, 60)
 
     # Without this, tests that fail for some other reason would seem to notice every fault.
     if complaint := notice(ast.unparse(ast.parse(original))):
         raise SystemExit(f"The tests fail before anything is broken:\n{complaint}")
 
     with ThreadPoolExecutor(workers) as pool:
-        noticed = pool.map(notice, [text for _, text in tried])
-        names = [name for name, _ in tried]
-        return len(tried), [n for n, complaint in zip(names, noticed, strict=True) if not complaint]
+        said = list(pool.map(notice, [text for _, text in tried]))
+    unnoticed = [name for (name, _), words in zip(tried, said, strict=True) if not words]
+    hung = [name for (name, _), words in zip(tried, said, strict=True) if words == HANGS]
+    return len(tried), unnoticed, hung

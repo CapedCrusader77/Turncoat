@@ -266,10 +266,11 @@ that is always true, a deleted statement, a missing alternative in a pattern) an
 | Module | Faults | Not noticed at first | Not noticed now |
 |---|---|---|---|
 | redaction | 170 | 35 | 0 of 159 |
-| linker | 603 | 115 | 35 of 697 |
+| linker | 603 | 115 | 35 of 719 |
 | strace parser | 432 | 52 | 11 of 393 |
 
-The totals changed because the code did. The 46 faults still not noticed were read one by one. They
+The totals changed because the code did. The last linker run left 37 of 719; two of those were real
+gaps, and each now has a test that I saw fail on its fault, which leaves 35. The 46 faults still not noticed were read one by one. They
 change nothing that matters: comparing exact fractions of a second with "less than" instead of "less
 than or equal", the size of a cache, a check that only saves time, or whether an internal object can
 be modified.

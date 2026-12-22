@@ -80,9 +80,9 @@ def _degrade(args: argparse.Namespace) -> int:
 
 
 def _break(args: argparse.Namespace) -> int:
-    tried, survivors = break_module(args.module, args.tests, args.workers)
-    print("\n".join(survivors))
-    print(f"{args.module}: {tried} faults tried, {len(survivors)} not noticed")
+    tried, survivors, hung = break_module(args.module, args.tests, args.workers)
+    print("\n".join(survivors + [f"Only noticed because the tests hung: {name}" for name in hung]))
+    print(f"{args.module}: {tried} faults tried, {len(survivors)} not noticed, {len(hung)} hung")
     return 0
 
 
