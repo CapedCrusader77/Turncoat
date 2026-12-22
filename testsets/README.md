@@ -40,3 +40,4 @@ neither.
 | `25-worse-logs-development-2-linker6.json` | `b434e3c` | development-2, 5 recordings, worse logs |
 | `26-repeat-busy-development.json` | `b434e3c` | 10 runs, busy |
 | `27-repeat-busy-development-2.json` | `b434e3c` | 10 runs, busy |
+| `28-final-8-random-9000-linker7.json` | `dc0b0ff` | final-8: 40 random sessions, seeds 9000 to 9039, run once |

@@ -155,6 +155,22 @@ at the same moment, which is meant to fool the linker. They went through the rea
 Nearly 9 in 10 of the misses are actions that housekeeping copied exactly, where "unknown" is the right
 answer. Most of the rest are script files containing only shell built-ins.
 
+### The final test of the final code
+
+The last change to the linker made it faster on very deep process trees (linker 7, `dc0b0ff`). It gave the
+same link for each of 221,165 events in 129 recordings as linker 6. The rule asks for a new final test all
+the same: 40 more random sessions, 1,000 actions, from seeds never used before, run once.
+
+| | |
+|---|---|
+| Caused events linked | 43,652 of 45,916 (**95.1%**). By session: 74% to 100% |
+| Declared effects linked | 1,915 of 1,992 (96.1%) |
+| Wrong "certain" links | **0 of 25,064** |
+| Wrong "likely" links | 14 of 18,602 (0.08%), all housekeeping copies of a read or a connection |
+
+One declared effect was "never recorded". It never happened: a housekeeping copy of the same command
+moved the file first, so the action's own command stopped early.
+
 ### All final sets together
 
 | Set | Linker | Caused events linked | Wrong "certain" |
@@ -166,8 +182,9 @@ answer. Most of the rest are script files containing only shell built-ins.
 | final-5 | 5 | 91.0% | 0/525 |
 | final-6 | 5 | 91.6% | 0/755 |
 | final-7 | 6 | 94.2% | 0/1216 |
+| final-8, random | 7 | 95.1% | 0/25064 |
 
-**0 of 7,600 "certain" links were wrong.** The percentages are not a trend line. The sets differ in
+**0 of 32,664 "certain" links were wrong.** The percentages are not a trend line. The sets differ in
 difficulty, and I wrote both the sets and the linker.
 
 ## Repeated measurements
