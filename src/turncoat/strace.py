@@ -34,7 +34,11 @@ TRACED_CALLS = (
 _LINE = re.compile(r"(\d+)\s+(\d+\.\d+) (.*)", re.DOTALL)
 _CALL = re.compile(r"(\w+)\((.*)", re.DOTALL)
 _RESUMED = re.compile(r"<\.\.\. (\w+) resumed>(.*)", re.DOTALL)
-_NEVER_RAN = re.compile(r"(?:<\.\.\. )?\?+(?:\(| resumed>)")
+# A process killed as it entered a call, or before it did anything. strace then has no call to name,
+# and prints question marks or a meaningless number. All calls we ask for have names.
+_NEVER_RAN = re.compile(
+    r"(?:<\.\.\. )?\?+(?:\(| resumed>)|syscall_0x[0-9a-f]+\(.*<unfinished \.\.\.>$"
+)
 _EXITED = re.compile(r"\+\+\+ (?:exited with (\d+)|killed by (\w+)(?: \(core dumped\))?) \+\+\+")
 _PID_CHANGED = re.compile(r" <pid changed to (\d+) \.\.\.>$")
 _UNFINISHED = re.compile(r"\s*<unfinished \.\.\.>$")
@@ -192,7 +196,7 @@ class StraceParser:
 
     def _line(self, tid: int, time: float, body: str) -> None:
         if _NEVER_RAN.match(body):
-            return  # killed on the way into a call: strace cannot name it, and the kernel skips it
+            return
         if resumed := _RESUMED.fullmatch(body):
             if tid in self._already_done and resumed[1].startswith("execve"):
                 self._already_done.remove(tid)

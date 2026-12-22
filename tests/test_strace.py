@@ -617,3 +617,20 @@ def test_values_strace_could_not_read() -> None:
     assert (link.path, link.to_path) == ("a", None)
     assert parser.unparsed == {"connect": 1}
     assert of_type(events, "exec")[-1].argv == ("a", "long...")
+
+
+def test_a_process_killed_before_it_did_anything() -> None:
+    # Seen on a busy machine. The number is not a call. It happens to be the process's own ID.
+    events, parser = parse(
+        START
+        + """
+10 2.0 clone(child_stack=NULL, flags=SIGCHLD, child_tidptr=0x7f) = 18350 <0.000089>
+18350 2.1 syscall_0x47ae(0x1200000, 0, 0, 0x7f49c6f70a10, 0, 0x7 <unfinished ...>
+18350 2.2 +++ killed by SIGKILL +++
+10 2.3 syscall_0x999(0, 0, 0) = 0 <0.000001>
+"""
+    )
+    assert [e.type for e in events] == ["exec", "process_start", "process_exit"]
+    assert parser.unparsed == {
+        "syscall_0x999": 1
+    }  # but one that returned is a mystery worth telling
