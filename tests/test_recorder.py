@@ -191,6 +191,24 @@ def test_full_disk_is_reported_and_the_program_carries_on(tmp_path: Path) -> Non
     assert (tmp_path / "finished").read_text() == "a\n"
 
 
+@pytest.mark.parametrize(
+    "attack",
+    [
+        "/bin/sed -i s/secret/public/ $F",
+        "/bin/rm $F",
+        "/bin/cp $F copy; /bin/mv copy $F",
+        "/usr/bin/head -c 200000 /dev/zero >> $F",
+        ": > $F",
+    ],
+)
+def test_tampering_with_the_recording_is_noticed(tmp_path: Path, attack: str) -> None:
+    out = tmp_path / "events.jsonl"
+    # Enough events before the attack for some of them to have reached the disk.
+    script = f"i=0; while [ $i -lt 40 ]; do /bin/true secret; i=$((i+1)); done; F={out}; {attack}"
+    with pytest.raises(TurncoatError, match="was changed while it was being recorded"):
+        record(["/bin/sh", "-c", script], out, cwd=tmp_path)
+
+
 def test_ctrl_c_reaches_the_program_and_not_the_recorder(tmp_path: Path) -> None:
     script = (
         "trap 'echo x > cleaned; exit 5' INT; echo x > ready; while :; do /bin/sleep 0.05; done"

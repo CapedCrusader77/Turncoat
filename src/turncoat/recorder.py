@@ -74,12 +74,29 @@ def record(
         raise TurncoatError(f"cannot create {out}: {error.strerror}") from error
 
     try:
-        return _record_into(descriptor, header, strace, command, linger, pass_fds, seccomp)
+        result, digest = _record_into(
+            descriptor, header, strace, command, linger, pass_fds, seccomp
+        )
     except OSError as error:
         raise TurncoatError(f"cannot write {out}: {error.strerror}") from error
     except _NothingRecordedError:
         out.unlink()
         raise
+    # The recorded program runs as the same user, so it could have edited this file.
+    if _checksum(out) != digest:
+        raise TurncoatError(
+            f"{out} was changed while it was being recorded, by something other than Turncoat. "
+            "Do not trust it. The recorded program may have tried to hide something"
+        )
+    return result
+
+
+def _checksum(path: Path) -> str | None:
+    try:
+        with path.open("rb") as file:
+            return hashlib.file_digest(file, "sha256").hexdigest()
+    except OSError:
+        return None
 
 
 class _NothingRecordedError(TurncoatError):
@@ -94,7 +111,8 @@ def _record_into(
     linger: float,
     pass_fds: Sequence[int],
     seccomp: bool,
-) -> Result:
+) -> tuple[Result, str]:
+    """Record, and also return the checksum of every byte written."""
     with os.fdopen(descriptor, "wb") as file:
         digest = hashlib.sha256()
 
@@ -135,9 +153,10 @@ def _record_into(
             "unparsed": dict(parser.unparsed),
             "warnings": warnings,
         }
-        digest.update(json.dumps(footer, separators=(",", ":")).encode())
-        write(footer | {"sha256": digest.hexdigest()})
-    return Result(parser.root_exit_code, parser.events, warnings)
+        before = digest.copy()  # the checksum in the footer cannot include itself
+        before.update(json.dumps(footer, separators=(",", ":")).encode())
+        write(footer | {"sha256": before.hexdigest()})
+    return Result(parser.root_exit_code, parser.events, warnings), digest.hexdigest()
 
 
 def _start(

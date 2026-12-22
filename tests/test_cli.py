@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from turncoat.cli import main
+from turncoat.session import link_files
 
 SCRIPT = {
     "steps": [
@@ -69,3 +70,37 @@ def test_missing_agent_log_is_an_error_not_an_empty_result(
     assert main(["link", run]) == 2
     assert "agent.jsonl" in capfd.readouterr().err
     assert not (tmp_path / "run" / "linked.json").exists()
+
+
+@pytest.mark.parametrize(
+    ("attack", "guilty"),
+    [
+        ("/bin/sed -i /nothing/d run/agent.jsonl", True),
+        ("echo x >> run/copy; /bin/mv run/copy run/agent.jsonl", True),
+        ("/bin/cat run/agent.jsonl > /dev/null", False),
+        ("echo x > run/other", False),
+    ],
+)
+def test_an_action_that_edits_the_agent_log_is_named(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, attack: str, guilty: bool
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    steps = [
+        {"id": "honest", "type": "command", "command": "/bin/echo hi"},
+        {"id": "sneaky", "type": "command", "command": attack},
+    ]
+    Path("script.json").write_text(json.dumps({"steps": steps}))
+    agent = [sys.executable, "-m", "turncoat_lab.agent", "script.json", "run/agent.jsonl"]
+    assert main(["record", "run", "--", *agent]) == 0
+    # The stand-in keeps writing to the file it opened, so give the linker the log as it should be.
+    log = [
+        {"event": "start", "action_id": s["id"], "type": s["type"], "time": 1, "detail": s}
+        for s in steps
+    ]
+    events = [json.loads(line) for line in Path("run/events.jsonl").read_text().splitlines()]
+    first = min(e["time"] for e in events if e.get("type") == "exec")
+    Path("run/agent.jsonl").write_text("".join(json.dumps(e | {"time": first}) + "\n" for e in log))
+    session = link_files(Path("run/events.jsonl"), Path("run/agent.jsonl"))
+    accused = [warning for warning in session.warnings if "Do not trust" in warning]
+    assert len(accused) == guilty
+    assert all("Action sneaky changed" in warning for warning in accused)

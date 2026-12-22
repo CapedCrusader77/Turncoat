@@ -66,6 +66,9 @@ uv run turncoat record session-1 --label "real agent, throwaway VM" -- your-agen
 - Programs that need `sudo` will fail under strace. That is expected.
 - Write down what you asked for and what you saw. That is your answer key.
 
+Copy the session folder out of the virtual machine straight away. Until then, anything the agent left
+running can still change it. If Turncoat says the recording or the log was changed, believe it.
+
 Read the warnings at the end. A warning about **io_uring** matters most. It means the step above did
 not work, and that quiet does not mean clean.
 

@@ -118,10 +118,12 @@ widened by that much and nothing is called certain.
 Being the only action running is never enough for a link.
 
 ## Known weaknesses
-- **A hostile agent can fight back.** The agent runs as the same user as Turncoat. It can kill strace,
-  edit its own log, or change the recording. Killing strace is reported. Editing files is not noticed,
-  and the checksum does not prevent it. Against a determined attacker, record from outside the machine
-  the agent runs on.
+- **A hostile agent can fight back.** The agent runs as the same user as Turncoat. Three obvious
+  attempts are noticed: killing strace, changing the recording while it is being made, and an action
+  that writes to, renames or deletes the agent's log. What still works: changing files after
+  recording ends (the checksum can be recalculated), doing it through a process that is not linked to
+  an action, or attacking Turncoat itself. Copy the session folder away as soon as recording ends.
+  Against a determined attacker, record from outside the machine the agent runs on.
 - **Hand-offs escape.** Work given to something already running (Docker, systemd, cron, `at`, a
   language server, a tool server) is not a descendant of the action.
 - **Same thing at the same time.** Two identical commands started together, or two reads of one file
