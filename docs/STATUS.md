@@ -27,9 +27,9 @@ Each item gets its "done" line here before work on it starts.
   committed; a new final set at least as hard as development is written after that and run once; the
   old result is still shown.
   *Result: no wrong "certain" links, but final-2 links 88.1% and the target is 90%.*
-- [ ] **5, 6, 7 are skipped for now** under the owner's rule, because final-2 misses the target. They
-  come back only if both of the next two final sets (Part 4 item 2) meet both targets. Fixed on
-  2026-12-22 before those sets were written.
+- [ ] **5, 6, 7 are skipped** under the owner's rule, because final-2 misses the target. They were to
+  come back only if both of the next two final sets (Part 4 item 2) met both targets. That was fixed
+  before those sets were written. *Neither did: 76.8% and 84.7%. So they stay skipped.*
 - [x] **2 Stress it.** Done when: tests cover 10,000+ events, 50 parallel processes, truncated and
   missing logs on both sides, clocks that differ, odd file names and corrupted input; each either
   gives correct links, or a warning or error a person can act on; none produces a wrong "certain"
@@ -71,7 +71,7 @@ important.
 1. [x] **Repeat the linking measurements.** At least 10 recordings of the development set on an idle
    machine and 10 on a machine kept busy by a CPU and disk load. Report minimum, median and maximum
    for links correct and for wrong "certain" links, by event type. Every run is counted, including bad ones.
-2. **Two more final sets.** Both contain wrapped commands, long-lived shells, PID namespaces and
+2. [x] **Two more final sets.** Both contain wrapped commands, long-lived shells, PID namespaces and
    many threads, in shapes not used before. Linker commit noted first, each set run once, results
    files never overwritten, all results in the report, nothing tuned afterwards.
 3. **Dependence on the agent log.** The same recordings linked with: no commands or paths; times

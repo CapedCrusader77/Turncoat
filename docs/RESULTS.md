@@ -47,6 +47,42 @@ long-lived shell within a millisecond of the agent's next command.
 
 The 2% limit on wrong "certain" links holds everywhere.
 
+## Linker 3 (`0fccfb4`)
+
+Changed since linker 2: the clock check, and the fixes from review rounds 1 to 4, which made it more
+careful. Two new final sets, with shapes the owner chose: wrapped commands, long-lived shells, PID
+namespaces and many threads. Each was run once and nothing was tuned afterwards.
+
+| Set | Actions | Caused events linked | Declared effects linked | Wrong "certain" links | Background left alone |
+|---|---|---|---|---|---|
+| development | 40 | 1190/1338 (88.9%) **misses target** | 70/76 (92.1%) | 0/938 | 4505/4505 |
+| final-3, run once | 36 | 1782/2320 (**76.8%**) **misses target** | 75/93 (80.6%) | 0/1157 | 466/466 |
+| final-4, run once | 37 | 1740/2055 (**84.7%**) **misses target** | 74/87 (85.1%) | 0/1237 | 341/341 |
+
+**These two rows are lower than the saved result files say** (79.1% and 86.1%). The answer keys forgot
+to mention two programs, so the scorer took 99 missed events for background. The new counter for
+"assumed background" exposed it. One more event was linked correctly but scored as wrong. The table has
+the corrected numbers, and the files are left as they were.
+
+Not completely blind: checking the answer key of final-3, before linking, exposed a recorder bug with
+programs started from a thread (action H25). That was fixed before the run.
+
+Where the 853 missed events went:
+
+| Cause | Events | |
+|---|---|---|
+| Twins: identical commands started together | 292 | Impossible from this evidence |
+| Several commands fed to long-lived shells at once, or within a millisecond | 344 | The log and the shell do not say which is which |
+| The agent put the command in a script file and ran that | 158 | The arguments no longer show the command |
+| The agent ran the same command for itself at the same time | 59 | Correctly left undecided |
+
+What worked: PID namespaces, programs with up to 64 threads, and every wrapper that kept the command
+in its arguments. Most work in long-lived shells was linked too, as "likely".
+
+**In every final set so far, 0 of 5,104 "certain" links were wrong.** With that many, the true rate
+under these conditions is very probably below 0.1%. The links within a set are not independent, so
+treat that as a rough guide, and the conditions are simulated.
+
 ## Recording slowdown
 
 Ten rounds, random order, on a 4-CPU cloud VM. "Times slower" is the median, with lowest and highest.

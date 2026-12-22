@@ -21,3 +21,5 @@ Choices made without asking, newest last. "Check" marks ones worth a second look
 | 15 | Use strace's seccomp mode. After recording ends, strace stays attached to processes left behind, with its output discarded | Up to 200 times less slowdown, and leftover processes keep working. The cost is one idle strace per recording until those processes end | yes |
 | 16 | Refuse to link when the clocks clearly differ; never correct them silently | A wrong correction would create confident wrong links | |
 | 17 | The recording has a checksum | One flipped digit could otherwise move a link. It is not protection against tampering | |
+| 18 | Final-3 and final-4 are reported with corrected numbers, lower than their saved files | The answer keys had two gaps that hid 99 misses. The files stay as they were run | |
+| 19 | Items 5 to 7 stay skipped | Both new final sets miss the 90% target, which was the condition written down beforehand | **yes** |

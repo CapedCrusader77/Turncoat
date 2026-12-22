@@ -20,3 +20,5 @@ neither.
 | `05-slowdown.json` | `2392ac6` | recording slowdown, not a test set |
 | `06-repeat-idle.json` | `63353a8` | development, 10 runs, idle |
 | `07-repeat-busy.json` | `63353a8` | development, 10 runs, busy |
+| `08-final-3-linker3.json` | `0fccfb4` | final-3, run once |
+| `09-final-4-linker3.json` | `0fccfb4` | final-4, run once |
