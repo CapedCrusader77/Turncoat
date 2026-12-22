@@ -119,6 +119,10 @@ half, ran outside their action's window, it refuses to link anything and says by
 seem to differ. If at least a tenth did, nothing is called certain. It never corrects the clock by
 itself; `--clock-offset` does that when a person asks.
 
+An action that launches something in the background is logged as finished at once, and the real program
+may start just after that. This is no clock error if the wrapper around it started during the action:
+with wrong clocks, both would be late.
+
 Many logs use coarse times. If every time in the log is a multiple of 10 ms, 0.1 s or 1 s, windows are
 widened by that much and nothing is called certain.
 

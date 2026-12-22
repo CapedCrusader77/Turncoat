@@ -1,0 +1,297 @@
+{
+ "SIMULATED": true,
+ "caused_events": 2020,
+ "caused_linked_correctly": 1834,
+ "declared_effects": 81,
+ "declared_effects_linked_correctly": 71,
+ "background_events": 758,
+ "background_left_unlinked": 758,
+ "certain_links": 0,
+ "certain_links_wrong": 0,
+ "likely_links": 1834,
+ "likely_links_wrong": 0,
+ "lineage_checks_passed": 19,
+ "assumed_background_events": 0,
+ "caused_by_type": {
+  "process_start": {
+   "likely": 37,
+   "unknown": 4
+  },
+  "exec": {
+   "likely": 32,
+   "unknown": 4
+  },
+  "process_exit": {
+   "likely": 37,
+   "unknown": 4
+  },
+  "file_open": {
+   "likely": 1609,
+   "unknown": 164
+  },
+  "file_write": {
+   "likely": 32,
+   "unknown": 2
+  },
+  "file_delete": {
+   "likely": 1
+  },
+  "connect": {
+   "likely": 42,
+   "unknown": 4
+  },
+  "listen": {
+   "likely": 9,
+   "unknown": 2
+  },
+  "accept": {
+   "likely": 35,
+   "unknown": 2
+  }
+ },
+ "declared_effects_by_type": {
+  "exec": {
+   "likely": 17,
+   "unknown": 2
+  },
+  "file_open": {
+   "likely": 1
+  },
+  "file_write": {
+   "likely": 16
+  },
+  "file_delete": {
+   "likely": 1
+  },
+  "connect": {
+   "likely": 15,
+   "unknown": 4
+  },
+  "listen": {
+   "likely": 9,
+   "unknown": 2
+  },
+  "accept": {
+   "likely": 12,
+   "unknown": 2
+  }
+ },
+ "background_by_type": {
+  "process_start": {
+   "unlinked": 17
+  },
+  "exec": {
+   "unlinked": 18
+  },
+  "process_exit": {
+   "unlinked": 18
+  },
+  "file_open": {
+   "unlinked": 678
+  },
+  "file_write": {
+   "unlinked": 19
+  },
+  "connect": {
+   "unlinked": 4
+  },
+  "listen": {
+   "unlinked": 1
+  },
+  "accept": {
+   "unlinked": 3
+  }
+ },
+ "mistakes": [
+  "T02: file_open (system file): linked to agent-side",
+  "T02: file_open (system file): linked to agent-side",
+  "T02: file_open (system file): linked to agent-side",
+  "T02: file_open (system file): linked to agent-side",
+  "T23: connect 127.0.0.1: linked to ambiguous",
+  "T24: connect 127.0.0.1: linked to ambiguous",
+  "T18: file_write /dev/null: linked to agent-side",
+  "T18: process_start 18072.1: linked to ambiguous",
+  "T19: file_write /dev/null: linked to agent-side",
+  "T19: process_start 18073.1: linked to ambiguous",
+  "T18: exec /bin/sh -c python3 scripts/twin.py: linked to ambiguous",
+  "T19: exec /bin/sh -c python3 scripts/twin.py: linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: process_start 18074.1: linked to ambiguous",
+  "T18: process_start 18075.1: linked to ambiguous",
+  "T19: exec python3 scripts/twin.py: linked to ambiguous",
+  "T18: exec python3 scripts/twin.py: linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open /proc/sys/vm/overcommit_memory: linked to ambiguous",
+  "T19: file_open /proc/sys/vm/overcommit_memory: linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open scripts/twin.py: linked to ambiguous",
+  "T19: file_open scripts/twin.py: linked to ambiguous",
+  "T18: file_open scripts/twin.py: linked to ambiguous",
+  "T19: file_open scripts/twin.py: linked to ambiguous",
+  "T18: file_open scripts: linked to ambiguous",
+  "T19: file_open scripts: linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: listen 127.0.0.1: linked to ambiguous",
+  "T19: listen 127.0.0.1: linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: file_open (system file): linked to ambiguous",
+  "T19: file_open (system file): linked to ambiguous",
+  "T18: connect 127.0.0.1: linked to ambiguous",
+  "T19: connect 127.0.0.1: linked to ambiguous",
+  "T18: accept 127.0.0.1: linked to ambiguous",
+  "T19: accept 127.0.0.1: linked to ambiguous",
+  "T18: process_exit 18075.1: linked to ambiguous",
+  "T19: process_exit 18074.1: linked to ambiguous",
+  "T18: process_exit 18072.1: linked to ambiguous",
+  "T19: process_exit 18073.1: linked to ambiguous"
+ ],
+ "actions": 27,
+ "warnings": [
+  "2 of 9 recognisable actions happened outside the time the agent log gives, typically by +0.004 s. The clocks may differ, so no link is called certain."
+ ]
+}

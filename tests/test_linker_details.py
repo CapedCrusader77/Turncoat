@@ -9,6 +9,7 @@ import pytest
 from tests.builders import Tape, command, on_path
 from tests.test_linker import told
 from turncoat.agentlog import Action
+from turncoat.errors import TurncoatError
 
 
 def jobs(tape: Tape, right: int, wrong: int, by: float = 5.0) -> list[Action]:
@@ -339,3 +340,62 @@ def test_a_very_deep_chain_of_processes_does_not_stall_the_linker(program: tuple
     began = time.perf_counter()
     tape.link(command("a", 0.9, 2, "sort f | uniq"), command("b", 0.9, 2, "sort f | tac"))
     assert time.perf_counter() - began < 3
+
+
+def in_the_background(late: float) -> Tape:
+    """Three commands seen to start in time, or not, and two launched through a wrapper."""
+    tape = Tape()
+    for n in range(3):
+        tape.spawn(1.0 + n + late, f"{n + 2}.1", "quick", str(n))
+    for n in (3, 4):  # logged as finished as soon as the wrapper runs
+        tape.spawn(1.0 + n + late, f"{n + 2}.1", "/bin/bash", "-c", f"eval 'serve {n}' && true")
+        tape.spawn(1.02 + n + late, f"{n + 7}.1", "sh", parent=f"{n + 2}.1")
+        tape.spawn(1.03 + n + late, f"{n + 12}.1", "serve", str(n), parent=f"{n + 7}.1")
+    return tape
+
+
+def in_the_background_log() -> list[Action]:
+    quick = [command(f"a{n}", 0.995 + n, 1.4 + n, f"quick {n}") for n in range(3)]
+    return quick + [command(f"a{n}", 0.995 + n, 1.005 + n, f"serve {n}") for n in (3, 4)]
+
+
+def test_a_command_that_starts_after_its_background_launch_is_no_clock_error() -> None:
+    tape = in_the_background(late=0)
+    links = tape.link(*in_the_background_log())
+    assert not tape.warnings
+    assert [told(link)[0] for link in links[1::2]][:3] == ["a0", "a1", "a2"]
+    assert links[1].status == "certain"
+
+
+def test_a_real_clock_error_moves_the_wrapper_too() -> None:
+    for late in (0.012, -0.05):  # small enough that the longer actions hide it
+        tape = in_the_background(late)
+        tape.link(*in_the_background_log())
+        assert "clocks" in tape.warnings[0], late
+    tape = in_the_background(late=0.5)
+    assert tape.link(*in_the_background_log())[1].rule == "clocks-differ"
+
+
+def test_the_clock_warning_gives_the_usual_difference_even_for_a_shell_kept_open() -> None:
+    tape = Tape()
+    tape.spawn(0.1, "2.1", "/bin/bash", "--norc")  # started long before any of them
+    late = (0.3, 0.4, 0.5, 2.0, 2.1)
+    for n, by in enumerate(late):
+        tape.spawn(10.0 * (n + 1) + by, f"{n + 3}.1", "job", str(n), parent="2.1")
+    log = [command(f"a{n}", 10.0 * (n + 1), 10.0 * (n + 1) + 0.01, f"job {n}") for n in range(5)]
+    assert tape.link(*log)[0].rule == "clocks-differ"
+    assert "typically by +0.490 s" in tape.warnings[0]
+
+
+def test_the_reason_quotes_a_command_given_as_a_list() -> None:
+    tape = Tape()
+    made = tape.spawn(1.0, "2.1", "make", "it", "so")
+    link = tape.link(Action("a", "command", 0.9, 2.0, argv=("make", "it", "so")))[made]
+    assert "make it so" in link.reason
+
+
+def test_a_process_that_is_its_own_parent_is_refused() -> None:
+    tape = Tape()
+    tape.spawn(1.0, "2.1", "loop", parent="2.1")
+    with pytest.raises(TurncoatError, match=r"2\.1 is its own ancestor"):
+        tape.link()

@@ -28,3 +28,4 @@ Choices made without asking, newest last. "Check" marks ones worth a second look
 | 22 | When a saved result and a corrected one differ, the lower one is the headline | Answer keys have had gaps in both directions | |
 | 23 | Record `listen` and `accept`, with the same `connect` fields | Incoming connections were the largest listed blind spot strace could still reach without showing data. The linker needed no change: it goes by who started the server | |
 | 24 | UDP without `connect` stays unrecorded | strace shows those calls only together with the data being sent, and the brief forbids handling that. Another kind of tracer could do it | |
+| 25 | Linker 8: a background launch no longer looks like a clock error | Found in final-9, which is not how I want to find things: development-3 did not show it in 12 runs. So final-9 keeps its result, and linker 8 is judged only by a new set, final-10. On 174 earlier recordings no link moves to another action | yes |

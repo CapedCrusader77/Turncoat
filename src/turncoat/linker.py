@@ -160,12 +160,12 @@ class _Linker:
     def _recognised(self) -> list[tuple[Action, float]]:
         """Actions that can be tied to one moment in the recording by their content alone."""
         found: list[tuple[Action, float]] = []
-        ran: dict[tuple[str, ...] | str, dict[str, float]] = defaultdict(dict)
+        ran: dict[tuple[str, ...] | str, set[str]] = defaultdict(set)
         for process in self.processes.values():
             for argv in process.execs:
-                ran[argv][process.id] = process.start
+                ran[argv].add(process.id)
                 if (text := _shell_text(argv)) is not None:
-                    ran[text][process.id] = process.start
+                    ran[text].add(process.id)
         touched: dict[str, list[float]] = defaultdict(list)
         for event in self.events:
             for key in {event.path, event.real_path, event.to_path, _place(event)} - {None}:
@@ -176,14 +176,32 @@ class _Linker:
             if not key or keys[key] > 1:
                 continue
             if action.argv is not None:
-                times = list(ran[action.argv].values())
+                names = ran[action.argv]
             elif action.command is not None:
-                times = list((ran[action.command] | ran[_split(action.command)]).values())
+                names = ran[action.command] | ran[_split(action.command)]
             else:
-                times = touched[key]
-            if len(times) == 1:
-                found.append((action, times[0]))
+                if len(touched[key]) == 1:
+                    found.append((action, touched[key][0]))
+                continue
+            if len(names) == 1:
+                (name,) = names
+                found.append((action, self._launched(name, action)))
         return found
+
+    def _launched(self, name: str, action: Action) -> float:
+        """When a process started, or the wrapper around it, if that was during the action.
+
+        An action that launches something in the background is over at once. Its wrapper started in
+        time, but may run the command a moment later. Were the clocks wrong, both would be late.
+        """
+        started = self.processes[name].start
+        process = self.processes[name]
+        while action.end is not None and process.start > action.end:
+            above = self.processes.get(process.parent or "")
+            if above is None or above.parent is None:
+                return started  # the recorded program itself launched it
+            process = above
+        return started if self._outside(process.start, action) else process.start
 
     def _key(self, action: Action) -> str:
         if action.command is not None or action.argv is not None:
