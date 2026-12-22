@@ -22,3 +22,5 @@ neither.
 | `07-repeat-busy.json` | `63353a8` | development, 10 runs, busy |
 | `08-final-3-linker3.json` | `0fccfb4` | final-3, run once |
 | `09-final-4-linker3.json` | `0fccfb4` | final-4, run once |
+| `10-worse-logs-linker3.json` | `0fccfb4` | development, 5 recordings, worse logs |
+| `11-worse-logs-linker4.json` | linker 4 | development, 5 recordings, worse logs |

@@ -107,7 +107,10 @@ their action's window, it refuses to link anything and says by how much the cloc
 at least a tenth did, nothing is called certain. It never corrects the clock by itself;
 `--clock-offset` does that when a person asks.
 
-A time window on its own is never enough for a link when the action declared something else.
+Many logs use coarse times. If every time in the log is a multiple of 10 ms, 0.1 s or 1 s, windows are
+widened by that much and nothing is called certain.
+
+A time window on its own is never enough for a link.
 
 ## Known weaknesses
 - **A hostile agent can fight back.** The agent runs as the same user as Turncoat. It can kill strace,
@@ -135,5 +138,5 @@ A time window on its own is never enough for a link when the action declared som
   file from yours.
 - **Only tested on x86-64.** On ARM, strace is told to skip calls that do not exist there. Untested.
 - **Host names.** strace sees addresses, not names, so a named destination matches on port only.
-- **Agent log detail matters.** Without command and path details most links between the agent and
-  its direct children cannot be made safely.
+- **Agent log detail is essential.** Without commands, nothing that runs through a process can be
+  linked. With only IDs, types and times, nothing can be linked at all.

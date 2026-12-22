@@ -83,6 +83,33 @@ in its arguments. Most work in long-lived shells was linked too, as "likely".
 under these conditions is very probably below 0.1%. The links within a set are not independent, so
 treat that as a rough guide, and the conditions are simulated.
 
+## How much depends on the agent's log
+
+Five recordings of the development set (6,690 caused events, 22,665 background events), linked with
+worse and worse logs. No wrong "certain" link in any row.
+
+| Agent log | Linker 3: linked | Background wrongly linked | Linker 4: linked | Background wrongly linked |
+|---|---|---|---|---|
+| as written | 88.9% | 0 | 88.9% | 0 |
+| without commands | 59.2% | **6,944** | 1.3% | 0 |
+| without paths and destinations | 87.6% | 0 | 87.6% | 0 |
+| only ID, type, start and end | 57.9% | **6,944** | **0%** | 0 |
+| times in steps of 10 ms | 84.6% | 0 | 88.9% | 7 |
+| times in steps of 0.1 s | refused | 0 | 87.9% | 18 |
+| times in steps of 1 s | refused | 0 | 76.0% | 52 |
+| clock 1 ms behind | 88.9% | 0 | 88.9% | 0 |
+| clock 1 ms ahead | 75.5% | 0 | 78.1% | 2 |
+| clock 5 ms behind | 85.7% | 0 | 86.9% | 0 |
+| clock 5 ms ahead | refused | 0 | refused | 0 |
+| clock off by 20 ms or more, either way | refused | 0 | refused | 0 |
+
+**The linker needs the commands.** With only IDs, types and times it can link nothing safely. Linker 3
+tried, by linking to whichever action was the only one running, and called that "likely". It was wrong
+more often than right, so linker 4 no longer does it. The earlier, higher number was worse, not better.
+
+Linker 4 also recognises logs with coarse times, widens the windows to match, and calls nothing
+certain. Raw numbers: `10-worse-logs-linker3.json` and `11-worse-logs-linker4.json`.
+
 ## Recording slowdown
 
 Ten rounds, random order, on a 4-CPU cloud VM. "Times slower" is the median, with lowest and highest.

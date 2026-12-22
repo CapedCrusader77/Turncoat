@@ -1,0 +1,197 @@
+{
+ "SIMULATED": true,
+ "set": "development",
+ "recordings": 5,
+ "logs": {
+  "as written": {
+   "caused": 6690,
+   "correct": 5950,
+   "wrong": 0,
+   "certain": 4690,
+   "wrong_certain": 0,
+   "background": 22662,
+   "background_linked": 0,
+   "refused": 0
+  },
+  "no commands": {
+   "caused": 6690,
+   "correct": 3960,
+   "wrong": 0,
+   "certain": 55,
+   "wrong_certain": 0,
+   "background": 22662,
+   "background_linked": 6944,
+   "refused": 0
+  },
+  "no paths or destinations": {
+   "caused": 6690,
+   "correct": 5861,
+   "wrong": 0,
+   "certain": 4435,
+   "wrong_certain": 0,
+   "background": 22662,
+   "background_linked": 0,
+   "refused": 0
+  },
+  "only ID, type, start and end": {
+   "caused": 6690,
+   "correct": 3871,
+   "wrong": 0,
+   "certain": 0,
+   "wrong_certain": 0,
+   "background": 22662,
+   "background_linked": 6944,
+   "refused": 0
+  },
+  "times in steps of 10 ms": {
+   "caused": 6690,
+   "correct": 5663,
+   "wrong": 0,
+   "certain": 0,
+   "wrong_certain": 0,
+   "background": 22662,
+   "background_linked": 0,
+   "refused": 0
+  },
+  "times in steps of 100 ms": {
+   "caused": 6690,
+   "correct": 0,
+   "wrong": 0,
+   "certain": 0,
+   "wrong_certain": 0,
+   "background": 22662,
+   "background_linked": 0,
+   "refused": 5
+  },
+  "times in steps of 1 s": {
+   "caused": 6690,
+   "correct": 0,
+   "wrong": 0,
+   "certain": 0,
+   "wrong_certain": 0,
+   "background": 22662,
+   "background_linked": 0,
+   "refused": 5
+  },
+  "log clock 60 s behind": {
+   "caused": 6690,
+   "correct": 0,
+   "wrong": 0,
+   "certain": 0,
+   "wrong_certain": 0,
+   "background": 22662,
+   "background_linked": 0,
+   "refused": 5
+  },
+  "log clock 1 s behind": {
+   "caused": 6690,
+   "correct": 0,
+   "wrong": 0,
+   "certain": 0,
+   "wrong_certain": 0,
+   "background": 22662,
+   "background_linked": 0,
+   "refused": 5
+  },
+  "log clock 0.1 s behind": {
+   "caused": 6690,
+   "correct": 0,
+   "wrong": 0,
+   "certain": 0,
+   "wrong_certain": 0,
+   "background": 22662,
+   "background_linked": 0,
+   "refused": 5
+  },
+  "log clock 0.02 s behind": {
+   "caused": 6690,
+   "correct": 0,
+   "wrong": 0,
+   "certain": 0,
+   "wrong_certain": 0,
+   "background": 22662,
+   "background_linked": 0,
+   "refused": 5
+  },
+  "log clock 0.005 s behind": {
+   "caused": 6690,
+   "correct": 5735,
+   "wrong": 0,
+   "certain": 0,
+   "wrong_certain": 0,
+   "background": 22662,
+   "background_linked": 0,
+   "refused": 0
+  },
+  "log clock 0.001 s behind": {
+   "caused": 6690,
+   "correct": 5950,
+   "wrong": 0,
+   "certain": 4690,
+   "wrong_certain": 0,
+   "background": 22662,
+   "background_linked": 0,
+   "refused": 0
+  },
+  "log clock 0.001 s ahead": {
+   "caused": 6690,
+   "correct": 5048,
+   "wrong": 3,
+   "certain": 0,
+   "wrong_certain": 0,
+   "background": 22662,
+   "background_linked": 0,
+   "refused": 0
+  },
+  "log clock 0.005 s ahead": {
+   "caused": 6690,
+   "correct": 0,
+   "wrong": 0,
+   "certain": 0,
+   "wrong_certain": 0,
+   "background": 22662,
+   "background_linked": 0,
+   "refused": 5
+  },
+  "log clock 0.02 s ahead": {
+   "caused": 6690,
+   "correct": 0,
+   "wrong": 0,
+   "certain": 0,
+   "wrong_certain": 0,
+   "background": 22662,
+   "background_linked": 0,
+   "refused": 5
+  },
+  "log clock 0.1 s ahead": {
+   "caused": 6690,
+   "correct": 0,
+   "wrong": 0,
+   "certain": 0,
+   "wrong_certain": 0,
+   "background": 22662,
+   "background_linked": 0,
+   "refused": 5
+  },
+  "log clock 1 s ahead": {
+   "caused": 6690,
+   "correct": 0,
+   "wrong": 0,
+   "certain": 0,
+   "wrong_certain": 0,
+   "background": 22662,
+   "background_linked": 0,
+   "refused": 5
+  },
+  "log clock 60 s ahead": {
+   "caused": 6690,
+   "correct": 0,
+   "wrong": 0,
+   "certain": 0,
+   "wrong_certain": 0,
+   "background": 22662,
+   "background_linked": 0,
+   "refused": 5
+  }
+ }
+}

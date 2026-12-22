@@ -12,6 +12,7 @@ from typing import Any
 from turncoat.events import read_recording
 from turncoat.linker import Link
 from turncoat.session import LinkedEvent, Session
+from turncoat_lab.degrade import degrade, show_degraded
 from turncoat_lab.measure import load_set, measure
 from turncoat_lab.repeat import repeat, show_repeats
 from turncoat_lab.runner import fresh_folder, run_scenario
@@ -65,6 +66,15 @@ def _repeat(args: argparse.Namespace) -> int:
     return 0
 
 
+def _degrade(args: argparse.Namespace) -> int:
+    if _exists(args.save):
+        return 2
+    result = degrade(args.set, args.recordings, args.run)
+    print(show_degraded(result))
+    _save(args.save, result)
+    return 0
+
+
 def _exists(path: Path | None) -> bool:
     if path and path.exists():
         print(f"{path} exists. Results are never overwritten.", file=sys.stderr)
@@ -98,6 +108,12 @@ def main() -> int:
     sub.add_argument("--run", type=Path, default=Path("runs/repeat"), help="where to put each run")
     sub.add_argument("--save", type=Path, help="save the numbers here; never overwrites")
     sub.set_defaults(run_command=_repeat)
+    sub = commands.add_parser("degrade", help="link the same recordings with worse agent logs")
+    sub.add_argument("set", type=Path)
+    sub.add_argument("--recordings", type=int, default=5)
+    sub.add_argument("--run", type=Path, default=Path("runs/degrade"), help="where to put them")
+    sub.add_argument("--save", type=Path, help="save the numbers here; never overwrites")
+    sub.set_defaults(run_command=_degrade)
     sub = commands.add_parser("slowdown", help="time workloads with and without recording")
     sub.add_argument("--rounds", type=int, default=10)
     sub.add_argument("--save", type=Path, help="save the numbers here; never overwrites")

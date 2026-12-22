@@ -74,7 +74,7 @@ important.
 2. [x] **Two more final sets.** Both contain wrapped commands, long-lived shells, PID namespaces and
    many threads, in shapes not used before. Linker commit noted first, each set run once, results
    files never overwritten, all results in the report, nothing tuned afterwards.
-3. **Dependence on the agent log.** The same recordings linked with: no commands or paths; times
+3. [x] **Dependence on the agent log.** The same recordings linked with: no commands or paths; times
    rounded to 10 ms, 100 ms and 1 s; clocks wrong by several amounts both ways. A table of correct,
    unknown, wrong and wrong-"certain" for each.
 4. **More property-test examples.** At least 50 times the normal number of examples per property.

@@ -20,10 +20,9 @@ from turncoat.events import Event
 
 CERTAIN, LIKELY, UNKNOWN = "certain", "likely", "unknown"
 
-# Agents log whole milliseconds. Rounded down, a window can close just before its last event.
-# Nothing comes before its cause, so the other end only allows for rounding to the nearest one.
-LATE = 0.002
-EARLY = 0.0005
+# Most agents log whole milliseconds. Some logs have coarser steps, which are recognised.
+FINE_STEP = 0.001
+COARSE_STEPS = (1.0, 0.1, 0.01)
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,6 +60,11 @@ class _Linker:
         self.actions = actions
         self.cwd = cwd or "/"
         self.processes = _build_processes(events)
+        # Rounded down, a window closes up to one step early, and nothing comes before its cause.
+        # Rounded to nearest, both ends can be half a step off.
+        self.step = _time_step(actions)
+        self.early = self.step / 2
+        self.late = self.step + 0.001
         self.agent_processes: set[str] = set()
         self.warnings: list[str] = []
         self.shells: set[str] = set()  # long-lived shells the agent feeds commands to
@@ -68,12 +72,18 @@ class _Linker:
 
     def run(self) -> list[Link]:
         doubtful = self._compare_clocks()
+        if self.step > FINE_STEP and not doubtful:
+            self.warnings.append(
+                f"The agent log's times are in steps of {self.step:g} s. Actions that close "
+                "together cannot be told apart by time, so no link is called certain."
+            )
+            doubtful = "doubt"
         if doubtful == "refuse":
             nothing = Link(None, UNKNOWN, "clocks-differ", self.warnings[-1])
             return [nothing] * len(self.events)
         links = self._link_all()
         if doubtful:
-            note = ". Some commands ran outside their action's time, so nothing here is certain"
+            note = f". Not certain: {self.warnings[-1]}"
             links = [
                 replace(x, status=LIKELY, reason=x.reason + note) if x.status == CERTAIN else x
                 for x in links
@@ -102,7 +112,7 @@ class _Linker:
         """
         if not self.actions or not self.events:
             return ""
-        gaps = [_outside(time, a.start, a.end) for a, time in self._recognised()]
+        gaps = [self._outside(time, action) for action, time in self._recognised()]
         outside = [gap for gap in gaps if gap]
         if not gaps:
             first, last = min(e.time for e in self.events), max(e.time for e in self.events)
@@ -131,6 +141,14 @@ class _Linker:
             return "doubt"
         self.warnings.append(f"{found}.")
         return ""
+
+    def _outside(self, time: float, action: Action) -> float:
+        """How far a moment lies outside an action: negative before, positive after, 0 inside."""
+        if time < action.start - self.early:
+            return time - action.start
+        if action.end is not None and time > action.end + self.late:
+            return time - action.end
+        return 0.0
 
     def _recognised(self) -> list[tuple[Action, float]]:
         """Actions that can be tied to one moment in the recording by their content alone."""
@@ -197,17 +215,6 @@ class _Linker:
         free = {process.id for process in self._agent_side(skip_roots=True)}
         self._settle({p: a for p, a in wrapped.items() if p in free}, "contained-command")
         self._link_shell_sessions()
-
-        for process in self._agent_side(skip_roots=True):
-            blind = self._undeclared(process.start, "command")
-            if len(blind) == 1 and len(self._active(process.start)) == 1:
-                process.link = Link(
-                    blind[0].id,
-                    LIKELY,
-                    "only-active",
-                    f"Process {process.id} started while {blind[0].id} was the only running "
-                    "action. The log does not say what that action ran.",
-                )
         self._inherit()
 
     def _link_shell_sessions(self) -> None:
@@ -398,15 +405,6 @@ class _Linker:
                 paths = [p for p in (event.path, event.to_path) if p]
                 if fed := self._fed_to_shell(event.proc, event.time, paths):
                     return fed
-            blind = self._undeclared(event.time, event.type)
-            if len(blind) == 1 and len(active) == 1:
-                return Link(
-                    blind[0].id,
-                    LIKELY,
-                    "only-active",
-                    f"{blind[0].id} was the only running action. The log does not say what it "
-                    "touched.",
-                )
             return Link(None, UNKNOWN, "agent-side", self._no_fit(event.time, "this target"))
         names = tuple(a.id for a in fits)
         if len(fits) > 1:
@@ -515,7 +513,7 @@ class _Linker:
         return [
             a
             for a in self.actions
-            if a.start - EARLY <= time and (a.end is None or time <= a.end + LATE)
+            if a.start - self.early <= time and (a.end is None or time <= a.end + self.late)
         ]
 
     def _undeclared(self, time: float, kind: str) -> list[Action]:
@@ -542,13 +540,13 @@ _COULD_DO = {
 }
 
 
-def _outside(time: float, start: float, end: float | None) -> float:
-    """How far a moment lies outside a window: negative before it, positive after, 0 inside."""
-    if time < start - EARLY:
-        return time - start
-    if end is not None and time > end + LATE:
-        return time - end
-    return 0.0
+def _time_step(actions: Sequence[Action]) -> float:
+    """The largest step that every time in the log is a multiple of. A few could be by chance."""
+    times = [t for a in actions for t in (a.start, a.end) if t is not None]
+    for step in COARSE_STEPS:
+        if len(times) >= 8 and all(abs(t / step - round(t / step)) < 0.001 for t in times):
+            return step
+    return FINE_STEP
 
 
 def _place(event: Event) -> str | None:

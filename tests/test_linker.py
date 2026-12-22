@@ -212,7 +212,9 @@ def test_action_without_an_end_is_never_certain() -> None:
     assert (told(links[top]), told(links[seen])) == (("a", "likely"), ("r", "likely"))
 
 
-def test_actions_that_declare_nothing_link_only_when_alone() -> None:
+def test_actions_that_declare_nothing_are_never_linked() -> None:
+    # Being the only one running used to be enough for "likely". Measured on the development set
+    # without commands, that was wrong more often than right.
     tape = Tape()
     alone = tape.spawn(1.0, "2.1", "x")
     wrong_kind = tape.add(1.0, "connect", "1.1", family="ipv4", address="127.0.0.1", port=1)
@@ -222,7 +224,7 @@ def test_actions_that_declare_nothing_link_only_when_alone() -> None:
         Action("b", "command", 2.9, 4),
         Action("c", "command", 2.9, 4),
     )
-    assert told(links[alone]) == ("a", "likely")
+    assert told(links[alone]) == (None, "unknown")
     assert told(links[wrong_kind]) == (None, "unknown")
     assert told(links[crowded]) == (None, "unknown")
 
@@ -352,6 +354,21 @@ def test_nothing_is_linked_to_an_action_that_starts_later() -> None:
     opened = tape.add(0.9985, "file_open", "1.1", path="/w/a")
     links = tape.link(command("a", 1.0, 2, "ls"), on_path("r", "file_read", 1.0, 1.1, "a"))
     assert (told(links[program]), told(links[opened])) == ((None, "unknown"),) * 2
+
+
+@pytest.mark.parametrize("step", [0.01, 0.1, 1.0])
+def test_coarse_times_widen_the_windows_and_end_certainty(step: float) -> None:
+    tape = Tape()
+    actions = []
+    first = []
+    for number in range(4):
+        start = 3 + number * 3 + 0.4567
+        first.append(tape.spawn(start + 0.02, f"{number + 2}.1", "/bin/sh", "-c", f"job {number}"))
+        rounded = [round((t // step) * step, 3) for t in (start, start + 0.1)]
+        actions.append(command(f"a{number}", rounded[0], rounded[1], f"job {number}"))
+    links = tape.link(*actions)
+    assert [told(links[i]) for i in first] == [(f"a{n}", "likely") for n in range(4)]
+    assert f"steps of {step:g} s" in tape.warnings[0]
 
 
 def test_one_coincidence_does_not_condemn_the_clocks() -> None:
