@@ -1,0 +1,41 @@
+{
+ "SIMULATED": true,
+ "caused_events": 46367,
+ "caused_linked_correctly": 43894,
+ "declared_effects": 2041,
+ "declared_effects_linked_correctly": 1953,
+ "certain_links": 24908,
+ "certain_links_wrong": 0,
+ "likely_links": 19000,
+ "likely_links_wrong": 14,
+ "background_events": 16105,
+ "background_left_unlinked": 16091,
+ "assumed_background_events": 4,
+ "sessions": 40,
+ "actions_each": 25,
+ "first_seed": 22000,
+ "linked_percent": {
+  "lowest": 82.5,
+  "median": 95.8,
+  "highest": 100.0
+ },
+ "sessions_with_a_wrong_certain_link": 0,
+ "wrong": [
+  "seed 22000: background: file_open in/106: linked to R106 (likely, exact-target)",
+  "seed 22000: background: connect 127.0.0.1: linked to R116 (likely, exact-target)",
+  "seed 22001: background: file_open in/105: linked to R105 (likely, exact-target)",
+  "seed 22001: background: connect 127.0.0.1: linked to R118 (likely, exact-target)",
+  "seed 22003: background: file_open in/120: linked to R120 (likely, exact-target)",
+  "seed 22005: background: file_open in/101: linked to R101 (likely, exact-target)",
+  "seed 22009: background: file_open in/120: linked to R120 (likely, exact-target)",
+  "seed 22011: R102: never recorded: file_rename out/102.b",
+  "seed 22011: R102: never recorded: file_delete out/102.b",
+  "seed 22014: background: connect 127.0.0.1: linked to R100 (likely, exact-target)",
+  "seed 22020: background: file_open in/109: linked to R109 (likely, exact-target)",
+  "seed 22020: background: file_open in/120: linked to R120 (likely, exact-target)",
+  "seed 22029: background: file_open in/109: linked to R109 (likely, exact-target)",
+  "seed 22033: background: file_open in/110: linked to R110 (likely, exact-target)",
+  "seed 22035: background: file_open in/101: linked to R101 (likely, exact-target)",
+  "seed 22037: background: connect 127.0.0.1: linked to R122 (likely, exact-target)"
+ ]
+}

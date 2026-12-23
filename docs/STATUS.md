@@ -79,7 +79,7 @@ Each item gets its "done" line here before work on it starts.
    counted on the saved recordings.
 5. [ ] **VM guide** for three short harmless sessions, model access without the owner's main account, a
    spending limit, revoking access, and a check for timeouts caused by slow recording.
-6. [ ] **A command that sums up a session:** events linked, unknowns by reason, fields the log lacks, and how
+6. [x] **A command that sums up a session:** events linked, unknowns by reason, fields the log lacks, and how
    much recording slowed things down, as far as that can be known.
 
 No real agent is run. No multi-step rule is written. At the end: everything from a fresh clone, push, stop.

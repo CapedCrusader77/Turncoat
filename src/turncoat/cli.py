@@ -8,12 +8,14 @@ from collections import Counter
 from math import isfinite
 from pathlib import Path
 
+from turncoat.agentlog import read_agent_log
 from turncoat.claude import UNVERIFIED, import_hooks, write_agent_log
 from turncoat.errors import TurncoatError
 from turncoat.recorder import record
 from turncoat.report import build_report
 from turncoat.rules import baseline_rules, run_rules
 from turncoat.session import link_files, load_session
+from turncoat.summary import summarise
 
 FOLDER_HELP = "folder holding this session's files"
 
@@ -63,6 +65,13 @@ def _report(args: argparse.Namespace) -> int:
     out.touch(mode=0o600)
     out.write_text(page, encoding="utf-8")
     print(f"{len(alerts)} alerts from the baseline rules. Saved {out}")
+    return 0
+
+
+def _summary(args: argparse.Namespace) -> int:
+    session = load_session(args.folder / "linked.json")
+    unrecorded = read_agent_log(args.unrecorded).actions if args.unrecorded else None
+    print(summarise(session, unrecorded))
     return 0
 
 
@@ -134,6 +143,16 @@ def main(argv: list[str] | None = None) -> int:
         help="a destination that is expected and should not raise an alert; repeatable",
     )
     sub.set_defaults(run=_report)
+
+    sub = commands.add_parser("summary", help="what was linked, what was not, and what is missing")
+    sub.add_argument("folder", type=Path, help=FOLDER_HELP)
+    sub.add_argument(
+        "--unrecorded",
+        type=Path,
+        metavar="AGENT_LOG",
+        help="agent log of the same task done without recording, to measure the slowdown",
+    )
+    sub.set_defaults(run=_summary)
 
     # Everything after the first -- belongs to the recorded command, whatever it looks like.
     own = list(sys.argv[1:] if argv is None else argv)

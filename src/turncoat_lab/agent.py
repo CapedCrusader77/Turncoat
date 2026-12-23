@@ -95,13 +95,14 @@ class Agent:
             ok = self._perform(op, action)
         except OSError:
             ok = False
+        took = time.time() - began
         self._write_truth(action=action, tid=threading.get_native_id(), t0=began, t1=time.time())
         if not hidden:
             status = "ok" if ok else "error"
             self._write_log(event="end", action_id=action, time=_clock_ms(), status=status)
-            self._call_hook("PostToolUse" if ok else "PostToolUseFailure", op)
+            self._call_hook("PostToolUse" if ok else "PostToolUseFailure", op, took)
 
-    def _call_hook(self, event: str, op: Op) -> None:
+    def _call_hook(self, event: str, op: Op, took: float = 0.0) -> None:
         """Do what the hook reference says Claude Code does: JSON on standard input, sh -c."""
         if not self._hook:
             return
@@ -109,7 +110,7 @@ class Agent:
         about: dict[str, Any] = {"session_id": "simulated", "cwd": os.getcwd()}
         about |= {"hook_event_name": event, "tool_name": tool, "tool_use_id": op["id"]}
         if event != "PreToolUse":
-            about["duration_ms"] = 1
+            about["duration_ms"] = round(1000 * took)
         text = json.dumps(about | {"tool_input": given})
         subprocess.run(["/bin/sh", "-c", self._hook], input=text, text=True, check=False)
 

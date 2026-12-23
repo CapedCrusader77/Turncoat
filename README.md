@@ -55,6 +55,12 @@ Recorded 462 events in demo/events.jsonl
 3 alerts from the baseline rules. Saved demo/report.html
 ```
 
+For a summary, including why events were not linked and what the agent's log lacks:
+
+```bash
+uv run turncoat summary demo
+```
+
 Open `demo/report.html` in a browser. It is one file and makes no network requests.
 
 ![The report, with one action opened](docs/report.png)
