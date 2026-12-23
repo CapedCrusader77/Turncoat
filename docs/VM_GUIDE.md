@@ -2,7 +2,8 @@
 
 **None of this has been tried with a real agent.** On 23 December 2026, sections 2 and 3 were followed in a real
 virtual machine: Ubuntu 24.04 in VMware Workstation on Windows 11. Claude Code was installed there, but never given
-a task. The rest was rehearsed with a stand-in called `claude`. What is said about Claude Code and its Console comes
+a task. In another one it ran with a script in place of the model. The rest was rehearsed with a stand-in called
+`claude`. What is said about Claude Code and its Console comes
 from the official documentation as read that day. Pages and buttons may have moved since.
 
 The plan is three short, harmless sessions: **fix a failing test, add a small function, install a package and
@@ -186,7 +187,7 @@ not mean clean. If Turncoat says the recording or a log was changed, believe it.
 
 ## 7. Look before you trust
 
-The importer is **UNVERIFIED**. These three sessions are its first real test, so expect to find mistakes in it.
+The importer is **UNVERIFIED**. These three sessions are its first test with a real model, so expect to find mistakes.
 
 - Compare the list of actions in the report with what the agent said it did. Is one missing, or doubled?
 - Do the start and end times look right? The hook adds them. Claude Code does not provide any.

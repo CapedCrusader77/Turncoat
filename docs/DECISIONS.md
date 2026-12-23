@@ -44,3 +44,5 @@ Choices made without asking, newest last. "Check" marks ones worth a second look
 | 38 | Apache-2.0 license | The owner's choice on 23 December. It lets others use the code, and includes a patent grant | |
 | 39 | The repository may be public, so the rule in CLAUDE.md is now to check every push for private details | The owner's decision on 23 December. The old rule forbade pushing to a public repository | |
 | 40 | GitHub also checks pull requests | Once the repository is public, other people's changes would otherwise not be tested | |
+| 41 | Paths through an open folder are resolved in the recorder, not the linker | The recorder already turns relative paths into full ones. The linker stays as it was tested | |
+| 42 | The real Claude Code program may run with a scripted model, offline and without a key | The owner agreed on 23 December. It is still no real agent, and it found what the stand-in could not | |

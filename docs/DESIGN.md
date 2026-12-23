@@ -45,8 +45,9 @@ line: `duration` (seconds) and `timed_out`. Anything missing stays missing.
 ### Claude Code hook logs, `hooks.jsonl` (UNVERIFIED on real sessions)
 Claude Code can run a program before and after each tool call. `examples/claude-code-hooks.json` makes it run
 `turncoat.claude_hook`, and `turncoat import-claude` turns the result into `agent.jsonl`. Both were written
-from the [official reference](https://code.claude.com/docs/en/hooks) as it was on 23 December 2026, and tested
-only on made-up samples and with the stand-in agent. **No real session has been imported.**
+from the [official reference](https://code.claude.com/docs/en/hooks) as it was on 23 December 2026. They were tested
+on made-up samples, with the stand-in agent, and with the real Claude Code program and a scripted model. **No real
+session has been imported.**
 
 The hook is given file contents, command output, prompts and the path of the whole conversation. It logs none
 of that. It copies the event, IDs, tool name, command (redacted like everything else), path, the origin of a
@@ -126,6 +127,9 @@ holds unredacted arguments, so it is parsed in memory and never written to disk.
 - joins `<unfinished ...>` and `<... resumed>` halves per thread;
 - waits for a fork to return before deciding who a new process's parent is;
 - starts a new lifetime when a process ID comes back after an exit;
+- writes a path that goes through an open folder, such as `/proc/self/fd/12/notes.txt`, as the folder's own path. It
+  remembers what each number was opened as, and corrects that when strace shows the real file. Closing and copying are
+  not recorded, so a number that was reused can be mistaken until then. An unknown number is left as it is;
 - counts lines it cannot parse and reports them. It never skips silently.
 
 ### strace behaviour that shaped the design

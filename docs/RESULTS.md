@@ -506,6 +506,35 @@ made the action's `cp` fail.
   real virtual machine. All tests passed there with io_uring on and off, apart from the one that needs root, and the
   "fix" session ran from start to summary with a stand-in called `claude`.
 
+### The real Claude Code program with a scripted model (23 December)
+
+Claude Code 2.1.357 ran in an offline virtual machine, with the shipped hook configuration. In place of the model, a
+script on the same machine asked for a fixed list of tool calls: reading, editing and creating files, commands that
+work, fail, run out of time or go to the background, two commands at once, a subagent, a tool search and a web fetch.
+So the right answer was known for each. **SIMULATED: no model, no API key, and nothing but the script was contacted.**
+
+**It found a serious gap.** Claude Code opens the folder first and then writes `/proc/self/fd/12/notes.txt`. The
+recorder kept that text, so nothing it edited or created was linked. The stand-in agent never writes like that,
+so no test had shown it. The recorder now works out the real path. The linker did not change, and two development
+sets gave the same numbers before and after.
+
+| Four recordings, 14 actions each | Before the fix (1) | After (3) |
+|---|---|---|
+| Actions imported, none invented | 14 of 14 | 14 of 14 in each |
+| Programs run and files written by shell commands, right action | 16 of 16 | 16 of 16 in each |
+| Events of the edit and the new file, right action | **0 of 4** | 4 of 4 in each, all certain |
+
+- Actions began 40 to 650 ms after the script asked for them, and never before. None ended after the script had the
+  answer, apart from the subagent, which works on by itself.
+- A command that runs out of time is **not stopped**. Claude Code moves it to the background, where it finishes. The
+  import shows both.
+- A refused tool gives no result, as the reference says. In a session where 11 of 14 calls were refused, all 11 were
+  reported as having no result of their own.
+- Shell commands were linked as "likely", as expected, except a plain one like `python3 -m unittest`: "certain".
+- None of the planted secrets, file contents or output was in any result.
+
+This says nothing about what a real model would do, or about other versions of Claude Code.
+
 ## Test machine
 
 Checked on 2026-12-22, by running each thing rather than reading version numbers.

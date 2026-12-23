@@ -5,8 +5,9 @@ Turncoat aims to detect hijacked AI coding agents by comparing what the agent lo
 
 This is an early experiment:
 
-- **No real AI agent has been recorded.** Every result comes from a scripted stand-in agent, so it is SIMULATED.
-- **The importer for Claude Code's hook logs is UNVERIFIED.** It has never seen a real session.
+- **No real AI has been recorded.** Every result comes from a script in place of the AI, so it is SIMULATED.
+- **The importer for Claude Code's hook logs is UNVERIFIED.** It works with the real Claude Code program and a scripted
+  model, but has never seen a real session.
 - **Linux only**, and programs run slower while recorded.
 
 ![The report, with one action opened](docs/report.png)

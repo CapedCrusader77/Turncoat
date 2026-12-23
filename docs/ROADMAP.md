@@ -6,7 +6,8 @@ Where the work stands on 23 December 2026. The numbers are in [RESULTS.md](RESUL
 - Recording with strace, linking each event to an action, an HTML report, and a summary command.
 - The rule interface, with two simple rules that look at one event at a time.
 - A scripted stand-in agent, three development sets, and thirteen final tests, each run once.
-- An importer for Claude Code's hook logs, with a hook configuration to copy. **UNVERIFIED on real sessions.**
+- An importer for Claude Code's hook logs, with a hook configuration to copy. Tried with the real program and a
+  scripted model. **UNVERIFIED on real sessions.**
 - [A guide](VM_GUIDE.md) for recording a real agent in a throwaway virtual machine, followed in a real one up to the
   first session. **Not tried with a real agent.**
 
