@@ -11,7 +11,7 @@ The 4-hour clock started at **20:22:28 on 22 December** and work ended at **00:2
 
 **In one line:** for a scripted stand-in agent, Turncoat now links 91% to 95% of events to the action that
 caused them, and in twelve final tests it was never wrong when it said "certain". **No real agent has been
-recorded, and nothing here detects a hijack.**
+recorded, and nothing here detects unexpected behaviour.**
 
 ## Decide first
 

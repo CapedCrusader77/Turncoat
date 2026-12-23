@@ -2,13 +2,13 @@
 
 Turncoat works out which action of an AI coding agent caused each process, file access and network
 connection on the machine. It compares the agent's own log with what `strace` saw. The aim is to spot
-agents that have been hijacked: an agent whose log says one thing while the machine does another.
+agents whose log says one thing while the machine does another.
 
 **This is an early experiment. Read these limits first.**
 
 - **No real AI agent has been recorded.** Every result comes from a scripted stand-in agent.
-- **It does not detect hijacks yet.** It links actions to activity and has two very simple alert
-  rules. The rules that would recognise a hijack are not written.
+- **It does not detect mismatched behaviour yet.** It links actions to activity and has two very simple
+  alert rules. The rules that would recognise it are not written.
 - **It meets its own target, on simulated sessions.** The target is 90% of events linked. The last nine
   final tests, each run once, gave between 90.8% and 95.2%. Three of the four before them missed it.
   Two identical commands started at the same moment can never be told apart.

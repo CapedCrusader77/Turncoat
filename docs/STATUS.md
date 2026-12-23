@@ -49,7 +49,7 @@ Each item gets its "done" line here before work on it starts.
   writes from 401 to 2.1 times. Later, longer measurements are in `docs/RESULTS.md`.*
 - **5 and 6 are not built.** They were skipped under the owner's rule, because final-2 missed the target. On
   23 December the owner looked at it again and decided: **build only item 7**, with the additions below. So
-  there are no simulated hijack sessions and no evaluator, and nothing is measured about detection.
+  there are no simulated off-task sessions and no evaluator, and nothing is measured about detection.
 - [x] **7 Importer for Claude Code hook logs, and getting ready for a real session.** See the next section.
 - [x] **8 Improve the report.** Done when: it has text search, filters by status, kind and action, a
   process tree, and works by keyboard alone; it reads well at 390 pixels wide and in dark mode; a

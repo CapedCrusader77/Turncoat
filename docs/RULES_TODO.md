@@ -10,7 +10,7 @@ give later rules something to beat:
    packages come with certificates)
 2. new destination contacted
 
-Neither can tell a hijacked agent from a normal one. They look at one event at a time.
+Neither can tell an agent acting outside its task from a normal one. They look at one event at a time.
 
 ## How to add yours
 

@@ -84,7 +84,8 @@ def build_report(session: Session, alerts: Sequence[Alert] = ()) -> str:
 {counts["certain"]} certain, {counts["likely"]} likely, {counts["unknown"]} not linked.</p>
 {warnings}
 <h2>Alerts</h2>
-<p class="soft">Baseline rules look at one event at a time. An alert is not proof of a hijack.</p>
+<p class="soft">Baseline rules look at one event at a time. An alert is
+not proof of unexpected behaviour.</p>
 <ul>{raised or "<li>None.</li>"}</ul>
 <h2>What each action caused</h2>
 <p class="soft">Open a row to see each event and the evidence for its link.
