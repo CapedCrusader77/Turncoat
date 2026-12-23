@@ -1,8 +1,8 @@
 # Working on Turncoat
 
 Turncoat links an AI coding agent's own action log to the processes, file accesses and
-connections that happened on the machine. Read `docs/DESIGN.md` first, then `docs/STATUS.md` to
-see where the work stands.
+connections that happened on the machine. Read `docs/DESIGN.md` first, then `docs/ROADMAP.md`
+to see where the work stands.
 
 ## Privacy
 - This repository stays private. Check before every push: `gh api repos/{owner}/{repo} --jq .visibility`.
@@ -28,7 +28,7 @@ see where the work stands.
 
 ## Git
 - Commit and push to the session branch after each step. Do not merge or force-push.
-- Log choices in `docs/DECISIONS.md`, blockers in `docs/BLOCKERS.md`, progress in `docs/STATUS.md`.
+- Log choices in `docs/DECISIONS.md`, and progress and blockers in `docs/ROADMAP.md`.
 
 ## Commands
 Python 3.12, uv, pytest, ruff, strict mypy. No runtime dependencies; think hard before adding one.

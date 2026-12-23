@@ -11,6 +11,13 @@ programs loading system libraries, which are easy. *Declared effects* counts onl
 says each action must do. It is the harder and more useful number, and it also counts things the
 recorder missed.
 
+**Nothing here is about detection.** These numbers say how well activity is linked to actions. There were no
+hijacked sessions, not even simulated ones, so nothing is known about spotting one.
+
+**What the numbers support** is one more step. For a scripted agent that logs its commands, Turncoat can tell
+which action caused what. Whether that holds for a real one is unknown. So the next step is to record a few short
+real sessions in a throwaway machine and check them by hand, before writing rules on top.
+
 ## Linker 1 (`6ce3523`)
 
 | Set | Actions | Caused events linked | Declared effects linked | Wrong "certain" links | Background left alone |
@@ -439,6 +446,20 @@ were in both.
 linking 12 s and 1.1 GB, making the report 12 s and 1.3 GB. The report is 117 MB, and opened in Chromium in
 1.5 s, with searches and filters answering at once. All of these grow in step with the number of events.
 
+**The report** was looked at in Chromium, 1200 and 390 pixels wide, light and dark, and used by keyboard alone.
+10,000 events load in 0.07 s and 100,000 in 0.4 s. A page full of hostile names gave no script errors. These
+browser checks were done by hand and are not in the test suite.
+
+## Stress and random tests
+
+`tests/test_stress.py` covers 50 parallel processes, cut-off and missing logs on both sides, clocks that differ,
+odd file names and corrupted input. 102,000 events with 1,000 actions link in 4.6 s. It found one real bug: a line
+holding only `null` was taken for a cut-off ending, and silently ended the file.
+
+`tests/test_properties.py` builds random process histories and sessions. It found two real bugs in the parser: an
+endless loop when an orphan process starts a program from a thread, and a crash when a process ends while another
+of its threads is in the middle of a call. All three bugs are fixed and have plain tests.
+
 ## Marks and notes beside the links (23 December)
 
 **Existing links did not change.** Every link on every saved recording that can still be read was compared before
@@ -480,7 +501,8 @@ made the action's `cp` fail.
   the same links with more of them certain on the fourth.
 - Twelve awkward commands in the wrapper Claude Code used on the machine this was written on. All were linked, as
   "likely".
-- The VM guide, command by command, with a script called `claude` that runs fixed steps.
+- The VM guide, command by command, with a script called `claude` that runs fixed steps. Three things were left out:
+  installing packages, installing Claude Code, and turning off io_uring.
 
 ## Test machine
 
