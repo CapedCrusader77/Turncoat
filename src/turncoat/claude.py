@@ -1,8 +1,9 @@
 """Turn a log made by Claude Code's hooks into an agent log Turncoat can link.
 
 UNVERIFIED on real sessions. Everything here comes from the official reference as it was on 23
-December 2026, https://code.claude.com/docs/en/hooks, and has only been tried on made-up samples.
-What the reference does not provide is reported, never filled in.
+December 2026, https://code.claude.com/docs/en/hooks. It was tried on made-up samples, and on the
+real Claude Code 2.1.357 with a script in place of the model. What the reference does not provide is
+reported, never filled in.
 """
 
 from __future__ import annotations
@@ -262,7 +263,7 @@ class _Reader:
                 "These tools do not say what they touch, so they are logged as 'other'. While one "
                 f"runs, nothing can be linked as certain: {listed}"
             )
-        if late := [c.id for c in calls if c.background and c.end is not None]:
+        if late := [c.id for c in calls if c.background and c.status == "ok" and c.end is not None]:
             self.notes.append(
                 f"{len(late)} command(s) ran in the background. Their end is when the agent got "
                 f"its answer, not when the command ended: {_some(late)}"

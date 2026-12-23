@@ -64,6 +64,16 @@ def actions(tmp_path: Path, result: Imported) -> dict[str, Any]:
 # ---- the importer
 
 
+def test_a_refused_background_command_did_not_run_in_the_background(tmp_path: Path) -> None:
+    given = {"command": "sleep 9", "run_in_background": True}
+    batch = {"time": 1.1} | hook("PostToolBatch", tool_calls=[{"tool_use_id": "t1"}])
+    refused = imported(tmp_path, called(1.0, "Bash", "t1", given), batch)
+    assert not any("ran in the background" in note for note in refused.notes)
+    ran = answered(1.1, "Bash", "t1", tool_response={"backgroundTaskId": "b"})
+    started = imported(tmp_path, called(1.0, "Bash", "t1", given), ran)
+    assert any("ran in the background" in note for note in started.notes)
+
+
 def test_every_kind_of_tool(tmp_path: Path) -> None:
     result = imported(
         tmp_path,
