@@ -3,6 +3,8 @@ name = "turncoat"
 version = "0.1.0"
 description = "Link an AI coding agent's own log to the system activity it caused"
 readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 requires-python = ">=3.12,<3.13"
 dependencies = []
 classifiers = ["Private :: Do Not Upload"]
