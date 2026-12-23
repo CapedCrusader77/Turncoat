@@ -26,8 +26,8 @@ uv run turncoat report demo
 It touches only the `demo` folder and tries one connection to your own machine. You should see something like this:
 
 ```
-Recorded 462 events in demo/events.jsonl
-7 actions, 462 events: 300 certain, 4 likely, 158 not linked. Saved demo/linked.json
+Recorded 406 events in demo/events.jsonl
+7 actions, 406 events: 296 certain, 4 likely, 106 not linked. Saved demo/linked.json
 3 alerts from the baseline rules. Saved demo/report.html
 ```
 
