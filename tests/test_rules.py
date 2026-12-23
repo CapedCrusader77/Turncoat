@@ -103,3 +103,10 @@ def test_the_template_for_new_rules_works(tmp_path: Path) -> None:
         [sys.executable, template, tmp_path / "linked.json"], capture_output=True, text=True
     )
     assert (done.returncode, done.stdout) == (0, "Looked at 2 events.\n"), done.stderr
+
+
+def test_a_udp_destination_is_not_claimed_to_be_contacted() -> None:
+    tape = Tape()
+    tape.add(1.0, "connect", "1.1", family="ipv4", address="10.0.0.1", port=443, transport="udp")
+    (alert,) = run_rules(session_from(tape), [NewDestination()])
+    assert alert.message.startswith("May have contacted 10.0.0.1:443 (UDP")

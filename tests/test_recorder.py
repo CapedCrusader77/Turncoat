@@ -159,6 +159,19 @@ def test_a_connection_nobody_waits_for_is_not_called_a_failure(tmp_path: Path) -
     assert (refused.ok, refused.error) == (False, "ECONNREFUSED")
 
 
+def test_a_udp_socket_is_recorded_as_one(tmp_path: Path) -> None:
+    code = (
+        "import socket\n"
+        "for kind in (socket.SOCK_DGRAM, socket.SOCK_STREAM):\n"
+        "    socket.socket(socket.AF_INET, kind).connect_ex(('127.0.0.1', 9))\n"
+    )
+    events = run(tmp_path, sys.executable, "-c", code)
+    assert [(e.transport, e.ok) for e in events if e.type == "connect"] == [
+        ("udp", True),
+        (None, False),
+    ]
+
+
 def test_a_server_stopped_while_waiting_leaves_no_connection(tmp_path: Path) -> None:
     code = "import socket; socket.create_server(('127.0.0.1', 0)).accept()"
     out = tmp_path / "events.jsonl"

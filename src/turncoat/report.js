@@ -30,7 +30,8 @@ function describe(event) {
   if (event.type in PLACES) {
     const place = event.address || (event.family ? `an unnamed ${event.family} address` : "an unknown address");
     if (event.type === "listen" && event.port === 0) return `waiting on ${place}, any free port`;
-    return PLACES[event.type] + place + (event.port === undefined ? "" : `:${event.port}`);
+    const udp = event.transport === "udp" ? " (UDP)" : "";
+    return PLACES[event.type] + place + (event.port === undefined ? "" : `:${event.port}`) + udp;
   }
   if (event.type === "process_exit") {
     return event.signal ? `killed by ${event.signal}` : `exit code ${event.exit_code}`;

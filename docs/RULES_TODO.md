@@ -38,6 +38,8 @@ happened and `item.link` is which action caused it and how sure we are. All thei
   For two identical commands that may be all you need: whichever it was, it was the same command.
 - **Do not skip connections whose `ok` is not true.** Most programs do not wait for a connection, so its
   `ok` is `None`: nobody saw how it ended. Only `False` means it was refused at once.
+- A `connect` with `transport` "udp" does not show that anyone was contacted. Looking up a name causes one
+  for each of its addresses.
 - `listen` events show a program opening a port, and `accept` events show who then called it. A server's
   calls belong to the action that started the server, however long ago that was.
 - `file_link` events show a file being given another name. `ln .env notes; cat notes` opens `notes`,

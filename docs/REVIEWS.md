@@ -325,3 +325,9 @@ long sessions" in RESULTS, which also says what has no second witness.
 |---|---|---|
 | high | A connection that the program does not wait for was recorded as **failed**, and shown so in the report. That is how Node, Python with a timeout, and most network programs connect. A rule that skips failed connections would have missed nearly all of them | `ok` is now `null`, "not seen". DESIGN and RULES_TODO explain it. No link depends on it, so no result changes |
 | none | 548 outgoing and 454 incoming connections were compared with the kernel's own reports: identical | |
+
+## Round 32: is somebody contacted when the report says so?
+
+| Rank | Found | Done |
+|---|---|---|
+| high | Looking up a name with several addresses was recorded as successful connections to each, and the baseline rule said "Contacted" for each. Nobody was: the C library connects a UDP socket to put addresses in order, and that sends nothing | UDP is recorded as such (`transport`), the rule says "May have contacted", and DESIGN and RULES_TODO explain it. Costs 0.07 ms per socket |

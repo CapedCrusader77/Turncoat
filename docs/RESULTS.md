@@ -370,8 +370,10 @@ into a command, a password nothing marks as one, and a secret used as a plain fo
 
 Nine workloads, 20 rounds each in random order, on an idle 4-CPU cloud VM. "Times slower" is the
 median, with the lowest and highest round. Raw numbers: `20-slowdown-20-rounds-idle.json`. Measured again
-after incoming connections were added (`31-`): no workload moved by more than its own spread. Answering
-1,000 connections, a new workload, takes 1.8x (1.6 to 2.1) as long.
+after incoming connections were added (`31-`), no workload had moved by more than its own spread. Then
+Turncoat began to note which sockets are UDP. That costs about 0.07 ms per socket, so the row for 1,000
+connections is from the last measurement (`34-`), and was 3.7x before. The other rows did not move. Answering
+1,000 connections, a new workload, takes 2.5x (2.3 to 2.8) as long.
 
 | Workload | Ordinary strace | As recorded now |
 |---|---|---|
@@ -381,7 +383,7 @@ after incoming connections were added (`31-`): no workload moved by more than it
 | start 300 processes | 3.6x (3.3 to 3.8) | **1.7x** (1.5 to 1.7) |
 | 40,000 small reads and writes | 347x (318 to 357) | **2.0x** (1.8 to 2.4) |
 | git: add and commit 200 files | 5.5x (3.7 to 6.1) | **2.6x** (1.6 to 2.8) |
-| 1,000 connections | 8.8x (8.2 to 10) | **3.7x** (3.3 to 4.1) |
+| 1,000 connections | 8.8x (8.2 to 10) | **5.4x** (5.1 to 5.8) |
 | search a source tree | 27x (24 to 29) | **7.2x** (6.2 to 7.9) |
 | open 10,000 files | 64x (58 to 66) | **17x** (16 to 19) |
 

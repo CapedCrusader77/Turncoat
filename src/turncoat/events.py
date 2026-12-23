@@ -51,6 +51,7 @@ class Event:
     family: str | None = None
     address: str | None = None
     port: int | None = None
+    transport: str | None = None
 
     def to_json(self) -> dict[str, Any]:
         """Only the fields that say something."""

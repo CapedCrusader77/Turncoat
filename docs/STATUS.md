@@ -94,7 +94,7 @@ so Part 3 ended there. More rounds follow under Part 4 item 8.
    itself from the log, its program is; ordinary logging
    by the agent raises none; the design says what still gets past.
 8. [x] **More review rounds** from a fresh clone, a different area each round. *Rounds 13 to 18 found
-   nothing important. Round 19 did, by doubting my own tools. Rounds 20 to 30 looked at what the owner
+   nothing important. Round 19 did, by doubting my own tools. Rounds 20 to 32 looked at what the owner
    will meet next: real build tools, long sessions, other versions of strace, converting a log, the VM
    guide, how strong the claims are. Most found something.*
 10. [x] **Incoming connections, the next weakness that strace can reach.** (Chosen at 22:36 UTC, after I

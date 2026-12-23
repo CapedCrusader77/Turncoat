@@ -678,3 +678,21 @@ def test_lines_held_back_are_not_a_clock_that_is_set_back() -> None:
 def test_even_a_small_step_back_is_reported() -> None:
     _, parser = parse(START + '10 2.0 unlink("a") = 0\n10 1.98 unlink("b") = 0\n')
     assert "by up to 0.020 s" in parser.warnings[0]
+
+
+def test_udp_is_told_apart_because_connecting_it_contacts_nobody() -> None:
+    events, parser = parse(
+        START
+        + f"""
+10 2.0 socket(AF_INET, SOCK_DGRAM|SOCK_CLOEXEC, IPPROTO_IP) = 3<socket:[1]> <0.000020>
+10 2.1 connect(3<socket:[1]>, {V4 % (443, "10.0.0.1")}, 16) = 0 <0.000020>
+10 2.2 socket(AF_INET6, SOCK_STREAM|SOCK_CLOEXEC|SOCK_NONBLOCK, IPPROTO_TCP) = 4<socket:[2]>
+10 2.3 connect(4<socket:[2]>, {V4 % (443, "10.0.0.2")}, 16) = 0
+10 2.4 socket(AF_UNIX, SOCK_DGRAM|SOCK_CLOEXEC, 0) = 5<socket:[3]>
+10 2.5 connect(5<socket:[3]>, {{sa_family=AF_UNIX, sun_path="/dev/log"}}, 110) = 0
+10 2.6 socket(AF_INET, SOCK_DGRAM, IPPROTO_IP) = -1 EMFILE (Too many open files)
+10 2.7 connect(9, {V4 % (443, "10.0.0.3")}, 16) = 0
+"""
+    )
+    assert [e.transport for e in of_type(events, "connect")] == ["udp", None, None, None]
+    assert not parser.unparsed

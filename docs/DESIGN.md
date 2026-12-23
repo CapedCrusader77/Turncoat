@@ -52,7 +52,7 @@ footer holds a checksum of everything before it, which catches damage, not delib
 | `file_rename` | renamed | `path`, `to_path` |
 | `file_link` | a hard or symbolic link was made | `path` (what it leads to), `to_path` (its name) |
 | `file_delete` | file or empty directory removed | `path` |
-| `connect` | connection attempted | `family`, `address`, `port` |
+| `connect` | connection attempted | `family`, `address`, `port`, and `transport` if it is `udp` |
 | `listen` | a program began waiting for connections | the same, for where it waits. Port 0 means "any free one", and no address means it left the choice to the system |
 | `accept` | a connection came in | the same, for who called, if the program asked |
 
@@ -70,6 +70,9 @@ would then hand us file contents.
 Failed attempts are kept (`ok: false`) because a failed attempt on a secret is still interesting. `ok: null`
 means the outcome was not seen. For a file, the process died first. For a **connection it is the usual
 case**: most programs do not wait for it (`error: EINPROGRESS`), so treat it as made.
+
+**Connecting a UDP socket sends nothing.** It only fixes where later messages go, and those are not recorded.
+Looking up a name with several addresses does it once for each of them, just to put them in order.
 
 ### Links, `linked.json`
 Each event gets `action_id` (or null), `status`, `rule` (a short code), and `reason` (a sentence).

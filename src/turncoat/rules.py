@@ -110,6 +110,10 @@ class NewDestination:
         if destination in self._known or event.address in self._known:
             return None
         self._known.add(destination)
+        if event.transport == "udp":
+            return (
+                f"May have contacted {destination} (UDP, so it may only be a name being looked up)"
+            )
         return f"Contacted {destination}"
 
 

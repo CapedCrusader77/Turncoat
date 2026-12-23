@@ -27,7 +27,7 @@ TRACED_CALLS = (
     *("execve", "execveat", "open", "openat", "openat2", "creat", "truncate"),
     *("rename", "renameat", "renameat2", "unlink", "unlinkat", "rmdir"),
     *("link", "linkat", "symlink", "symlinkat"),
-    *("connect", "bind", "listen", "accept", "accept4"),
+    *("socket", "connect", "bind", "listen", "accept", "accept4"),
     *("chdir", "fchdir", "io_uring_setup"),
 )
 
@@ -81,6 +81,7 @@ _PATTERNS = {
         "chdir": _STR,
         "fchdir": _FD,
         **{name: rf"{_FD}, (\{{.*\}}), \d+" for name in ("connect", "bind")},
+        "socket": r"(.*?)",
         "listen": rf"{_FD}, -?\d+",
         # A server that is still waiting when it ends leaves only the first argument.
         **{name: rf"{_FD},\s*(\{{.*\}})?{_REST}" for name in ("accept", "accept4")},
@@ -157,6 +158,7 @@ class StraceParser:
     _queue: deque[str] = field(default_factory=deque)
     # Where each socket was bound, by strace's note for it. None once it is known to be listening.
     _bound: dict[str, dict[str, Any] | None] = field(default_factory=dict)
+    _udp: set[str] = field(default_factory=set)  # sockets that are UDP, by the same note
     _latest: float = 0.0  # when the newest line was written
     _set_back: float = 0.0
     # Lines from IDs that no fork has explained yet.
@@ -341,6 +343,11 @@ class StraceParser:
                 self.warnings.append(warning)
             return
 
+        if name == "socket":
+            if ok and note and re.match(r"AF_INET6?, SOCK_DGRAM", args[0]):
+                self._udp.add(note)
+            return
+
         extra: dict[str, Any] = {"ok": ok, "error": error}
         if name in ("connect", "bind"):
             kind = "connect"
@@ -356,6 +363,8 @@ class StraceParser:
                 return  # this undoes an earlier connect; nothing is contacted
             if error in ("EINPROGRESS", "EINTR"):
                 extra["ok"] = None  # the kernel goes on connecting, and we do not see how it ends
+            if args[1] in self._udp:
+                extra["transport"] = "udp"
             extra |= destination
         elif name == "listen":
             kind = "listen"
