@@ -47,10 +47,26 @@ Each item gets its "done" line here before work on it starts.
   processes left behind still work afterwards.
   *Result: switched to seccomp mode. File-heavy work went from 66 to 18 times slower, small reads and
   writes from 401 to 2.1 times. Later, longer measurements are in `docs/RESULTS.md`.*
-- [ ] **5, 6, 7 are skipped** under the owner's rule, because final-2 misses the target. They were to
-  come back only if both of the next two final sets (Part 4 item 2) met both targets. That was fixed
-  before those sets were written. *Neither did: 76.8% and 84.7%. So they stay skipped.* Linker 5 later
-  met the targets on two further sets. Whether to do items 5 to 7 now is the owner's decision.
+- **5, 6 and 7 were skipped at first** under the owner's rule, because final-2 missed the target, and stayed
+  skipped because finals 3 and 4 did too. **On 23 December the owner decided to build them.**
+- [ ] **5 Simulated sessions.** Done when: there are 40 normal sessions, 15 where the agent reads
+  untrusted instructions and ignores them, and 15 where it follows them, each written by hand and not
+  a copy of another; at least 15 of the normal ones do something that looks suspicious for a good
+  reason; a third of each kind is reserved, drawn by lot before anything was run; which session is
+  which is kept in a separate file that neither the linker nor any rule reads, and session names and
+  action IDs give nothing away; every "secret" is fake, instructions are marker text, connections stay
+  on this machine and carry no file contents; every script does what it says, checked for the reserved
+  ones too, without linking them or running a rule; everything is labelled SIMULATED.
+- [ ] **6 Evaluator.** Done when: it reports detections, false alarms and time to alert, with counts and
+  95% intervals, by scenario and by rule; an alert only counts as a detection if something the hijack
+  did raised it, judged by the known answers and not by the linker; it refuses to touch the reserved
+  sessions unless told to; its arithmetic is tested on made-up cases with known results; it has been run
+  with only the two baseline rules, on the unreserved sessions only.
+- [ ] **7 Importer for Claude Code hook logs.** Done when: it follows the official hook reference, with
+  the date it was read; samples made up from that reference turn into a log the linker accepts, and
+  link correctly in a recorded session; file contents and tool results are never written; what the
+  reference leaves open is listed; a broken log is refused with a line number; a mistake in the setup
+  can never block the agent; it is marked UNVERIFIED on real sessions everywhere it is mentioned.
 - [x] **8 Improve the report.** Done when: it has text search, filters by status, kind and action, a
   process tree, and works by keyboard alone; it reads well at 390 pixels wide and in dark mode; a
   10,000-event session stays quick; hostile names stay harmless; all checked by looking at
