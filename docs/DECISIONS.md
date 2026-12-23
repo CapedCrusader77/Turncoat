@@ -40,3 +40,4 @@ Choices made without asking, newest last. "Check" marks ones worth a second look
 | 34 | The guide uses `claude -p` with a budget, not an interactive session | One command per session can be repeated exactly, with and without recording. Hooks run there without a dialog, as the documentation stands today | |
 | 35 | The guide asks for a separate Console account, not a separate workspace | A workspace with its own limit would be less work, but it is still your main account, which you did not want | |
 | 36 | `.gitattributes` keeps Linux line endings everywhere | Git on Windows converts them, also in `git archive`, which the VM guide uses. `check.sh` does not run with Windows endings | |
+| 37 | One short roadmap replaces the status, blocker and morning report files, and the review log is kept in `docs/history` | A newcomer could not tell which file was current. What only those files said was moved first, mostly to RESULTS.md | |
