@@ -577,6 +577,71 @@ def test_working_directory_is_learned_from_the_calls_themselves() -> None:
     assert [e.path for e in events if e.path] == ["/w/c", "/found/a", "/found/b"]
 
 
+def paths(text: str) -> list[tuple[str, str | None, str | None, str | None]]:
+    events, parser = parse(START + text)
+    assert not parser.unparsed
+    return [(e.type, e.path, e.real_path, e.to_path) for e in events if e.path]
+
+
+def test_a_path_through_an_open_folder_is_written_as_the_folders_own() -> None:
+    # How Claude Code 2.1.357 writes a file, copied from strace.
+    found = paths("""
+10 2.0 openat(AT_FDCWD</w>, "/w", O_RDONLY|O_CLOEXEC|O_PATH|O_DIRECTORY) = 12</w>
+10 2.1 openat(AT_FDCWD</w>, "/proc/self/fd/12/n.txt", O_RDONLY) = -1 ENOENT (No such file)
+10 2.2 openat(AT_FDCWD</w>, "/proc/self/fd/12/n.txt.tmp", O_WRONLY|O_CREAT, 0666) = 15</w/n.txt.tmp>
+10 2.3 rename("/proc/self/fd/12/n.txt.tmp", "/proc/self/fd/12/n.txt") = 0
+""")
+    assert found == [
+        ("file_open", "/w", None, None),
+        ("file_open", "/w/n.txt", None, None),
+        ("file_write", "/w/n.txt.tmp", None, None),
+        ("file_rename", "/w/n.txt.tmp", None, "/w/n.txt"),
+    ]
+
+
+def test_an_open_folder_is_known_by_all_its_names_and_in_children() -> None:
+    found = paths("""
+10 2.0 openat(AT_FDCWD</w>, "d", O_RDONLY|O_DIRECTORY) = 3</w/d>
+10 2.1 unlink("/dev/fd/3/a") = 0
+10 2.2 unlink("/proc/10/fd/3/b") = 0
+10 2.3 unlink("/proc/thread-self/fd/3/../c") = 0
+10 2.4 clone(child_stack=NULL, flags=SIGCHLD) = 11
+11 2.5 unlink("/proc/self/fd/3/e") = 0
+11 2.6 linkat(AT_FDCWD</w>, "/proc/self/fd/3/f", AT_FDCWD</w>, "g", 0) = 0
+""")
+    assert [p for _, p, _, _ in found[1:]] == ["/w/d/a", "/w/d/b", "/w/c", "/w/d/e", "/w/d/f"]
+
+
+def test_a_folder_we_cannot_be_sure_of_is_left_as_the_program_wrote_it() -> None:
+    found = paths("""
+10 2.0 openat(AT_FDCWD</w>, "d", O_RDONLY|O_DIRECTORY) = 3</w/d>
+10 2.1 unlink("/proc/99/fd/3/a") = 0
+10 2.2 unlink("/proc/self/fd/4/a") = 0
+10 2.3 socket(AF_UNIX, SOCK_STREAM, 0) = 3<UNIX-STREAM:[1]>
+10 2.4 unlink("/proc/self/fd/3/a") = -1 ENOTDIR (Not a directory)
+10 2.5 openat(AT_FDCWD</w>, "d", O_RDONLY|O_DIRECTORY) = 5</w/d>
+10 2.6 execve("/bin/x", ["x"], 0x7f /* 3 vars */) = 0
+10 2.7 unlink("/proc/self/fd/5/a") = -1 ENOENT (No such file or directory)
+""")
+    left = [p for kind, p, _, _ in found if kind == "file_delete"]
+    assert left == ["/proc/99/fd/3/a", *(f"/proc/self/fd/{n}/a" for n in (4, 3, 5))]
+
+
+def test_what_was_really_opened_corrects_a_reused_number() -> None:
+    # Number 3 was closed and copied from another folder in between, which is not recorded.
+    found = paths("""
+10 2.0 openat(AT_FDCWD</w>, "d", O_RDONLY|O_DIRECTORY) = 3</w/d>
+10 2.1 openat(AT_FDCWD</w>, "/proc/self/fd/3/a.tmp", O_WRONLY|O_CREAT, 0666) = 4</w/other/a.tmp>
+10 2.2 rename("/proc/self/fd/3/a.tmp", "/proc/self/fd/3/a") = 0
+10 2.3 openat(AT_FDCWD</w>, "/proc/self/fd/3/link", O_RDONLY) = 5</w/elsewhere>
+""")
+    assert found[1:] == [
+        ("file_write", "/w/other/a.tmp", None, None),
+        ("file_rename", "/w/other/a.tmp", None, "/w/other/a"),
+        ("file_open", "/w/other/link", "/w/elsewhere", None),
+    ]
+
+
 def test_impossible_escape_is_not_a_crash() -> None:
     events, _ = parse(START + r'10 2.0 unlink("/w/\777") = 0' + "\n")
     assert of_type(events, "file_delete")[0].path == "/w/\udcff"

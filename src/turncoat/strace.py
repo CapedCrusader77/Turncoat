@@ -100,6 +100,8 @@ _ESCAPED = {
     b"b": b"\b",
 }
 _ONE_STRING = re.compile(rf"({_TEXT})(\.\.\.)?", re.DOTALL)
+# A path through an open folder: /proc/self/fd/12/notes.txt. Claude Code writes files this way.
+_THROUGH_FOLDER = re.compile(r"/(?:proc/(self|thread-self|\d+)|dev)/fd/(\d+)/+(.+)", re.DOTALL)
 _WRITE_FLAGS = {"O_WRONLY", "O_RDWR", "O_CREAT", "O_TRUNC", "O_APPEND"}
 
 
@@ -127,6 +129,8 @@ class _Process:
     id: str
     pid: int
     cwd: str | None
+    # What each descriptor was last opened as. We do not see them closed or copied.
+    opened: dict[int, str] = field(default_factory=dict)
 
 
 @dataclass(slots=True)
@@ -298,6 +302,7 @@ class StraceParser:
             self._threads[child] = parent
         else:
             process = self._new_process(child, parent.cwd)
+            process.opened = dict(parent.opened)
             self._emit("process_start", process, tid, time, parent=parent.id)
         # If the ID was reused before we got here, the first exit among these lines ends this
         # lifetime, and what follows is held back again for the next fork to explain.
@@ -343,6 +348,8 @@ class StraceParser:
                 self.warnings.append(warning)
             return
 
+        if ok and name.startswith(("socket", "accept")):
+            process.opened.pop(int(returned), None)
         if name == "socket":
             if ok and note and re.match(r"AF_INET6?, SOCK_DGRAM", args[0]):
                 self._udp.add(note)
@@ -385,40 +392,63 @@ class StraceParser:
             self.root_ran |= process.id == self.root
             base = self._base(process, *args[:2]) if name == "execveat" else process.cwd
             argv = [_string(m[0]) or "" for m in _ONE_STRING.finditer(args[-1])]
-            extra |= {"exe": _join(base, args[-2]), "argv": tuple(redact_argv(argv))}
+            exe = self._absolute(process, base, args[-2])
+            extra |= {"exe": exe, "argv": tuple(redact_argv(argv))}
+            if ok:
+                process.opened.clear()  # most are closed now, and we do not know which
         elif name.startswith("symlink"):
             kind = "file_link"
             base = self._base(process, *args[1:3]) if name == "symlinkat" else process.cwd
-            new = _join(base, args[-1])
+            new = self._absolute(process, base, args[-1])
             # What a symbolic link says is relative to where the link is.
-            old = _join(os.path.dirname(new) if new else None, args[0])
+            old = _join(os.path.dirname(new) if new else None, _string(args[0]))
             extra |= {"path": old, "to_path": new}
         elif name.startswith(("rename", "link")):
             kind = "file_rename" if name.startswith("rename") else "file_link"
             if name in ("rename", "link"):
                 old, new = self._path(process, args[0]), self._path(process, args[1])
             else:
-                old = _join(self._base(process, *args[0:2]), args[2])
-                new = _join(self._base(process, *args[3:5]), args[5])
+                old = self._absolute(process, self._base(process, *args[0:2]), args[2])
+                new = self._absolute(process, self._base(process, *args[3:5]), args[5])
             extra |= {"path": old, "to_path": new}
         else:
             at = name in ("openat", "openat2", "unlinkat")
             base = self._base(process, *args[:2]) if at else process.cwd
-            path = _join(base, args[2 if at else 0])
+            real = _noted_path(note)
+            path = self._absolute(process, base, args[2 if at else 0], real)
             extra["path"] = path
             if name.startswith("open") or name in ("creat", "truncate"):
                 writes = name in ("creat", "truncate") or bool(
                     _WRITE_FLAGS.intersection(args[-1].split("|"))
                 )
                 kind = "file_write" if writes else "file_open"
-                real = _noted_path(note)
                 extra["real_path"] = real if real != path else None
+                if ok and real:
+                    process.opened[int(returned)] = real
             else:
                 kind = "file_delete"
         self._emit(kind, process, tid, time, **extra)
 
     def _path(self, process: _Process, token: str) -> str | None:
-        return _join(process.cwd, token)
+        return self._absolute(process, process.cwd, token)
+
+    def _absolute(
+        self, process: _Process, base: str | None, token: str, real: str | None = None
+    ) -> str | None:
+        """An absolute path. One through an open folder is written as that folder's own path.
+
+        ``real`` is strace's note for the file that was opened. It also tells what the folder is,
+        which matters because a descriptor may have been closed and used again without our seeing.
+        """
+        path = _string(token)
+        through = _THROUGH_FOLDER.fullmatch(path) if path else None
+        if through and through[1] in (None, "self", "thread-self", str(process.pid)):
+            number, rest = int(through[2]), through[3]
+            if real and real.endswith("/" + rest):
+                process.opened[number] = real[: -len(rest) - 1] or "/"
+            if folder := process.opened.get(number):
+                base, path = folder, rest
+        return _join(base, path)
 
     def _base(self, process: _Process, fd: str, note: str | None) -> str | None:
         """The directory an ``*at`` call works from. strace's own note is the best source."""
@@ -437,9 +467,8 @@ def _noted_path(note: str | None) -> str | None:
     return _unescape(note.split("<", 1)[0])
 
 
-def _join(base: str | None, token: str) -> str | None:
+def _join(base: str | None, path: str | None) -> str | None:
     """An absolute, tidied path. Stays relative if we do not know the working directory."""
-    path = _string(token)
     if path is None:
         return None
     joined = os.path.join(base, path) if base else path
