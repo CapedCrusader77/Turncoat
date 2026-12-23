@@ -1,7 +1,7 @@
 # Measured results
 
-Everything here is **SIMULATED**: a scripted stand-in agent on one cloud VM. No real agent has been
-recorded. Raw numbers are in `testsets/results/`.
+Everything here is **SIMULATED**: a scripted stand-in agent on one cloud VM, [described below](#test-machine). No
+real agent has been recorded. Raw numbers are in `testsets/results/`.
 
 **Targets:** at least 90% of action-caused events linked correctly; at most 2% of "certain" links
 wrong. Unknown counts as not linked.
@@ -481,3 +481,24 @@ made the action's `cp` fail.
 - Twelve awkward commands in the wrapper Claude Code used on the machine this was written on. All were linked, as
   "likely".
 - The VM guide, command by command, with a script called `claude` that runs fixed steps.
+
+## Test machine
+
+Checked on 2026-12-22, by running each thing rather than reading version numbers.
+
+| What | Found | Works? |
+|---|---|---|
+| Machine | Firecracker cloud VM, 4 CPUs, 16 GB RAM | yes |
+| OS | Ubuntu 24.04.5 LTS, Linux 6.18.44 x86_64 | yes |
+| User | root, all capabilities except one | yes |
+| Python | 3.12 at `/usr/bin/python3.12` (3.13 is the default `python3`) | yes |
+| uv | 0.11.32 | yes |
+| strace | 6.8, from Ubuntu. Versions 5.16, 6.14 and 6.16 were also tried, unpacked beside it | **yes: this is what Turncoat uses** |
+| Process tracing (ptrace) | strace follows forks, threads, exec and exits | yes |
+| eBPF | The kernel accepted a map and four trivial program types | loads, but unused |
+| bpftrace, bpftool, perf, auditd | not installed | not used |
+| IPv6 | no address family support in this VM | two tests are skipped here and run on GitHub's machine, where they pass |
+
+The machine was restarted by its host at about 22:01 UTC and came back with a slightly different kernel
+build (`6.18.44-fc-v5705`, before that `v4990`). All tests passed again. Results 18 and 20 come from after
+the restart.

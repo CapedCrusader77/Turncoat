@@ -12,7 +12,7 @@ Choices made without asking, newest last. "Check" marks ones worth a second look
 | 6 | Failed opens are kept | Failed attempts on secrets matter to later rules. Costs log size | |
 | 7 | Two packages: `turncoat` (the tool) and `turncoat_lab` (stand-in agent, tests sets, measuring) | Keeps answers and simulation out of the tool | |
 | 8 | No runtime dependencies | The standard library is enough | |
-| 9 | ~~Stay on ordinary strace mode until slowdown is measured~~ Replaced by 15 | `--seccomp-bpf` breaks processes left running (see ENVIRONMENT.md) | |
+| 9 | ~~Stay on ordinary strace mode until slowdown is measured~~ Replaced by 15 | `--seccomp-bpf` breaks processes left running (see DESIGN.md) | |
 | 10 | Answer keys are checked with a command that never runs the linker | Typing mistakes in a key should not use up the one final run | |
 | 11 | The report labels files that programs load at start-up as library loads and folds them away | They are most events and rarely matter. They stay one click away. Not folded: a file the action declared, or one named on the command line | |
 | 12 | Baseline rules report once per file and action, or once per destination | Repeats add noise, not information | |

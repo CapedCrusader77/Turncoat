@@ -128,6 +128,25 @@ holds unredacted arguments, so it is parsed in memory and never written to disk.
 - starts a new lifetime when a process ID comes back after an exit;
 - counts lines it cannot parse and reports them. It never skips silently.
 
+### strace behaviour that shaped the design
+
+These were tested here, not assumed.
+
+1. **Lines arrive out of order.** A child's first lines can appear before the line telling us
+   who its parent is (`vfork( <unfinished ...>` then the child, then `<... vfork resumed>) = 647`).
+2. **A thread can replace the whole process.** strace prints `<pid changed to N ...>` and
+   `+++ superseded by execve in pid M +++`.
+3. **Inside a PID namespace, fork returns a different number.** `--pidns-translation` adds the
+   real one in a comment: `= 2 /* 752 in strace's PID NS */`.
+4. **Odd file names are escaped.** Newlines, quotes, `<`, `>` and raw bytes come back as
+   C escapes, so a file name cannot forge a log line.
+5. **`--seccomp-bpf` is faster but unsafe to detach from.** When strace stopped early, a
+   background process left behind could no longer open files (7 of 30 writes succeeded).
+   In ordinary mode all 30 succeeded. Turncoat uses the fast mode, and therefore never stops strace:
+   when it is done recording, it leaves strace attached and throws away what it writes.
+6. **With `-o`, strace ignores SIGTERM.** Only SIGKILL stops it early. The last line can then be
+   cut short.
+
 ## How linking works
 Processes are visited from the top down.
 
