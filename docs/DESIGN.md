@@ -113,7 +113,8 @@ Processes are visited from the top down.
 
 *Certain* means: given a truthful log and correct clocks, the evidence fits this action and no other
 action in the log. *Likely* means the evidence points one way but another explanation exists.
-*Unknown* counts as not linked.
+*Unknown* counts as not linked. A link is never certain if its action has no end in the log, or if another
+action was running that does not say what it does.
 
 Before any of this, the linker checks the clocks. Some actions can be recognised without looking at
 times, because exactly one process ran exactly that command. If at least two of those, and more than
@@ -142,13 +143,14 @@ Being the only action running is never enough for a link.
 - **Same thing at the same time.** Two identical commands started together, or two reads of one file
   at once, cannot be told apart and stay unknown.
 - **Housekeeping in disguise.** If an action never does what it declared, and the agent happens to do
-  exactly that for itself while the action runs, it will be linked, wrongly, and called certain.
+  exactly that for itself while the action runs, it will be linked, wrongly, and called certain. If both do
+  it, both are linked as "likely", and one is wrong. In random sessions that made 43% of such links wrong.
 - **Clocks doubted for no reason.** If the agent, for itself, runs a word-for-word copy of an action's
   command just before the action runs it through a wrapper, that looks like a clock error. In 2 of 100
   random sessions, which do this on purpose, nothing was called certain because of it.
 - **Shared clock assumed.** A difference that puts recognisable commands outside their windows is
   caught. A small one can hide inside long actions, and with no recognisable actions only a complete
-  mismatch is caught.
+  mismatch is caught. A clock that is set back during a recording causes a warning, not a correction.
 - **io_uring hides things.** Programs can read files and use the network through it without any call
   strace can see. The recorder warns when a process sets it up. Node.js always does, and many agents
   are Node programs. With Node 22 all the file reads and writes tried here were still visible, so
