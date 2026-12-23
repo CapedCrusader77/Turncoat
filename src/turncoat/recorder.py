@@ -9,6 +9,7 @@ import select
 import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -50,6 +51,8 @@ def record(
     ``seccomp`` makes the kernel stop a process only for the calls we record. It is much faster, and
     the only reason to turn it off is to measure the difference.
     """
+    if sys.platform != "linux":  # Git for Windows has a program called strace too
+        raise TurncoatError("recording works only on Linux")
     strace = shutil.which("strace")
     if not strace:
         raise TurncoatError("strace is not installed. On Debian or Ubuntu: apt install strace")
