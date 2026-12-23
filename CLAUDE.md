@@ -5,10 +5,11 @@ connections that happened on the machine. Read `docs/DESIGN.md` first, then `doc
 to see where the work stands.
 
 ## Privacy
-- This repository stays private. Check before every push: `gh api repos/{owner}/{repo} --jq .visibility`.
-  If it is not `private`, do not push.
-- Never change visibility, or create public repositories, gists, pages, packages, releases or
-  issues elsewhere. Never upload code or results to an outside service.
+- This repository is public, or about to be. Whatever is pushed is published for good. Before every push,
+  check the files and commit messages for secrets, email addresses, machine paths and private addresses.
+- Commit with a GitHub no-reply address. Never commit a recording of a real session.
+- Only the owner changes visibility. Never create other repositories, gists, pages, packages, releases or
+  issues elsewhere. Never upload code or results to any other service.
 
 ## Limits
 - No real AI agents, model calls, working attack payloads or real credentials. Use the scripted
