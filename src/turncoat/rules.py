@@ -1,6 +1,6 @@
 """The rule interface, and two single-event baseline rules.
 
-There are no multi-step rules here on purpose. The owner writes those: see ``docs/RULES_TODO.md``.
+There are no multi-step rules here on purpose. The owner writes those: see ``docs/WRITING_RULES.md``.
 """
 
 from __future__ import annotations

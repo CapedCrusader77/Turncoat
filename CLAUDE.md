@@ -16,7 +16,7 @@ to see where the work stands.
 - Never record file contents, environment values or network payloads. Redact secret-looking
   command arguments. Raw strace output never touches the disk.
 - No web app, database, cloud deployment, AI judge or blocking feature.
-- **Do not write multi-step detection rules.** The owner writes those. See `docs/RULES_TODO.md`.
+- **Do not write multi-step detection rules.** The owner writes those. See `docs/WRITING_RULES.md`.
 
 ## Honesty
 - Report only measured results. Never weaken a test, target or answer key to pass.

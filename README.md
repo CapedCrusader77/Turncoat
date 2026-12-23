@@ -105,6 +105,6 @@ session folder. The agent's own log in it is **not** redacted; the linked file a
 |---|---|
 | [docs/DESIGN.md](docs/DESIGN.md) | How it works, file formats, weaknesses |
 | [docs/RESULTS.md](docs/RESULTS.md) | Measurements, good and bad |
-| [docs/RULES_TODO.md](docs/RULES_TODO.md) | How to write a detection rule |
+| [docs/WRITING_RULES.md](docs/WRITING_RULES.md) | How to write a detection rule |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Choices made and why |
 | [CLAUDE.md](CLAUDE.md) | Rules for working on the code |

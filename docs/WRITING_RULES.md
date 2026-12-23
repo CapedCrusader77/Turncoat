@@ -1,4 +1,4 @@
-# Rules still to be written, by the owner
+# Writing rules
 
 **Turncoat has no multi-step detection rules, on purpose. The owner will write them.**
 
@@ -49,5 +49,5 @@ happened and `item.link` is which action caused it and how sure we are. All thei
 - Links are made after the session ends and may use later events (a temporary file is linked when it
   is renamed). A live version of a rule would see slightly weaker links.
 - To see your alerts in the HTML report, add the rule to `baseline_rules()` in
-  `src/turncoat/rules.py`. There is no evaluator yet: it was part of the items that were skipped (see
-  `docs/STATUS.md`).
+  `src/turncoat/rules.py`. There is no evaluator, and none is planned (see
+  [ROADMAP.md](ROADMAP.md#not-planned)).
