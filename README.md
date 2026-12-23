@@ -9,12 +9,14 @@ agents that have been hijacked: an agent whose log says one thing while the mach
 - **No real AI agent has been recorded.** Every result comes from a scripted stand-in agent.
 - **It does not detect hijacks yet.** It links actions to activity and has two very simple alert
   rules. The rules that would recognise a hijack are not written.
-- **It meets its own target, on simulated sessions.** The target is 90% of events linked. The last eight
+- **It meets its own target, on simulated sessions.** The target is 90% of events linked. The last nine
   final tests, each run once, gave between 90.8% and 95.2%. Three of the four before them missed it.
   Two identical commands started at the same moment can never be told apart.
-- **When it says "certain", it has been right**: 0 of 79,862 such links were wrong in the twelve
-  final tests. They rest on roughly 2,400 separate decisions, so do not read that as 1 in 80,000. The
+- **When it says "certain", it has been right**: 0 of 104,770 such links were wrong in the thirteen
+  final tests. They rest on about 3,200 separate decisions, so do not read that as 1 in 100,000. The
   rest it calls "likely", which is weaker, or leaves unlinked. See [the results](docs/RESULTS.md).
+- **There is an importer for Claude Code's hook logs, UNVERIFIED.** It was written from the official
+  documentation and has never seen a real session. [The guide](docs/VM_GUIDE.md) shows how to try it safely.
 - **Linux only**, and programs run slower while recorded: usually 1.4 to 2.5 times, about 5 times
   for work that does nothing but connect, and 7 to 18 times for work that does little but open files.
 - **Some things are invisible to it**, including work handed to Docker or cron, and `io_uring`. See

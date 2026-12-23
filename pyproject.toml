@@ -40,3 +40,4 @@ ignore = ["S101", "S603", "S607", "PT017", "PT018"]
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["S"]
 "src/turncoat_lab/*" = ["S"]
+"examples/practice/*" = ["PT009"]  # written for unittest, so that it needs nothing installed

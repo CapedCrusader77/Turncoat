@@ -233,13 +233,14 @@ connections was recorded once, in the right program.
 | final-10, servers | 8 | 92.1% | 0/676 |
 | final-11, random | 8 | 94.2% | 0/21991 |
 | final-12, random | 9 | 95.2% | 0/24531 |
+| final-13, random | 10 | 94.7% | 0/24908 |
 
-**0 of 79,862 "certain" links were wrong. That number sounds stronger than it is.** Once a process is
-linked, everything it does follows, and one program can load 60 libraries. In the five sets whose recordings
-can still be read (7, 8, 10, 11 and 12), 73,478 certain events come from **2,413 separate decisions**: which
+**0 of 104,770 "certain" links were wrong. That number sounds stronger than it is.** Once a process is
+linked, everything it does follows, and one program can load 60 libraries. In five of the sets
+(7, 8, 10, 11 and 12), 73,478 certain events come from **2,413 separate decisions**: which
 action started this process, or touched this file. None wrong in 2,413 means the true rate is probably below
 about 1 in 800, if the sessions were a fair sample. They are not: the random ones reuse a dozen kinds of
-command. The limit was 1 in 50.
+command. The limit was 1 in 50. (Final-13 came later and adds 819 decisions, none wrong.)
 
 **"Likely" must be read the same way, and looks worse.** The three sets of random sessions had 44 wrong ones.
 Out of 58,524 events that seems like nothing. But all 44 come from one rule: the agent itself touched the
@@ -458,3 +459,25 @@ recording has that case. It is fixed (linker 10) and has a test.
 **"Triggered by" notes.** The recordings with servers hold 187 arrivals at servers that an action started. 93 got
 a note. In 53 of those the caller used an address of its own, so the note can be checked: **all 53 are right.**
 The rest have no note because the server called itself or several callers were possible.
+
+**Final-13.** The linker file changed, so it got a new final test, run once: 40 random sessions, seeds from 22000,
+at `4ed41ce`. Linked: 43,894 of 46,367 caused events (**94.7%**; by session 83% to 100%), and 1,953 of 2,041
+declared effects (95.7%). Wrong "certain" links: **0 of 24,908**. Wrong "likely" links: 14 of 19,000. All 14 are
+among the 28 marked `repeated`. Two declared effects "never recorded" did not happen, because a housekeeping copy
+made the action's `cp` fail.
+
+## The Claude Code importer (UNVERIFIED)
+
+**No real session has been imported.** What was tested, all SIMULATED:
+
+- Samples made up from the official reference: every tool it describes, failures, refusals, time-outs, background
+  commands, subagents, and broken logs.
+- The shipped hook configuration, run the way the reference describes, on inputs full of planted secrets, file
+  contents and output. Nothing of them reached the log. Broken input, a missing Turncoat and an unwritable log
+  never gave exit code 2, which would block the agent.
+- Four test sets recorded with the stand-in calling the hook around every action. Linking from the hook log gave
+  the same results as linking from the stand-in's own log on two sets, two events fewer of 1,338 on the third, and
+  the same links with more of them certain on the fourth.
+- Twelve awkward commands in the wrapper Claude Code used on the machine this was written on. All were linked, as
+  "likely".
+- The VM guide, command by command, with a script called `claude` that runs fixed steps.

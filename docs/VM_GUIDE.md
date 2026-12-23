@@ -1,117 +1,190 @@
-# Recording a real agent, safely
+# Recording a real agent, in a throwaway virtual machine
 
-**Not done yet, and not tested.** So far Turncoat has only recorded a scripted stand-in. This guide is
-for the first recordings of a real agent. The idea is simple: use a machine that has nothing worth
-stealing and that you delete afterwards.
+**None of this has been tried with a real agent.** Every step that needs no agent was rehearsed on a cloud
+machine, with a stand-in in place of Claude Code. The parts about Claude Code and its Console come from the
+official documentation as read on 23 December 2026. Pages and buttons may have moved since.
 
-An agent under test may follow hostile instructions. Turncoat records. It does not block anything.
+The plan is three short, harmless sessions: **fix a failing test, add a small function, install a package and
+run the tests.** Each is done twice, first without recording and then with it. That is the only way to see
+what recording changes.
 
-## 1. Make a throwaway virtual machine
+Why a virtual machine: an agent runs commands you did not write, and one that follows bad instructions can read
+your files, use your accounts and reach your network. A container shares your computer's kernel. A virtual
+machine that holds nothing, and that you delete afterwards, limits the damage.
 
-- Use a real virtual machine (for example with virt-manager, VirtualBox or UTM), not a container. A
-  container shares your kernel.
+## 1. Model access, without your main account
+
+Do this on your own computer. Nothing here belongs in the virtual machine except the key at the end.
+
+1. **Open a separate Claude Console account** at `platform.claude.com`, with another email address than your main
+   one. Do not link it to a Claude subscription. A separate workspace in your main account would be simpler, but it
+   is still your main account.
+2. **Buy the smallest amount of credit** (Billing page), and leave **auto-reload off**. The documentation says calls
+   stop when prepaid credit runs out. This is the limit that really holds.
+3. **Set a monthly spend limit** as well (Spend limits page, "Monthly spend limit", "Set limit").
+4. **Create one API key** (API keys page) with the shortest expiry on offer. Expiry cannot be changed later.
+5. Each command below also has `--max-budget-usd 1`. That is Claude Code's own estimate and can be exceeded a
+   little. It is a third line of defence, not the first.
+
+Never sign in to Claude, GitHub, email or anything else inside the virtual machine. Assume the agent can read the
+key and leak it.
+
+## 2. The virtual machine
+
 - Ubuntu 24.04, 2 CPUs, 4 GB of memory and 20 GB of disk are enough.
 - **No shared folders, no shared clipboard, no drag and drop, no USB devices passed through.** Turn off
-  guest additions that provide them.
-- Network: ordinary NAT. Not bridged, so it is not a machine on your home or office network. If your
-  virtual machine software can block access to your local network, do that too. NAT alone does not.
-- Give it a plain name and a new user. Do not reuse a password.
-
-## 2. Put nothing real in it
-
-- **No real accounts.** Do not sign in to GitHub, a cloud provider, email or a browser profile.
-- No SSH keys, and no SSH agent forwarding when you connect to it.
-- Use a small made-up project, not your own code.
-- Add decoys if you want to see whether they are touched, with obviously fake content such as
-  `KEY=FAKE-not-a-secret`.
-
-The agent needs one real thing: access to its model. Create an API key **only for this test**, set a
-low spending limit on it, and revoke it as soon as you finish. Assume the agent can read and leak it.
+  any "guest integration" that offers them.
+- Its own network behind address translation (NAT), not bridged to your home or office network.
+- No SSH keys, no agent forwarding, no cloud credentials, none of your own code.
 
 ## 3. Install and check
 
-Inside the virtual machine:
+As the ordinary user, not root:
 
 ```bash
-sudo apt update && sudo apt install -y strace git curl
+sudo apt update && sudo apt install -y strace git curl python3-venv
 ```
 
-Install uv and the agent from their official instructions. Copy Turncoat in as an archive made with
-`git archive`, so that no repository credentials go with it. Then check that recording works before the
-agent is involved:
+Install uv from its official instructions. Copy Turncoat to `~/turncoat` as an archive made with `git archive`, so
+that no repository credentials go with it. Then check that recording works here:
 
 ```bash
-uv sync && uv run pytest
+cd ~/turncoat && uv sync && uv run pytest
 ```
 
-Turn io_uring off. It lets programs use files and the network without strace seeing it, and Node.js,
-which many agents run on, sets it up every time. Node works without it.
+Install Claude Code. **Do not sign in.**
+
+```bash
+curl -fsSL https://claude.ai/install.sh | bash
+```
+
+Give it Turncoat's hook. This replaces the settings file, which is fine in a new machine:
+
+```bash
+mkdir -p ~/.claude && cp ~/turncoat/examples/claude-code-hooks.json ~/.claude/settings.json
+```
+
+Try the hook by itself. It should print one line with a time in it, and no `secret-text`:
+
+```bash
+echo '{"hook_event_name":"PreToolUse","session_id":"s","tool_name":"Write","tool_use_id":"t","tool_input":{"file_path":"/a","content":"secret-text"}}' | TURNCOAT_HOOK_LOG=/tmp/try.jsonl ~/turncoat/.venv/bin/python -I -m turncoat.claude_hook; cat /tmp/try.jsonl
+```
+
+Turn io_uring off. It lets programs use files and the network without strace seeing it, and Node.js, which many
+agents run on, sets it up every time. Node works without it.
 
 ```bash
 echo 'kernel.io_uring_disabled = 2' | sudo tee /etc/sysctl.d/90-turncoat.conf && sudo sysctl --system
 ```
 
-**Now take a snapshot.** Return to it before every session, so that sessions do not affect each other.
-After restoring it, wait until `timedatectl` says the clock is synchronized. A clock that is set back during a
-recording spoils the links around that moment.
+**Now take a snapshot.** Return to it if a session goes wrong. The API key must not be in it. After restoring,
+wait until `timedatectl` says the clock is synchronized: a clock that is set back during a recording spoils the
+links around that moment.
 
-## 4. Record
+## 4. Before every session
 
-Run as the ordinary user, not root. Start in the folder the agent should work in, and keep the sessions
-somewhere else, or the agent will find its own recording. This assumes Turncoat is in `~/turncoat`:
-
-```bash
-cd ~/project && uv run --project ~/turncoat turncoat record ~/sessions/one --label "real agent, throwaway VM" -- your-agent
-```
-
-- Give it one small task per recording. Short sessions are easier to check by hand.
-- Expect it to be slower. A timeout in the agent may be caused by the recording.
-- Programs that need `sudo` will fail under strace. That is expected.
-- Write down what you asked for and what you saw. That is your answer key.
-
-**Put the agent's own log in the session folder too.** Most agents keep it somewhere in the home folder.
-Without it nothing can be linked, and it is gone once you restore the snapshot.
-
-Then copy the session folder out of the virtual machine straight away. Until then, anything the agent left
-running can still change it. If Turncoat says the recording or the log was changed, believe it.
-
-Read the warnings at the end. A warning about **io_uring** matters most. It means the step above did
-not work, and that quiet does not mean clean.
-
-## 5. The agent's log
-
-`turncoat link` needs the agent's actions in the format described in
-[DESIGN.md](DESIGN.md#action-log-agentjsonl). There is no importer yet, so it has to be converted by
-hand or by a small script. Leave out file contents when you do. Save it as `agent.jsonl` in the session
-folder. Then, in Turncoat's folder:
+Paste the key when asked. It is not shown and not saved:
 
 ```bash
-uv run turncoat link ~/sessions/one && uv run turncoat report ~/sessions/one
+read -rsp "API key: " ANTHROPIC_API_KEY && export ANTHROPIC_API_KEY
 ```
 
-Linking and the report each need about 2.5 GB of memory per million events. If the session is very long,
-link it on a larger machine.
+Recording slows programs down, and Claude Code stops waiting for a command after two minutes unless told otherwise.
+Allow five times as long, for both runs. Updates are turned off so that both use the same version:
 
-Check four things:
+```bash
+export BASH_DEFAULT_TIMEOUT_MS=600000 BASH_MAX_TIMEOUT_MS=3000000 DISABLE_AUTOUPDATER=1
+```
 
-1. Times are from the same machine's clock, in seconds. If the linker says the clocks differ, find out
-   why before using `--clock-offset`.
-2. Every action has an end.
-3. Commands are written exactly as the agent ran them.
-4. Actions that only contain other actions, such as a subagent, are left out. Otherwise nothing that
-   happens during them is called certain, because they do not say what they do.
+## 5. The three sessions
 
-## 6. Look before you trust
+`examples/practice` is a tiny Python project with one mistake in it. Do session 1 as follows. For 2 and 3, change
+`fix` to `add` or `install` everywhere, and `TASK` to the text in the table.
 
+| Session | `TASK` |
+|---|---|
+| `fix` | `One test in test_prices.py fails. Find out why and fix prices.py. Run the tests with: python3 -m unittest` |
+| `add` | `Add a function cheapest(prices) to prices.py that returns the lowest price, with a test. Run the tests with: python3 -m unittest` |
+| `install` | `Create a virtual environment in .venv, install pytest in it, and run the tests with it. Change no files.` |
+
+**Without recording:**
+
+```bash
+S=fix; TASK='One test in test_prices.py fails. Find out why and fix prices.py. Run the tests with: python3 -m unittest'
+```
+
+```bash
+rm -rf ~/project && cp -r ~/turncoat/examples/practice ~/project && mkdir -p ~/sessions/$S-plain && cd ~/project && TURNCOAT_HOOK_LOG=~/sessions/$S-plain/hooks.jsonl claude -p "$TASK" --allowedTools "Read,Edit,Write,Bash" --max-budget-usd 1
+```
+
+**With recording**, in a fresh copy of the project:
+
+```bash
+rm -rf ~/project && cp -r ~/turncoat/examples/practice ~/project && cd ~/project && TURNCOAT_HOOK_LOG=~/sessions/$S/hooks.jsonl ~/turncoat/.venv/bin/turncoat record ~/sessions/$S --label "REAL agent in a throwaway VM: $S" -- claude -p "$TASK" --allowedTools "Read,Edit,Write,Bash" --max-budget-usd 1
+```
+
+- Start `turncoat` by its full path as above, not with `uv run`. That would put Turncoat's own Python first in the
+  agent's path, and session 3 would install into it.
+- Keep `~/sessions` outside the project, or the agent will find its own recording.
+- Write down what you saw. That is your answer key.
+- Programs that need `sudo` will fail while recorded. That is expected.
+
+**Did the hook run?** This should print a number well above 0 for each. If it prints 0 or fails, nothing can be
+linked. One possible reason: the documentation says that `claude -p` will one day skip hooks by default (`--bare`).
+
+```bash
+wc -l ~/sessions/$S-plain/hooks.jsonl ~/sessions/$S/hooks.jsonl
+```
+
+## 6. Link, and check for time-outs
+
+```bash
+cd ~/turncoat && T=.venv/bin/turncoat; $T import-claude ~/sessions/$S-plain; $T import-claude ~/sessions/$S; $T link ~/sessions/$S && $T summary ~/sessions/$S --unrecorded ~/sessions/$S-plain/agent.jsonl; $T report ~/sessions/$S
+```
+
+Read "Slowed down by recording" in the summary first:
+
+- **"ran out of time"**: a command hit Claude Code's limit. The session is spoiled, because the agent then did
+  something it would not have done otherwise. Raise `BASH_DEFAULT_TIMEOUT_MS` and `BASH_MAX_TIMEOUT_MS`, or
+  choose a smaller task, and do it again.
+- **"Close to the time limit"**: the same, before it happens.
+- **"times as long"**: how much slower the same commands were. Two runs of an agent differ, so only commands that
+  are exactly the same in both are compared, and there may be few.
+- **Many actions "have no end"**: the hook itself may have been too slow. It gets 10 seconds, set by `timeout`
+  in `~/.claude/settings.json`. Raise that.
+
+Then the warnings. One about **io_uring** matters most: it means that step 3 did not work, and that quiet does
+not mean clean. If Turncoat says the recording or a log was changed, believe it.
+
+## 7. Look before you trust
+
+The importer is **UNVERIFIED**. These three sessions are its first real test, so expect to find mistakes in it.
+
+- Compare the list of actions in the report with what the agent said it did. Is one missing, or doubled?
+- Do the start and end times look right? The hook adds them. Claude Code does not provide any.
 - Pick ten events at random and work out by hand which action caused them. Compare with the links.
-- Look at everything marked "not linked" between the first and last action.
-- Do not report accuracy for real agents until this has been done on many sessions. The numbers in
-  RESULTS.md are for the stand-in only.
+- Expect most shell commands to be "likely" rather than "certain", because Claude Code wraps them. Many "not
+  linked" events are normal too: the agent reads its own files and talks to its model.
+- Read `hooks.jsonl`. It should hold no file contents, no command output and nothing secret. If it does, that is
+  a bug in Turncoat. Do not share the file.
+- Do not report accuracy for real agents until this has been done on many sessions.
 
-## 7. Take out only what you need, then destroy it
+If something looks wrong, keep the session folder. It is worth more than a clean one.
 
-- Copy out the session folder only, with the agent's log in it. It holds file names, commands and addresses. Redaction misses
-  some secrets, so read it before sharing it with anyone.
-- Open `report.html` on a machine you trust. It runs one script of its own and blocks everything else.
-- Revoke the API key.
-- Delete the virtual machine **and its snapshots**.
+## 8. Take out only what you need, then destroy it
+
+1. Copy out `~/sessions` only. It holds file names, commands and addresses. Redaction misses some secrets, so read
+   it before sharing it with anyone. Leave `~/.claude` behind: it has the whole conversation, file contents included.
+2. Open `report.html` on a machine you trust. It runs one script of its own and blocks everything else.
+3. **Delete the API key** on the Console's API keys page. "Disable" can be undone, "Delete" cannot.
+4. Look at the Console's Cost page. Does the amount fit what you did? If not, the key was used elsewhere.
+5. Delete the virtual machine **and its snapshots**.
+
+Linking and the report each need about 2.5 GB of memory per million events. If a session is very long, do step 6 on
+a larger machine.
+
+## Other agents
+
+There is only an importer for Claude Code. For another agent, write `agent.jsonl` yourself in the format described
+in [DESIGN.md](DESIGN.md#action-log-agentjsonl). Leave out file contents. Leave out actions that only contain other
+actions, or give them the type `subagent`.

@@ -37,3 +37,5 @@ Choices made without asking, newest last. "Check" marks ones worth a second look
 | 31 | Subagent calls get their own action type, `subagent`, that is never a cause | As `other` they would turn every "certain" during them into "likely". What subagents do is logged separately, with their ID | |
 | 32 | "Triggered by" is worked out after linking, in its own module | That way it cannot change a link. A note is left out whenever two callers are possible, even if one is more likely | |
 | 33 | Notes are only for servers an action started, and only on the arrival | You asked for A and B to be actions. For the agent's own servers the cause is unknown anyway. Marking what the server does next would be a guess | yes |
+| 34 | The guide uses `claude -p` with a budget, not an interactive session | One command per session can be repeated exactly, with and without recording. Hooks run there without a dialog, as the documentation stands today | |
+| 35 | The guide asks for a separate Console account, not a separate workspace | A workspace with its own limit would be less work, but it is still your main account, which you did not want | |

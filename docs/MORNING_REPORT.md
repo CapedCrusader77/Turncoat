@@ -1,5 +1,12 @@
 # Morning report
 
+> **Later on 23 December.** You chose to build only the Claude Code importer (item 7), with six additions, and not
+> items 5 and 6. That is done: see "Item 7 and six additions" in STATUS. Point 1 under "Decide first" is settled.
+> The numbers below are as they were in the morning.
+>
+> **One correction.** This report said that secrets in arguments are handled. That was too strong: with
+> quotes around them, many were not. See "Trying to leak secrets" in RESULTS. It is fixed.
+
 The 4-hour clock started at **20:22:28 on 22 December** and work ended at **00:22:41 on 23 December 2026** (UTC).
 
 **In one line:** for a scripted stand-in agent, Turncoat now links 91% to 95% of events to the action that

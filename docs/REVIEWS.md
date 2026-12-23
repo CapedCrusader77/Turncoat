@@ -331,3 +331,13 @@ long sessions" in RESULTS, which also says what has no second witness.
 | Rank | Found | Done |
 |---|---|---|
 | high | Looking up a name with several addresses was recorded as successful connections to each, and the baseline rule said "Contacted" for each. Nobody was: the C library connects a UDP socket to put addresses in order, and that sends nothing | UDP is recorded as such (`transport`), the rule says "May have contacted", and DESIGN and RULES_TODO explain it. Costs 0.07 ms per socket |
+
+## Round 33: getting ready for a real session (23 December)
+
+| Rank | Found | Done |
+|---|---|---|
+| **high** | **Quotes defeated the hiding of secrets.** `DB_PASSWORD='x'` inside a wrapped command, `curl -u me:"x"`, and heredoc contents in a wrapper were recorded. That is how Claude Code runs commands, so a real session would have leaked. Found by a random test that hid secrets twice | Commands are read the way a shell reads them. 818 of 1,296 ways to write a secret leaked before, none now. RESULTS has the correction |
+| high | A hook that exits with 2 blocks the agent, and Python does that when a file is missing. A project file called `json.py` would have run inside the hook | The configuration always ends with success, and Python ignores the project folder |
+| high | The VM guide started the agent with `uv run`, so `pip install` in the third session would have installed into Turncoat | It starts `turncoat` by its path. A test keeps it that way |
+| medium | A wrong "certain" link was possible when the agent edited a file for itself at the same moment as an action | Fixed. No saved recording had it |
+| medium | The summary first counted Turncoat's own hook as unlinked activity, most of all events | Left out, and said so |

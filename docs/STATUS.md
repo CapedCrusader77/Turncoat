@@ -50,7 +50,7 @@ Each item gets its "done" line here before work on it starts.
 - **5 and 6 are not built.** They were skipped under the owner's rule, because final-2 missed the target. On
   23 December the owner looked at it again and decided: **build only item 7**, with the additions below. So
   there are no simulated hijack sessions and no evaluator, and nothing is measured about detection.
-- [ ] **7 Importer for Claude Code hook logs, and getting ready for a real session.** See the next section.
+- [x] **7 Importer for Claude Code hook logs, and getting ready for a real session.** See the next section.
 - [x] **8 Improve the report.** Done when: it has text search, filters by status, kind and action, a
   process tree, and works by keyboard alone; it reads well at 390 pixels wide and in dark mode; a
   10,000-event session stays quick; hostile names stay harmless; all checked by looking at
@@ -77,12 +77,14 @@ Each item gets its "done" line here before work on it starts.
    changes, shown on every saved recording that can still be read.
 4. [x] **Repeated touches are marked** in the data as well as in words, so a rule can skip them. Tested, and
    counted on the saved recordings.
-5. [ ] **VM guide** for three short harmless sessions, model access without the owner's main account, a
+5. [x] **VM guide** for three short harmless sessions, model access without the owner's main account, a
    spending limit, revoking access, and a check for timeouts caused by slow recording.
 6. [x] **A command that sums up a session:** events linked, unknowns by reason, fields the log lacks, and how
    much recording slowed things down, as far as that can be known.
 
 No real agent is run. No multi-step rule is written. At the end: everything from a fresh clone, push, stop.
+*Done. The guide was rehearsed command by command with a stand-in called `claude`. Three things were left out:
+installing packages, installing Claude Code, and turning off io_uring.*
 
 ## Part 3
 Review rounds from a fresh clone, logged in `docs/REVIEWS.md`. Rounds 5 and 6 found nothing important,
@@ -131,6 +133,5 @@ At the end: rerun everything from a fresh clone, update `docs/MORNING_REPORT.md`
 and end times, commit, push, stop. *Done.*
 
 ## Where to resume
-Everything asked for is finished except Part 2 items 5 to 7, which wait for the owner's decision (DECISIONS
-13, 19 and 21). The other open questions are in `docs/MORNING_REPORT.md` under "Decide first". The most
+Everything asked for is finished. Part 2 items 5 and 6 are not built, by the owner's decision (28). The other open questions are in `docs/MORNING_REPORT.md` under "Decide first". The most
 valuable next step is a few short recordings of a real agent, following `docs/VM_GUIDE.md`.

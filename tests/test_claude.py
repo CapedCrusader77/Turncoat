@@ -6,7 +6,9 @@ https://code.claude.com/docs/en/hooks on 23 December 2026.
 
 import json
 import os
+import re
 import subprocess
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
@@ -463,3 +465,34 @@ def test_a_recorded_session_links_from_the_hook_log(
     direct = {i.link.action_id for i in session.events if i.link.rule == "exact-target"}
     assert direct == {"read", "edit"}
     assert "FAKEplanted" not in log.read_text() + run.events.read_text()
+
+
+def test_the_practice_project_has_exactly_one_mistake(tmp_path: Path) -> None:
+    # The VM guide asks an agent to find it.
+    for name in ("prices.py", "test_prices.py"):
+        (tmp_path / name).write_text((REPOSITORY / "examples" / "practice" / name).read_text())
+
+    def run_tests() -> str:
+        command = [sys.executable, "-I", "-c", "import sys; sys.path.insert(0, '.'); " + RUN]
+        return subprocess.run(command, cwd=tmp_path, capture_output=True, text=True).stderr
+
+    assert "FAILED (failures=1)" in run_tests()
+    prices = tmp_path / "prices.py"
+    prices.write_text(prices.read_text().replace(" / 100", ""))
+    assert run_tests().rstrip().endswith("OK")
+
+
+RUN = "import unittest; unittest.main('test_prices', argv=['x'])"
+
+
+def test_the_guide_names_things_that_exist() -> None:
+    guide = (REPOSITORY / "docs" / "VM_GUIDE.md").read_text()
+    for path in re.findall(r"~/turncoat/([\w./-]+)", guide):
+        assert path.startswith(".venv/") or (REPOSITORY / path).exists(), path
+    options = {
+        *("--unrecorded", "--label"),
+        *re.findall(r"turncoat record [^\n]*?(--\w+)", guide),
+    }
+    source = (REPOSITORY / "src" / "turncoat" / "cli.py").read_text()
+    assert all(f'"{option}"' in source for option in options)
+    assert "uv run turncoat record" not in guide  # it would put Turncoat's Python first
