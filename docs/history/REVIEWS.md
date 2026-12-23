@@ -1,5 +1,9 @@
 # Review rounds
 
+A log of finished work, kept as it was written. Some files it names have moved since: `RULES_TODO` is now
+[WRITING_RULES.md](../WRITING_RULES.md), and the "morning report" was merged into [RESULTS.md](../RESULTS.md) and
+[ROADMAP.md](../ROADMAP.md).
+
 Each round starts from a fresh clone and reads the project as a skeptical security engineer would.
 Ranks: **important** (wrong or misleading results, leaks, or someone hostile can break it), medium,
 minor.
