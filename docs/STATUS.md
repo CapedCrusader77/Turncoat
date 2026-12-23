@@ -5,7 +5,7 @@ reviews, Part 4 extended work.
 
 **Extended work clock:** started **2026-12-22 20:22:28 UTC** (from `date`). Keep working until at least 4 hours
 after that, unless nothing useful is left; then stop and say so. Do not stop at the first morning
-report.
+report. *Work ended at 00:22:41 UTC on 2026-12-23, just over 4 hours.*
 
 ## Part 1
 - [x] 1 Test the machine

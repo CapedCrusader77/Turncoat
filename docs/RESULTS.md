@@ -331,7 +331,7 @@ that is always true, a deleted statement, a missing alternative in a pattern) an
 |---|---|---|---|
 | redaction | 170 | 35 | 0 of 159 |
 | linker | 603 | 115 | 33 of 744 |
-| strace parser | 432 | 52 | 9 of 470 |
+| strace parser | 432 | 52 | 9 of 483 |
 
 The totals changed because the code did. The last round of runs turned up
 eleven more real gaps in the tests. Each now has a test that I saw fail on its fault. The 42 faults still not
