@@ -39,17 +39,19 @@ key and leak it.
 - No SSH keys, no agent forwarding, no cloud credentials, none of your own code.
 - `sudo` should ask for a password. Ready-made cloud images often do not, and then the agent can become root.
 
-**Check that the machine is fast enough**, before anything else. This reads the clock 1,000 times and prints how many
-seconds that took:
+**Check that the machine is fast enough**, before anything else. This reads the clock 1,000 times, starts 100 small
+programs, and prints how many seconds each took:
 
 ```bash
-python3 -c "import time, timeit; print(timeit.timeit(time.time, number=1000))"
+python3 -c "import subprocess as s, time, timeit; print('clock', timeit.timeit(time.time, number=1000)); print('programs', timeit.timeit(lambda: s.run(['/bin/true']), number=100))"
 ```
 
-A healthy machine prints far less than 0.01. If yours prints more than 0.1, do not record in it: Turncoat links by
-time. On the Windows 11 PC used here, VirtualBox 7.2 took 0.85 seconds, was about 12 times slower than the PC itself,
-and its Linux crashed once. Windows' memory integrity was on, which keeps VirtualBox from using the processor directly.
-VMware Workstation 26 on the same PC took 0.00004 seconds and had none of these problems.
+If the clock takes more than 0.1 seconds or the programs more than 2, do not record in it. Turncoat links by time.
+
+On one Windows 11 PC, VirtualBox 7.2 was unusable. Its Linux took five minutes to start and crashed within ten. With
+VirtualBox's paravirtualization setting at "none" it kept running, but took 0.85 seconds for the clock and about 5.5 for
+the programs. Windows' memory integrity was on, which keeps VirtualBox from using the processor directly. VMware
+Workstation 26 on the same PC took 0.00004 and 0.08 seconds, and had none of these problems.
 
 ## 3. Install and check
 
