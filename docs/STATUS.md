@@ -72,10 +72,10 @@ Each item gets its "done" line here before work on it starts.
 2. [x] **Hook configuration.** A ready file to copy. What it saves holds no file contents, no command
    output and no recognisable secret, which a test checks by planting fake ones. A mistake in the set-up
    can never block or change what the agent does.
-3. [ ] **"Triggered by" notes.** When action B contacts a server that action A started, A stays the cause
+3. [x] **"Triggered by" notes.** When action B contacts a server that action A started, A stays the cause
    and a separate note names B, only where the evidence singles out one connection. No existing link
    changes, shown on every saved recording that can still be read.
-4. [ ] **Repeated touches are marked** in the data as well as in words, so a rule can skip them. Tested, and
+4. [x] **Repeated touches are marked** in the data as well as in words, so a rule can skip them. Tested, and
    counted on the saved recordings.
 5. [ ] **VM guide** for three short harmless sessions, model access without the owner's main account, a
    spending limit, revoking access, and a check for timeouts caused by slow recording.

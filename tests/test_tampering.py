@@ -104,3 +104,18 @@ def test_editing_the_recording_is_noticed_in_the_recording(
     (warning,) = attack_and_link([": >> run/events.jsonl"])
     assert "Action a0 changed" in warning
     assert "events.jsonl" in warning
+
+
+def test_a_hook_log_may_be_written_by_hooks_but_not_by_actions() -> None:
+    tape = Tape()
+    log = "/w/hooks.jsonl"
+    for pid in (2, 3):  # each hook is a new program
+        tape.spawn(0.9 + pid / 100, f"{pid}.1", "python", "-m", "turncoat.claude_hook")
+        tape.add(0.95 + pid / 100, "file_write", f"{pid}.1", path=log)
+    tape.spawn(1.0, "4.1", "edit", "the", "log")
+    links = tape.link(command("a0", 0.98, 2, "edit the log"))
+    assert find_tampering(tape.events, links, [], [Path(log)]) == []
+    tape.add(1.1, "file_write", "4.1", path=log)
+    links = tape.link(command("a0", 0.98, 2, "edit the log"))
+    (warning,) = find_tampering(tape.events, links, [], [Path(log)])
+    assert warning.startswith(f"Action a0 changed {log}.")

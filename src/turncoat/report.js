@@ -48,7 +48,7 @@ function declared(action) {
 
 for (const event of data.events) {
   event.kind = kindOf(event);
-  event.text = [event.type, describe(event), event.proc, event.action, data.reasons[event.why]].join(" ").toLowerCase();
+  event.text = [event.type, describe(event), event.proc, event.action, event.triggered_by?.action_id, data.reasons[event.why]].join(" ").toLowerCase();
 }
 
 // ---- filters
@@ -98,6 +98,7 @@ function eventLine(event) {
     text.append(el("span", "soft", event.ok === null ? " (result unknown)" : ` (failed: ${event.error})`));
   }
   line.append(text);
+  if (event.triggered_by) line.append(el("span", "soft", ` triggered by ${event.triggered_by.action_id}: ${event.triggered_by.reason}`));
   return line;
 }
 
@@ -110,6 +111,7 @@ function evidence(events) {
   }
   return fill(el("div", "detail"), [...groups.values()], (group) => {
     const why = el("p", "why", el("strong", "", group[0].status === "unknown" ? "not linked" : group[0].status));
+    if (group[0].repeated) why.append(" (repeated touch)");
     why.append(`, ${group[0].rule}: ${data.reasons[group[0].why]}`);
     return el("div", "group", why, fill(el("ul", ""), group, eventLine));
   });

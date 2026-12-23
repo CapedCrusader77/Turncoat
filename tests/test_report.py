@@ -12,6 +12,7 @@ from turncoat.errors import TurncoatError
 from turncoat.report import build_report, is_library
 from turncoat.rules import Alert
 from turncoat.session import LinkedEvent, Session, load_session
+from turncoat.triggers import Trigger
 
 HOSTILE = (
     "</script><script>alert(1)</script><img src=x onerror=alert(2)><!--<script>&\"'\u2028\udcff"
@@ -184,3 +185,18 @@ def test_what_the_page_says_before_any_script_runs() -> None:
     assert "<h2>Warnings</h2>" not in plain
     assert 'class="label"' not in plain
     assert "<li>None.</li>" in plain
+
+
+def test_marks_and_notes_reach_the_page() -> None:
+    tape = Tape()
+    for tid in (1, 2):
+        tape.add(1.0, "file_open", "1.1", tid=tid, path="/w/a")
+    links = tape.link(on_path("a", "file_read", 0.9, 2.0, "a"))
+    note = Trigger("b", "likely", HOSTILE)
+    items = [LinkedEvent(e, link, note) for e, link in zip(tape.events, links, strict=True)]
+    page = build_report(Session([], items))
+    events = embedded(page)["events"]
+    assert isinstance(events, list)
+    assert [event.get("repeated", False) for event in events] == [False, True, True]
+    assert events[1]["triggered_by"] == {"action_id": "b", "status": "likely", "reason": HOSTILE}
+    assert page.lower().count("<script") == 2

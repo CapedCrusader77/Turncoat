@@ -146,6 +146,10 @@ def _event_data(item: LinkedEvent, reasons: dict[str, int], named: set[str]) -> 
         "rule": link.rule,
         "why": reasons.setdefault(link.reason, len(reasons)),
     }
+    if link.repeated:
+        data["repeated"] = True
+    if item.triggered_by:
+        data["triggered_by"] = asdict(item.triggered_by)
     if (
         event.type == "file_open"
         and is_library(event.path, event.real_path)

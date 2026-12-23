@@ -108,6 +108,17 @@ Looking up a name with several addresses does it once for each of them, just to 
 ### Links, `linked.json`
 Each event gets `action_id` (or null), `status`, `rule` (a short code), and `reason` (a sentence).
 
+**`repeated: true`** marks the one weak kind of "likely" link: the agent itself touched the file or address an
+action declared, more than once, so this touch may be its own housekeeping. In the 120 random final sessions 44
+of the 91 marked links were wrong, and none of the other 130,019 links.
+
+**`triggered_by`** is a note next to the link on some `accept` events. If action A started a server and action B
+connected to it, A stays the cause, and the note says that B called. It holds B's `action_id`, a `status` that is
+no surer than B's own link, and a `reason`. It is only there when **every** recorded connection that could be the
+one arriving belongs to B. There is no note when two actions call at once, when somebody connects who was not
+recorded, when the server listens in more than one place, or when the system chose the port. What the server does
+next is not marked: system calls do not tell which caller it was for.
+
 ## How the recorder works
 It runs the command under `strace -f`, reading strace's output through a pipe. Raw strace text
 holds unredacted arguments, so it is parsed in memory and never written to disk. The parser:
@@ -168,7 +179,8 @@ Being the only action running is never enough for a link.
 ## Known weaknesses
 - **A hostile agent can fight back.** The agent runs as the same user as Turncoat. Three obvious
   attempts are noticed: killing strace, changing the recording while it is being made, and anything
-  except the process that keeps the agent's log changing that log, even under another name. What
+  except the process that keeps the agent's log changing that log, even under another name. (A Claude Code
+  hook log is written by many short programs, so there only actions are watched.) What
   still works: changing files after recording ends (the checksum can be recalculated), making the
   agent itself write a false log, or attacking Turncoat itself. Copy the session folder away as soon as recording ends.
   Against a determined attacker, record from outside the machine the agent runs on.
@@ -191,9 +203,9 @@ Being the only action running is never enough for a link.
   the warning means "possible", not "happened". `docs/VM_GUIDE.md` shows how to turn io_uring off.
 - **Not seen at all:** UDP sent without `connect` or received (strace would hand us the data), writes
   through already-open files, permission changes, memory-mapped access after opening.
-- **Two ends of one connection are not joined.** If one action calls a server another action started,
-  there is a `connect` and an `accept`, each linked to its own action, and nothing says they are the same
-  connection. The real port behind "any free one" is not recorded either.
+- **Two ends of one connection are joined only when there is no doubt.** See `triggered_by` above. A program
+  outside the recording that connects at the same moment as an action could be mistaken for it, unless the
+  numbers stop adding up. The real port behind "any free one" is not recorded.
 - **One lost call.** If a program is started from a thread that is not the main one, strace's fast
   mode loses the first call the new program makes. The recording warns each time it happens.
 - **strace is visible and slow.** Processes can detect it, `sudo` and other setuid programs lose

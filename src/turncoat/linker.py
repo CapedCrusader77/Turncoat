@@ -38,6 +38,9 @@ class Link:
     rule: str
     reason: str
     candidates: tuple[str, ...] = ()
+    # The agent itself touched this action's target more than once, so this one may not be the
+    # action's. Such a link is weaker than any other "likely" one, and a rule may want to skip it.
+    repeated: bool = False
 
 
 @dataclass(slots=True)
@@ -103,9 +106,9 @@ class _Linker:
         for index, event in enumerate(self.events):
             if self.processes[event.proc].link is None and event.type.startswith(("file", "conn")):
                 direct[index] = self._link_direct(event)
+        self._doubt_crowded_targets(direct)
         self._link_temporary_files(direct)
         self._link_preparation(direct)
-        self._doubt_crowded_targets(direct)
         return [direct.get(i) or self._process_link(e.proc) for i, e in enumerate(self.events)]
 
     # ---- clocks
@@ -561,6 +564,7 @@ class _Linker:
                         "renamed-onto-target",
                         f"This temporary file was then renamed. {onto.reason}",
                         onto.candidates,
+                        onto.repeated,
                     )
 
     def _link_preparation(self, direct: dict[int, Link]) -> None:
@@ -597,7 +601,7 @@ class _Linker:
                         f"{link.reason}. That may have happened {times} times, and some of them "
                     )
                     reason += "may be housekeeping"
-                    direct[index] = replace(link, status=LIKELY, reason=reason)
+                    direct[index] = replace(link, status=LIKELY, reason=reason, repeated=True)
 
     # ---- shared
 

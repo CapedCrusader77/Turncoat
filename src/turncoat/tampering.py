@@ -16,20 +16,29 @@ CHANGES = ("file_write", "file_rename", "file_link", "file_delete")
 
 
 def find_tampering(
-    events: Sequence[Event], links: Sequence[Link], evidence: Iterable[Path]
+    events: Sequence[Event],
+    links: Sequence[Link],
+    evidence: Iterable[Path],
+    hook_logs: Iterable[Path] = (),
 ) -> list[str]:
-    """One warning for each program or action that changed a file we judge by."""
+    """One warning for each program or action that changed a file we judge by.
+
+    A hook log is written by many short programs that belong to no action, so there only actions
+    are suspicious.
+    """
     parents = {e.proc: e.parent for e in events if e.type == "process_start"}
     programs = {e.proc: " ".join(e.argv) for e in events if e.type == "exec" and e.argv}
     warnings: dict[str, None] = {}  # keeps their order
-    for file in (str(path.resolve()) for path in evidence):
+    watched = [(path, False) for path in evidence] + [(path, True) for path in hook_logs]
+    for path, only_actions in watched:
+        file = str(path.resolve())
         keeper: str | None = None
         for event, link in zip(events, links, strict=True):
             if event.type not in CHANGES or event.ok is False or not _touches(event, file):
                 continue
             if keeper is None and not link.action_id and not link.candidates:
                 keeper = event.proc  # whoever writes it first, before or outside any action
-            if event.proc == keeper:
+            if event.proc == keeper or (only_actions and not (link.action_id or link.candidates)):
                 continue
             if link.action_id or link.candidates:
                 who = "Action " + (link.action_id or " or ".join(link.candidates))

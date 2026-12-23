@@ -368,10 +368,10 @@ nothing marks as one, and a secret used as a plain folder name.
 
 **A correction (23 December).** This section used to say that nothing else got out. That was wrong. The
 planted secrets were all written in simple ways. When I tried 19 ways of quoting a secret in 16 places,
-both alone and inside a wrapper like Claude Code's, **861 of 1,336 texts still showed part of it.** For example,
+both alone and inside a wrapper like Claude Code's, **818 of 1,296 texts still showed part of it.** For example,
 `DB_PASSWORD='secret'` inside a wrapped command was recorded in full, and so were heredoc contents. In a
 real session that would have been the normal case. Commands are now read the way a shell reads them, and none
-of the 1,296 valid texts leaks. No link changed on 392 saved recordings with 741,706 events, and recording is
+of the 1,296 texts leaks. No link changed on 392 saved recordings with 741,706 events, and recording is
 no slower. The saved recordings only ever held made-up secrets.
 
 ## Recording slowdown
@@ -437,3 +437,24 @@ were in both.
 **A long session.** The stand-in agent caused 502,963 events in 45 seconds. Recording used 40 MB of memory,
 linking 12 s and 1.1 GB, making the report 12 s and 1.3 GB. The report is 117 MB, and opened in Chromium in
 1.5 s, with searches and filters answering at once. All of these grow in step with the number of events.
+
+## Marks and notes beside the links (23 December)
+
+**Existing links did not change.** Every link on every saved recording that can still be read was compared before
+and after: 392 recordings, 741,706 events. The action, status, rule, candidates and wording are all the same.
+
+**The mark for repeated touches** was checked against the known answers of the 120 random final sessions:
+
+| Links | Number | Wrong |
+|---|---|---|
+| "certain" | 71,586 | 0 |
+| "likely", not marked | 58,433 | 0 |
+| "likely", marked `repeated` | 91 | 44 |
+
+While adding it I found that a wrong "certain" was possible. If the agent edited a file for itself at the same
+moment as an action did, the rename was put in doubt but the temporary file before it was not. No saved
+recording has that case. It is fixed (linker 10) and has a test.
+
+**"Triggered by" notes.** The recordings with servers hold 187 arrivals at servers that an action started. 93 got
+a note. In 53 of those the caller used an address of its own, so the note can be checked: **all 53 are right.**
+The rest have no note because the server called itself or several callers were possible.

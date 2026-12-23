@@ -23,7 +23,8 @@ class MyRule:
         """Called once per event, in time order. Return a message to raise an alert."""
         self.events_seen += 1
         # item.event  what happened:  .type .path .argv .address .port .ok .time ...
-        # item.link   who caused it:  .action_id .status .candidates .reason
+        # item.link   who caused it:  .action_id .status .repeated .candidates .reason
+        # item.triggered_by  who else set it off, if that is known:  .action_id .status .reason
         return None
 
 

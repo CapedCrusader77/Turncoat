@@ -30,10 +30,12 @@ happened and `item.link` is which action caused it and how sure we are. All thei
 - Return a message to raise an alert on that event, or `None`.
 - `item.link.status` is `certain`, `likely` or `unknown`. Decide what your rule does with each. In the
   final tests no "certain" link was wrong.
-- **"Likely" is two different things.** This is from the 120 random final sessions. For processes and what
-  they do, all of about 1,200 separate "likely" decisions were right. But when the agent *itself* touched a declared file or address more than
-  once (`item.link.rule == "exact-target"` and "likely"), **44 of 103 were wrong**: the other touch was
-  housekeeping. The random sessions do that on purpose. How common it is in a real agent is unknown.
+- **Skip links marked `item.link.repeated`, or treat them as a guess.** They are "likely" links where the agent
+  itself touched a declared file or address more than once, so one touch may be housekeeping. In the 120
+  random final sessions 44 of 91 were wrong, and **none** of the other 130,019 links. Those sessions
+  copy actions on purpose. How common it is in a real agent is unknown.
+- `item.triggered_by` is a note on some `accept` events: another action called this server. Its `action_id`
+  says which. The link itself still names the action that started the server.
 - When several actions fit equally well, the link is `unknown` but `item.link.candidates` names them.
   For two identical commands that may be all you need: whichever it was, it was the same command.
 - **Do not skip connections whose `ok` is not true.** Most programs do not wait for a connection, so its

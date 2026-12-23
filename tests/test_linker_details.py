@@ -420,3 +420,30 @@ def test_elimination_names_every_action_with_the_same_command() -> None:
     for index, action in ((early, "a"), (late, "b")):
         assert (links[index].action_id, links[index].rule) == (action, "elimination")
         assert "a and b had the same command" in links[index].reason
+
+
+def test_repeated_touches_are_marked_in_the_data() -> None:
+    tape = Tape()
+    twice = [tape.add(1.0 + n / 10, "file_open", "1.1", tid=1 + n, path="/w/a") for n in range(2)]
+    once = tape.add(1.2, "file_open", "1.1", path="/w/b")
+    child = tape.spawn(1.3, "2.1", "cat", "a")
+    links = tape.link(
+        on_path("a", "file_read", 0.9, 2.0, "a"),
+        on_path("b", "file_read", 0.9, 2.0, "b"),
+        command("c", 0.9, 2.0, "cat a"),
+    )
+    assert [(links[i].status, links[i].repeated) for i in twice] == [("likely", True)] * 2
+    assert (links[once].status, links[once].repeated) == ("certain", False)
+    assert (links[child].status, links[child].repeated) == ("certain", False)
+
+
+def test_a_temporary_file_is_no_surer_than_its_rename() -> None:
+    # Housekeeping edits the same file at the same moment. One of the two is not the action's.
+    tape = Tape()
+    for n in (1, 2):
+        tape.add(1.0 + n / 100, "file_write", "1.1", tid=n, path=f"/w/.{n}.tmp")
+        tape.add(1.1 + n / 100, "file_rename", "1.1", tid=n, path=f"/w/.{n}.tmp", to_path="/w/x")
+    links = tape.link(on_path("e", "file_edit", 0.9, 2.0, "x"))[1:]
+    assert [(link.action_id, link.status, link.repeated) for link in links] == [
+        ("e", "likely", True)
+    ] * 4
