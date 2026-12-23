@@ -33,10 +33,41 @@ One JSON object per line. A start and an end line per action, so a crash loses o
 ```
 
 `type` is one of `command`, `file_read`, `file_write`, `file_edit`, `file_delete`, `search`,
-`connect`, `other`. `detail` is optional and holds what the agent said it would do: `command`
+`connect`, `subagent`, `other`. A `subagent` only contains other actions and is never a cause itself. `detail` is optional and holds what the agent said it would do: `command`
 (text) or `argv` (list), `path`, or `host` and `port`, plus `cwd`. It never holds file contents.
 I expect real agents to log this, but have not checked. How much the linker depends on it is
 measured separately, and the answer is: almost entirely.
+
+An agent may say more, and it is kept but not used for linking. In `detail`: `tool`, `background`,
+`time_limit` (seconds), and `subagent_id` with `subagent_type` for work done by a subagent. On the end
+line: `duration` (seconds) and `timed_out`. Anything missing stays missing.
+
+### Claude Code hook logs, `hooks.jsonl` (UNVERIFIED on real sessions)
+Claude Code can run a program before and after each tool call. `examples/claude-code-hooks.json` makes it run
+`turncoat.claude_hook`, and `turncoat import-claude` turns the result into `agent.jsonl`. Both were written
+from the [official reference](https://code.claude.com/docs/en/hooks) as it was on 23 December 2026, and tested
+only on made-up samples and with the stand-in agent. **No real session has been imported.**
+
+The hook is given file contents, command output, prompts and the path of the whole conversation. It logs none
+of that. It copies the event, IDs, tool name, command (redacted like everything else), path, the origin of a
+web address, time limit, duration, and whether a command went to the background or ran out of time.
+
+| Needed | Does the reference provide it? |
+|---|---|
+| Action ID | Yes, `tool_use_id` |
+| Command, path | Yes for the shell, file, notebook and search tools. Not for other tools, which become `other` |
+| **Start and end time** | **No.** No hook input has a time. The hook adds the moment it ran, a little after the fact |
+| Duration | Optional, `duration_ms` |
+| Failure | Yes, as a separate event. The exit code is only inside the error text, which is not kept |
+| Refused by automatic mode | Yes, `PermissionDenied` |
+| Refused by you or by a rule, or cancelled | **No event.** If its batch ended, that time is used as the latest possible end, and the import says so. Otherwise it has no end |
+| Background command | That it is one: yes. **When it really ended: no** |
+| Time limit | Only if the agent chose one. Ran out of time: `timedOutAfterMs`, or the words in an error |
+| Subagents | Yes: `agent_id` and `agent_type` on what they do, and when they start and stop. For the built-in one that fetches web pages, start and stop are not reported |
+| Commands a skill runs while it loads, files you attach with `@` | Not seen by these hooks at all |
+
+Because Claude Code wraps shell commands in a longer one, expect most of their links to be "likely" rather
+than "certain".
 
 ### Recorded events, `events.jsonl`
 First line is a header, last line is a footer. No footer means the recording was cut short. The
@@ -172,9 +203,9 @@ Being the only action running is never enough for a link.
 - **Paths are as the process saw them.** Inside a container or `chroot`, `/etc/passwd` is a different
   file from yours.
 - **Only tested on x86-64.** On ARM, strace is told to skip calls that do not exist there. Untested.
-- **Redaction misses things.** It works on names and shapes. File contents typed into a command
-  (`echo ... > file`), a password with nothing to mark it, and a secret used as a folder name all get
-  through. Recordings are private data.
+- **Redaction misses things.** It works on names and shapes, through quotes and through scripts inside
+  scripts, five deep. File contents typed into a command (`echo ... > file`), a password with nothing to mark
+  it, and a secret used as a folder name all get through. Recordings are private data.
 - **Host names.** strace sees addresses, not names, so a named destination matches on port only.
 - **Agent log detail is essential.** Without the commands, or with only IDs, types and times, almost
   nothing can be linked. One action that says nothing about itself is enough to turn every "certain"

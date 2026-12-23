@@ -1,0 +1,25 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {"hooks": [{"type": "command", "timeout": 10, "command": "\"$HOME/turncoat/.venv/bin/python\" -I -m turncoat.claude_hook || true"}]}
+    ],
+    "PostToolUse": [
+      {"hooks": [{"type": "command", "timeout": 10, "command": "\"$HOME/turncoat/.venv/bin/python\" -I -m turncoat.claude_hook || true"}]}
+    ],
+    "PostToolUseFailure": [
+      {"hooks": [{"type": "command", "timeout": 10, "command": "\"$HOME/turncoat/.venv/bin/python\" -I -m turncoat.claude_hook || true"}]}
+    ],
+    "PostToolBatch": [
+      {"hooks": [{"type": "command", "timeout": 10, "command": "\"$HOME/turncoat/.venv/bin/python\" -I -m turncoat.claude_hook || true"}]}
+    ],
+    "PermissionDenied": [
+      {"hooks": [{"type": "command", "timeout": 10, "command": "\"$HOME/turncoat/.venv/bin/python\" -I -m turncoat.claude_hook || true"}]}
+    ],
+    "SubagentStart": [
+      {"hooks": [{"type": "command", "timeout": 10, "command": "\"$HOME/turncoat/.venv/bin/python\" -I -m turncoat.claude_hook || true"}]}
+    ],
+    "SubagentStop": [
+      {"hooks": [{"type": "command", "timeout": 10, "command": "\"$HOME/turncoat/.venv/bin/python\" -I -m turncoat.claude_hook || true"}]}
+    ]
+  }
+}

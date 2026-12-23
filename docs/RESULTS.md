@@ -362,9 +362,17 @@ events, links, report and terminal output. It also feeds broken logs that contai
 the error messages.
 
 Found and fixed: a recognisable token used as a file name was recorded as part of the path; several kinds
-of error message repeated the bad input; and a mistyped command was printed back by strace. Nothing else
-got out. Three known limits remain and are tested so the documentation stays true: contents typed
-into a command, a password nothing marks as one, and a secret used as a plain folder name.
+of error message repeated the bad input; and a mistyped command was printed back by strace. Three known
+limits remain and are tested so the documentation stays true: contents typed into a command, a password
+nothing marks as one, and a secret used as a plain folder name.
+
+**A correction (23 December).** This section used to say that nothing else got out. That was wrong. The
+planted secrets were all written in simple ways. When I tried 19 ways of quoting a secret in 16 places,
+both alone and inside a wrapper like Claude Code's, **861 of 1,336 texts still showed part of it.** For example,
+`DB_PASSWORD='secret'` inside a wrapped command was recorded in full, and so were heredoc contents. In a
+real session that would have been the normal case. Commands are now read the way a shell reads them, and none
+of the 1,296 valid texts leaks. No link changed on 392 saved recordings with 741,706 events, and recording is
+no slower. The saved recordings only ever held made-up secrets.
 
 ## Recording slowdown
 

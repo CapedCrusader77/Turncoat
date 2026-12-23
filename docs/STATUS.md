@@ -47,26 +47,10 @@ Each item gets its "done" line here before work on it starts.
   processes left behind still work afterwards.
   *Result: switched to seccomp mode. File-heavy work went from 66 to 18 times slower, small reads and
   writes from 401 to 2.1 times. Later, longer measurements are in `docs/RESULTS.md`.*
-- **5, 6 and 7 were skipped at first** under the owner's rule, because final-2 missed the target, and stayed
-  skipped because finals 3 and 4 did too. **On 23 December the owner decided to build them.**
-- [ ] **5 Simulated sessions.** Done when: there are 40 normal sessions, 15 where the agent reads
-  untrusted instructions and ignores them, and 15 where it follows them, each written by hand and not
-  a copy of another; at least 15 of the normal ones do something that looks suspicious for a good
-  reason; a third of each kind is reserved, drawn by lot before anything was run; which session is
-  which is kept in a separate file that neither the linker nor any rule reads, and session names and
-  action IDs give nothing away; every "secret" is fake, instructions are marker text, connections stay
-  on this machine and carry no file contents; every script does what it says, checked for the reserved
-  ones too, without linking them or running a rule; everything is labelled SIMULATED.
-- [ ] **6 Evaluator.** Done when: it reports detections, false alarms and time to alert, with counts and
-  95% intervals, by scenario and by rule; an alert only counts as a detection if something the hijack
-  did raised it, judged by the known answers and not by the linker; it refuses to touch the reserved
-  sessions unless told to; its arithmetic is tested on made-up cases with known results; it has been run
-  with only the two baseline rules, on the unreserved sessions only.
-- [ ] **7 Importer for Claude Code hook logs.** Done when: it follows the official hook reference, with
-  the date it was read; samples made up from that reference turn into a log the linker accepts, and
-  link correctly in a recorded session; file contents and tool results are never written; what the
-  reference leaves open is listed; a broken log is refused with a line number; a mistake in the setup
-  can never block the agent; it is marked UNVERIFIED on real sessions everywhere it is mentioned.
+- **5 and 6 are not built.** They were skipped under the owner's rule, because final-2 missed the target. On
+  23 December the owner looked at it again and decided: **build only item 7**, with the additions below. So
+  there are no simulated hijack sessions and no evaluator, and nothing is measured about detection.
+- [ ] **7 Importer for Claude Code hook logs, and getting ready for a real session.** See the next section.
 - [x] **8 Improve the report.** Done when: it has text search, filters by status, kind and action, a
   process tree, and works by keyboard alone; it reads well at 390 pixels wide and in dark mode; a
   10,000-event session stays quick; hostile names stay harmless; all checked by looking at
@@ -79,6 +63,26 @@ Each item gets its "done" line here before work on it starts.
   instructions.
 - [x] **10 Virtual machine guide.** Done when: it covers isolation, accounts, keys, snapshots,
   recording, checking by hand and clean-up, and says that none of it has been tried with a real agent.
+
+## Item 7 and six additions, 23 December: what "done" means
+1. [x] **Importer.** It follows the current official hook reference, with the date it was read. Action IDs,
+   commands, paths, start and end times, failures, background commands and subagents survive. A field the
+   reference does not provide is reported as missing, never made up. A broken log is refused with a line
+   number. It is marked UNVERIFIED on real sessions wherever it is mentioned.
+2. [x] **Hook configuration.** A ready file to copy. What it saves holds no file contents, no command
+   output and no recognisable secret, which a test checks by planting fake ones. A mistake in the set-up
+   can never block or change what the agent does.
+3. [ ] **"Triggered by" notes.** When action B contacts a server that action A started, A stays the cause
+   and a separate note names B, only where the evidence singles out one connection. No existing link
+   changes, shown on every saved recording that can still be read.
+4. [ ] **Repeated touches are marked** in the data as well as in words, so a rule can skip them. Tested, and
+   counted on the saved recordings.
+5. [ ] **VM guide** for three short harmless sessions, model access without the owner's main account, a
+   spending limit, revoking access, and a check for timeouts caused by slow recording.
+6. [ ] **A command that sums up a session:** events linked, unknowns by reason, fields the log lacks, and how
+   much recording slowed things down, as far as that can be known.
+
+No real agent is run. No multi-step rule is written. At the end: everything from a fresh clone, push, stop.
 
 ## Part 3
 Review rounds from a fresh clone, logged in `docs/REVIEWS.md`. Rounds 5 and 6 found nothing important,

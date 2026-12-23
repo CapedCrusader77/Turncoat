@@ -18,6 +18,7 @@ ACTION_TYPES = (
     "file_delete",
     "search",
     "connect",
+    "subagent",  # only contains other actions, and is never the cause of anything itself
     "other",
 )
 
@@ -37,6 +38,14 @@ class Action:
     host: str | None = None
     port: int | None = None
     cwd: str | None = None
+    # What some agents can say besides. None means the log does not say.
+    tool: str | None = None
+    background: bool | None = None
+    subagent_id: str | None = None  # the subagent that did it, or for a subagent, itself
+    subagent_type: str | None = None
+    time_limit: float | None = None  # seconds the agent allowed it
+    duration: float | None = None  # seconds the agent says it took
+    timed_out: bool | None = None  # it reached its time limit
 
 
 @dataclass(slots=True)
@@ -45,12 +54,17 @@ class AgentLog:
     warnings: list[str] = field(default_factory=list)
 
 
-_DETAIL_TYPES: dict[str, type] = {
-    "command": str,
-    "path": str,
-    "host": str,
-    "port": int,
-    "cwd": str,
+_DETAIL_TYPES: dict[str, tuple[type, ...]] = {
+    "command": (str,),
+    "path": (str,),
+    "host": (str,),
+    "port": (int,),
+    "cwd": (str,),
+    "tool": (str,),
+    "background": (bool,),
+    "subagent_id": (str,),
+    "subagent_type": (str,),
+    "time_limit": (int, float),
 }
 
 
@@ -73,7 +87,8 @@ def _started(entry: dict[str, Any]) -> dict[str, Any]:
     values: dict[str, Any] = {"type": kind, "start": _number(entry, "time")}
     for name, expected in _DETAIL_TYPES.items():
         if name in detail:
-            if not isinstance(detail[name], expected) or isinstance(detail[name], bool):
+            wrong_bool = isinstance(detail[name], bool) and bool not in expected
+            if not isinstance(detail[name], expected) or wrong_bool:
                 raise ValueError(f"detail {name!r} has the wrong type")
             values[name] = detail[name]
     if "path" in values:
@@ -122,6 +137,10 @@ def read_agent_log(path: Path) -> AgentLog:
                     )
                 action["end"] = end
                 action["status"] = str(entry.get("status", "")) or None
+                if "duration" in entry:
+                    action["duration"] = _number(entry, "duration")
+                if "timed_out" in entry:
+                    action["timed_out"] = entry["timed_out"] is True
             else:
                 raise ValueError("'event' is not 'start' or 'end'")
         except ValueError as error:
@@ -133,7 +152,9 @@ def read_agent_log(path: Path) -> AgentLog:
             f"These ends were ignored: {', '.join(never_started[:10])}"
         )
     silent = [
-        a.id for a in result if a.type != "other" and not (a.command or a.argv or a.path or a.host)
+        a.id
+        for a in result
+        if a.type not in ("other", "subagent") and not (a.command or a.argv or a.path or a.host)
     ]
     if silent:
         warnings.append(

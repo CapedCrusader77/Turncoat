@@ -8,6 +8,7 @@ from collections import Counter
 from math import isfinite
 from pathlib import Path
 
+from turncoat.claude import UNVERIFIED, import_hooks, write_agent_log
 from turncoat.errors import TurncoatError
 from turncoat.recorder import record
 from turncoat.report import build_report
@@ -28,6 +29,16 @@ def _record(args: argparse.Namespace) -> int:
     _warn(result.warnings)
     print(f"Recorded {result.events} events in {args.folder}/events.jsonl", file=sys.stderr)
     return 1 if result.exit_code is None else result.exit_code
+
+
+def _import(args: argparse.Namespace) -> int:
+    log = args.hook_log or args.folder / "hooks.jsonl"
+    imported = import_hooks(log, args.session)
+    write_agent_log(imported, args.folder / "agent.jsonl")
+    for note in imported.notes:
+        print(f"Note: {note}", file=sys.stderr)
+    print(f"Imported {imported.actions} actions to {args.folder}/agent.jsonl. {UNVERIFIED}")
+    return 0
 
 
 def _link(args: argparse.Namespace) -> int:
@@ -90,6 +101,16 @@ def main(argv: list[str] | None = None) -> int:
     )
     sub.add_argument("--label", help="text to show at the top of the report")
     sub.set_defaults(run=_record)
+
+    sub = commands.add_parser(
+        "import-claude",
+        help="turn a Claude Code hook log into agent.jsonl (UNVERIFIED on real sessions)",
+        description=f"Turn a log made by Claude Code's hooks into agent.jsonl. {UNVERIFIED}",
+    )
+    sub.add_argument("folder", type=Path, help=FOLDER_HELP)
+    sub.add_argument("--hook-log", type=Path, help="default: hooks.jsonl in the folder")
+    sub.add_argument("--session", metavar="ID", help="which one, if the log holds several")
+    sub.set_defaults(run=_import)
 
     sub = commands.add_parser("link", help="decide which action caused each event")
     sub.add_argument("folder", type=Path, help=FOLDER_HELP)

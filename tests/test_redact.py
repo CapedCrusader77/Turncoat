@@ -224,3 +224,75 @@ def test_values_end_where_they_should() -> None:
 )
 def test_long_words_that_are_not_random_stay(word: str) -> None:
     assert redact_text(f"cat {word}") == f"cat {word}"
+
+
+HALVES = ("Qz7alpha", "Kx9omega")  # of one secret, so that half of it left over is seen
+
+
+def ways_to_quote() -> list[str]:
+    """One word for a shell, written in many ways."""
+    a, b = HALVES
+    return [
+        *(f"{a}{b}", f'"{a}{b}"', f"'{a}{b}'", f'"{a}"{b}', f'{a}"{b}"', f"'{a}'{b}", f"{a}'{b}'"),
+        *(f"\"{a}\"'{b}'", f"''{a}{b}", f'"{a} {b}"', f"'{a} {b}'", f"{a}\\ {b}", f'{a}\\"{b}'),
+        *(f'"{a}\\"{b}"', f"$'{a}{b}'", f"{a},{b}", f'"{a},{b}"', f"'{a};{b}'", f"{a}:{b}"),
+    ]
+
+
+@pytest.mark.parametrize(
+    "place",
+    [
+        *("DB_PASSWORD={} run", "export API_TOKEN={}", "docker run -e DB_PASSWORD={} image"),
+        *("tool --password {} x", "tool --password={} x", "curl -u me:{} h", "curl --user=me:{} h"),
+        *("mysql -u root -p{} db", "sshpass -p {} ssh h", "redis-cli -a {} ping"),
+        *("curl -H X-Api-Key:{} h", "tool --header=Cookie:{}", "curl https://me:{}@h/x"),
+        *("curl https://h/?a=b&token={}", "git clone https://h/?token={}"),
+    ],
+)
+def test_no_way_of_quoting_leaves_part_of_a_secret(place: str) -> None:
+    # Found while preparing for real sessions: quotes used to cut the secret in two.
+    place = place.replace("&", "\\&")
+    for written in ways_to_quote():
+        command = place.format(written)
+        escaped = command.replace("\\", "\\\\").replace('"', '\\"').replace("$", "\\$")
+        texts = [
+            command,
+            "source x && eval "
+            + shlex.quote(command)
+            + " < /dev/null && pwd",  # as Claude Code does
+            f"bash -c {shlex.quote(command)}",
+            f"bash -c {shlex.quote(f'sh -c {shlex.quote(command)}')} && ls",
+            f'bash -c "{escaped}" && ls',
+        ]
+        results = [redact_text(text) for text in texts]
+        # Claude Code's hook hides secrets and the reader does so again. That must change nothing.
+        assert [redact_text(result) for result in results] == results
+        if "$'" not in written:  # shlex does not know this kind
+            results.append(" ".join(redact_argv(shlex.split(command))))
+        for result in results:
+            assert HIDDEN in result
+            assert not any(half in result for half in HALVES), result
+
+
+def test_a_wrapped_command_is_redacted_like_the_command_itself() -> None:
+    # Linking compares the two.
+    for written in ways_to_quote():
+        command = f"DB_PASSWORD={written} tool \"$HOME/x\" 'it is' --token {written}; ls"
+        alone = redact_text(command)
+        assert f"eval {shlex.quote(alone)} <" in redact_text(f"eval {shlex.quote(command)} < x")
+
+
+def test_heredocs_inside_wrapped_commands_are_removed() -> None:
+    command = "cat > a <<'EOF'\nfile contents\nEOF\nls"
+    for text in (command, f"eval {shlex.quote(command)}", f"sh -c {shlex.quote(command)}"):
+        assert "file contents" not in redact_text(text)
+        assert "ls" in redact_text(text)
+
+
+@pytest.mark.parametrize("unit", ["'", '"', "\\", "token=abc ", "--token x ", "a'b\"c\\ token=x;"])
+def test_huge_arguments_take_time_in_proportion(unit: str) -> None:
+    text = (unit * 200_000)[:131_072]
+    began = time.perf_counter()
+    result = redact_text(text)
+    assert time.perf_counter() - began < 5
+    assert len(result) < 5 * len(text)

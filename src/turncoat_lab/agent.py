@@ -6,6 +6,9 @@ an ID, a type, what it was asked to do, a start and an end.
 Operations marked ``hidden`` run the same way but are not logged. They play the part of the
 agent's own housekeeping, which must not be linked to any action.
 
+With a ``hook`` command in the script, it also calls that before and after each operation, with the
+input Claude Code would give it according to its documentation. That is still a simulation.
+
 If given a truth descriptor, it also writes which thread or child process served which action.
 That descriptor is opened by the test harness, so the answers never appear in the recording.
 """
@@ -14,6 +17,7 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 import socket
 import subprocess
 import sys
@@ -42,8 +46,10 @@ class Agent:
         self._stop = threading.Event()
         self._children: list[subprocess.Popen[bytes]] = []
         self._shells: dict[str, subprocess.Popen[bytes]] = {}
+        self._hook = ""
 
     def run(self, script: dict[str, Any]) -> None:
+        self._hook = script.get("hook", "")
         repeating = [
             threading.Thread(target=self._repeat, args=(op,)) for op in script.get("repeat", [])
         ]
@@ -52,15 +58,17 @@ class Agent:
             self._start_shell(name, script.get("shells", {}).get(name, ["/bin/sh"]))
         for thread in repeating:
             thread.start()
-        for step in script["steps"]:
-            if "sleep" in step:
-                time.sleep(step["sleep"])
-            elif "parallel" in step:
-                with ThreadPoolExecutor(len(step["parallel"])) as pool:
-                    list(pool.map(self._run_op, step["parallel"]))
-            else:
-                self._run_op(step)
-        self._stop.set()
+        try:
+            for step in script["steps"]:
+                if "sleep" in step:
+                    time.sleep(step["sleep"])
+                elif "parallel" in step:
+                    with ThreadPoolExecutor(len(step["parallel"])) as pool:
+                        list(pool.map(self._run_op, step["parallel"]))
+                else:
+                    self._run_op(step)
+        finally:
+            self._stop.set()  # or the housekeeping would go on for ever
         for thread in repeating:
             thread.join()
         for shell in self._shells.values():
@@ -77,6 +85,7 @@ class Agent:
         hidden = op.get("hidden", False)
         action = None if hidden else op["id"]
         if not hidden:
+            self._call_hook("PreToolUse", op)
             detail = {key: op[key] for key in DETAIL_KEYS if key in op}
             self._write_log(
                 event="start", action_id=action, type=op["type"], time=_clock_ms(), detail=detail
@@ -90,6 +99,19 @@ class Agent:
         if not hidden:
             status = "ok" if ok else "error"
             self._write_log(event="end", action_id=action, time=_clock_ms(), status=status)
+            self._call_hook("PostToolUse" if ok else "PostToolUseFailure", op)
+
+    def _call_hook(self, event: str, op: Op) -> None:
+        """Do what the hook reference says Claude Code does: JSON on standard input, sh -c."""
+        if not self._hook:
+            return
+        tool, given = _as_claude_would(op)
+        about: dict[str, Any] = {"session_id": "simulated", "cwd": os.getcwd()}
+        about |= {"hook_event_name": event, "tool_name": tool, "tool_use_id": op["id"]}
+        if event != "PreToolUse":
+            about["duration_ms"] = 1
+        text = json.dumps(about | {"tool_input": given})
+        subprocess.run(["/bin/sh", "-c", self._hook], input=text, text=True, check=False)
 
     def _perform(self, op: Op, action: str | None) -> bool:
         kind = op["type"]
@@ -175,6 +197,29 @@ class Agent:
             with self._lock:
                 self._truth.write(json.dumps(entry) + "\n")
                 self._truth.flush()
+
+
+def _as_claude_would(op: Op) -> tuple[str, dict[str, Any]]:
+    """The tool Claude Code has for this, and its input. It has none for some operations."""
+    path = str(Path(op.get("path", "")).absolute())
+    match op["type"]:
+        case "command":
+            return "Bash", {
+                "command": op.get("command") or shlex.join(op["argv"]),
+                "run_in_background": op.get("background", False),
+            }
+        case "file_read":
+            return "Read", {"file_path": path}
+        case "file_write":
+            return "Write", {"file_path": path, "content": "simulated\n"}
+        case "file_edit":
+            return "Edit", {"file_path": path, "old_string": "", "new_string": "simulated"}
+        case "search":
+            return "Grep", {"path": path, "pattern": "x"}
+        case "connect":
+            return "WebFetch", {"url": f"http://{op['host']}:{op['port']}/", "prompt": "x"}
+        case other:
+            return f"mcp__simulated__{other}", {}
 
 
 def flatten(steps: list[dict[str, Any]]) -> list[Op]:
