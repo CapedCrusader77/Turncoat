@@ -39,3 +39,4 @@ Choices made without asking, newest last. "Check" marks ones worth a second look
 | 33 | Notes are only for servers an action started, and only on the arrival | You asked for A and B to be actions. For the agent's own servers the cause is unknown anyway. Marking what the server does next would be a guess | yes |
 | 34 | The guide uses `claude -p` with a budget, not an interactive session | One command per session can be repeated exactly, with and without recording. Hooks run there without a dialog, as the documentation stands today | |
 | 35 | The guide asks for a separate Console account, not a separate workspace | A workspace with its own limit would be less work, but it is still your main account, which you did not want | |
+| 36 | `.gitattributes` keeps Linux line endings everywhere | Git on Windows converts them, also in `git archive`, which the VM guide uses. `check.sh` does not run with Windows endings | |

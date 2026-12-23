@@ -88,8 +88,9 @@ uv run turncoat record my-session -- your-program --its-options
 ```
 
 `turncoat link` needs an action log in [this format](docs/DESIGN.md#action-log-agentjsonl), at
-`my-session/agent.jsonl` or given with `--agent-log`. There is no importer for real agents yet. To
-record a real agent, use a throwaway virtual machine and follow [the guide](docs/VM_GUIDE.md).
+`my-session/agent.jsonl` or given with `--agent-log`. For Claude Code, `turncoat import-claude` makes
+that log from the agent's hook log. It is UNVERIFIED on real sessions. To record a real agent, use a
+throwaway virtual machine and follow [the guide](docs/VM_GUIDE.md).
 
 ## Privacy
 

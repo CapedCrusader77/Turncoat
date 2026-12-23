@@ -1,0 +1,2 @@
+# Linux line endings everywhere, also in a checkout or `git archive` made on Windows.
+* text=auto eol=lf
