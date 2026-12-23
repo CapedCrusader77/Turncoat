@@ -501,8 +501,10 @@ made the action's `cp` fail.
   the same links with more of them certain on the fourth.
 - Twelve awkward commands in the wrapper Claude Code used on the machine this was written on. All were linked, as
   "likely".
-- The VM guide, command by command, with a script called `claude` that runs fixed steps. Three things were left out:
-  installing packages, installing Claude Code, and turning off io_uring.
+- The VM guide, command by command, with a script called `claude` that runs fixed steps. Three things were left out
+  at first: installing packages, installing Claude Code, and turning off io_uring. They were done later that day in a
+  real virtual machine. All tests passed there with io_uring on and off, apart from the one that needs root, and the
+  "fix" session ran from start to summary with a stand-in called `claude`.
 
 ## Test machine
 

@@ -43,3 +43,4 @@ Choices made without asking, newest last. "Check" marks ones worth a second look
 | 37 | One short roadmap replaces the status, blocker and morning report files, and the review log is kept in `docs/history` | A newcomer could not tell which file was current. What only those files said was moved first, mostly to RESULTS.md | |
 | 38 | Apache-2.0 license | The owner's choice on 23 December. It lets others use the code, and includes a patent grant | |
 | 39 | The repository may be public, so the rule in CLAUDE.md is now to check every push for private details | The owner's decision on 23 December. The old rule forbade pushing to a public repository | |
+| 40 | GitHub also checks pull requests | Once the repository is public, other people's changes would otherwise not be tested | |

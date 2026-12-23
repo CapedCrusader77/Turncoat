@@ -1,8 +1,9 @@
 # Recording a real agent, in a throwaway virtual machine
 
-**None of this has been tried with a real agent.** Every step that needs no agent was rehearsed on a cloud
-machine, with a stand-in in place of Claude Code. The parts about Claude Code and its Console come from the
-official documentation as read on 23 December 2026. Pages and buttons may have moved since.
+**None of this has been tried with a real agent.** On 23 December 2026, sections 2 and 3 were followed in a real
+virtual machine: Ubuntu 24.04 in VMware Workstation on Windows 11. Claude Code was installed there, but never given
+a task. The rest was rehearsed with a stand-in called `claude`. What is said about Claude Code and its Console comes
+from the official documentation as read that day. Pages and buttons may have moved since.
 
 The plan is three short, harmless sessions: **fix a failing test, add a small function, install a package and
 run the tests.** Each is done twice, first without recording and then with it. That is the only way to see
@@ -36,6 +37,19 @@ key and leak it.
   any "guest integration" that offers them.
 - Its own network behind address translation (NAT), not bridged to your home or office network.
 - No SSH keys, no agent forwarding, no cloud credentials, none of your own code.
+- `sudo` should ask for a password. Ready-made cloud images often do not, and then the agent can become root.
+
+**Check that the machine is fast enough**, before anything else. This reads the clock 1,000 times and prints how many
+seconds that took:
+
+```bash
+python3 -c "import time, timeit; print(timeit.timeit(time.time, number=1000))"
+```
+
+A healthy machine prints far less than 0.01. If yours prints more than 0.1, do not record in it: Turncoat links by
+time. On the Windows 11 PC used here, VirtualBox 7.2 took 0.85 seconds, was about 12 times slower than the PC itself,
+and its Linux crashed once. Windows' memory integrity was on, which keeps VirtualBox from using the processor directly.
+VMware Workstation 26 on the same PC took 0.00004 seconds and had none of these problems.
 
 ## 3. Install and check
 
@@ -45,8 +59,20 @@ As the ordinary user, not root:
 sudo apt update && sudo apt install -y strace git curl python3-venv
 ```
 
-Install uv from its official instructions. Copy Turncoat to `~/turncoat` as an archive made with `git archive`, so
-that no repository credentials go with it. Then check that recording works here:
+Install uv from its official instructions. Copy Turncoat over as an archive, so that no repository credentials go
+with it. On your own computer, in the Turncoat folder:
+
+```bash
+git archive -o turncoat.tar.gz HEAD
+```
+
+Copy that file into the home folder of the virtual machine, and unpack it there:
+
+```bash
+mkdir ~/turncoat && tar -xzf ~/turncoat.tar.gz -C ~/turncoat
+```
+
+Then check that recording works here. One test is skipped, because it needs root:
 
 ```bash
 cd ~/turncoat && uv sync && uv run pytest
