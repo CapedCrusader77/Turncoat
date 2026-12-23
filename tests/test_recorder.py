@@ -360,9 +360,7 @@ def test_missing_command_and_existing_output_fail_clearly(tmp_path: Path) -> Non
     assert out.read_text() == "keep me"
 
 
-def test_other_systems_are_refused_clearly(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_other_systems_are_refused_clearly(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(sys, "platform", "win32")
     with pytest.raises(TurncoatError, match="only on Linux"):
         record(["/bin/true"], tmp_path / "events.jsonl")
