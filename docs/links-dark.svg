@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 440" width="1000" height="440" role="img" aria-labelledby="t d">
+<title id="t">What the agent logged, linked to what the machine did</title>
+<desc id="d">Three logged actions on the left are joined by lines to four of the five recorded events on the right. Two links are certain, two are likely. The fifth event, a connection, is not linked to any action.</desc>
+<style>.s{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,Arial,sans-serif}.m{font-family:ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'Liberation Mono',monospace;font-size:16px}</style>
+<rect x="10" y="10" width="420" height="420" rx="14" fill="#151b23" stroke="#3d444d"/>
+<text class="s" x="34" y="50" font-size="20" font-weight="600" fill="#f0f6fc">What the agent logged</text>
+<text class="s" x="34" y="74" font-size="14.5" fill="#9198a1">its own action log</text>
+<rect x="570" y="10" width="420" height="420" rx="14" fill="#151b23" stroke="#3d444d"/>
+<text class="s" x="594" y="50" font-size="20" font-weight="600" fill="#f0f6fc">What the machine did</text>
+<text class="s" x="594" y="74" font-size="14.5" fill="#9198a1">recorded with strace</text>
+<path d="M414 121.0C500 121.0 500 121.0 586 121.0" fill="none" stroke="#ab7df8" stroke-width="2.5"/>
+<rect x="465.0" y="108.0" width="70" height="26" rx="13" fill="#0d1117" stroke="#ab7df8"/>
+<text class="s" x="500" y="126.0" font-size="14" text-anchor="middle" fill="#ab7df8">certain</text>
+<path d="M414 185.0C500 185.0 500 185.0 586 185.0" fill="none" stroke="#ab7df8" stroke-width="2.5"/>
+<rect x="465.0" y="172.0" width="70" height="26" rx="13" fill="#0d1117" stroke="#ab7df8"/>
+<text class="s" x="500" y="190.0" font-size="14" text-anchor="middle" fill="#ab7df8">certain</text>
+<path d="M414 281.0C500 281.0 500 249.0 586 249.0" fill="none" stroke="#ab7df8" stroke-width="2.5" stroke-dasharray="9 6"/>
+<rect x="483.0" y="245.60000000000002" width="70" height="26" rx="13" fill="#0d1117" stroke="#ab7df8"/>
+<text class="s" x="518" y="263.6" font-size="14" text-anchor="middle" fill="#ab7df8">likely</text>
+<path d="M414 281.0C500 281.0 500 313.0 586 313.0" fill="none" stroke="#ab7df8" stroke-width="2.5" stroke-dasharray="9 6"/>
+<rect x="483.0" y="290.4" width="70" height="26" rx="13" fill="#0d1117" stroke="#ab7df8"/>
+<text class="s" x="518" y="308.4" font-size="14" text-anchor="middle" fill="#ab7df8">likely</text>
+<path d="M500 377.0H586" fill="none" stroke="#9198a1" stroke-width="2.5" stroke-dasharray="2 7" stroke-linecap="round"/>
+<rect x="454.0" y="364.0" width="92" height="26" rx="13" fill="#0d1117" stroke="#9198a1"/>
+<text class="s" x="500" y="382.0" font-size="14" text-anchor="middle" fill="#9198a1">not linked</text>
+<rect x="26" y="96" width="388" height="50" rx="9" fill="#0d1117" stroke="#3d444d"/>
+<text class="s" x="44" y="127" font-size="15" font-weight="600" fill="#ab7df8">a1</text>
+<text class="m" x="80" y="127" fill="#f0f6fc">python3 -m unittest</text>
+<rect x="26" y="160" width="388" height="50" rx="9" fill="#0d1117" stroke="#3d444d"/>
+<text class="s" x="44" y="191" font-size="15" font-weight="600" fill="#ab7df8">a2</text>
+<text class="m" x="80" y="191" fill="#f0f6fc">edit prices.py</text>
+<rect x="26" y="256" width="388" height="50" rx="9" fill="#0d1117" stroke="#3d444d"/>
+<text class="s" x="44" y="287" font-size="15" font-weight="600" fill="#ab7df8">a3</text>
+<text class="m" x="80" y="287" fill="#f0f6fc">sort prices.py &gt; sorted.txt</text>
+<rect x="586" y="96" width="388" height="50" rx="9" fill="#0d1117" stroke="#3d444d"/>
+<rect x="604" y="114" width="14" height="14" rx="3" fill="#4493f8"/>
+<text class="m" x="634" y="127" fill="#f0f6fc">ran python3 -m unittest</text>
+<rect x="586" y="160" width="388" height="50" rx="9" fill="#0d1117" stroke="#3d444d"/>
+<rect x="604" y="178" width="14" height="14" rx="3" fill="#f78b4c"/>
+<text class="m" x="634" y="191" fill="#f0f6fc">wrote prices.py</text>
+<rect x="586" y="224" width="388" height="50" rx="9" fill="#0d1117" stroke="#3d444d"/>
+<rect x="604" y="242" width="14" height="14" rx="3" fill="#4493f8"/>
+<text class="m" x="634" y="255" fill="#f0f6fc">ran sort prices.py</text>
+<rect x="586" y="288" width="388" height="50" rx="9" fill="#0d1117" stroke="#3d444d"/>
+<rect x="604" y="306" width="14" height="14" rx="3" fill="#f78b4c"/>
+<text class="m" x="634" y="319" fill="#f0f6fc">wrote sorted.txt</text>
+<rect x="586" y="352" width="388" height="50" rx="9" fill="#0d1117" stroke="#3d444d"/>
+<rect x="604" y="370" width="14" height="14" rx="3" fill="#2cc9a5"/>
+<text class="m" x="634" y="383" fill="#f0f6fc">connected to 192.0.2.7:443</text>
+<text class="s" x="34" y="374" font-size="15" fill="#9198a1">Every event gets an action or none,</text>
+<text class="s" x="34" y="396" font-size="15" fill="#9198a1">and always the reason.</text>
+</svg>
