@@ -481,6 +481,11 @@ recording has that case. It is fixed (linker 10) and has a test.
 a note. In 53 of those the caller used an address of its own, so the note can be checked: **all 53 are right.**
 The rest have no note because the server called itself or several callers were possible.
 
+A note could also be lost by accident. An arrival's time was worked out from how long the server had waited, which
+is measured with another clock. While a machine corrects its time, as after starting, the arrival could seem to come
+before the call. In a virtual machine under load, one test session lost a note in 6 of 46 runs. The recorder now uses
+the time strace gives, and none of 48 runs lost one. No note was ever wrong because of this.
+
 **Final-13.** The linker file changed, so it got a new final test, run once: 40 random sessions, seeds from 22000,
 at `4ed41ce`. Linked: 43,894 of 46,367 caused events (**94.7%**; by session 83% to 100%), and 1,953 of 2,041
 declared effects (95.7%). Wrong "certain" links: **0 of 24,908**. Wrong "likely" links: 14 of 19,000. All 14 are

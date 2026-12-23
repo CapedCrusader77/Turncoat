@@ -231,7 +231,7 @@ class StraceParser:
             if half is None or half.name != resumed[1]:
                 self.unparsed[resumed[1]] += 1
                 return
-            self._call(tid, half.time, half.name, half.text + resumed[2])
+            self._call(tid, half.time, half.name, half.text + resumed[2], ended=time)
         elif body.startswith("+++"):
             self._status(tid, time, body)
         elif call := _CALL.fullmatch(body):
@@ -318,7 +318,9 @@ class StraceParser:
         self.events += 1
         self.emit(event)
 
-    def _call(self, tid: int, time: float, name: str, text: str) -> None:
+    def _call(
+        self, tid: int, time: float, name: str, text: str, ended: float | None = None
+    ) -> None:
         pattern = _PATTERNS.get(name)
         match = pattern.fullmatch(text) if pattern else None
         if match is None:
@@ -385,7 +387,9 @@ class StraceParser:
             kind = "accept"
             if not ok:
                 return  # nobody connected
-            time += float(took or 0)  # it may have waited a long time for this
+            # It may have waited a long time for this. When it ended is exact. How long it took is
+            # measured with another clock, and the two drift apart while the time is corrected.
+            time = ended if ended is not None else time + float(took or 0)
             extra |= (args[2] and _destination(args[2])) or {}
         elif name in ("execve", "execveat"):
             kind = "exec"

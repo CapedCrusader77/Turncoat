@@ -374,6 +374,22 @@ def test_an_incoming_connection_is_told_when_it_arrives() -> None:
     ]
 
 
+def test_an_arrival_is_not_moved_before_its_call_by_a_clock_being_corrected() -> None:
+    # The wait is measured with a clock that runs slightly slower than the one that is corrected.
+    server, caller = V4 % (80, "127.0.0.1"), V4 % (5, "127.0.0.1")
+    events, _ = parse(
+        START
+        + f"""
+10 1.5 clone(child_stack=NULL, flags=SIGCHLD) = 11
+10 2.0 accept4(3<socket:[1]>,  <unfinished ...>
+11 3.0 connect(4<socket:[2]>, {server}, 16 <unfinished ...>
+10 3.0001 <... accept4 resumed>{caller}, [16], 0) = 5<socket:[3]> <0.9995>
+11 3.0002 <... connect resumed>) = 0 <0.0002>
+"""
+    )
+    assert [(e.type, e.time) for e in events if e.port] == [("accept", 3.0001), ("connect", 3.0)]
+
+
 def test_lines_that_make_no_sense_are_counted_not_guessed() -> None:
     events, parser = parse(
         START
