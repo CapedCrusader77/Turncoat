@@ -87,3 +87,7 @@ All SIMULATED. [RESULTS.md](docs/RESULTS.md) has the rest, good and bad.
 | [docs/WRITING_RULES.md](docs/WRITING_RULES.md) | How to write a detection rule |
 | [docs/DECISIONS.md](docs/DECISIONS.md), [docs/history/](docs/history/REVIEWS.md) | Choices and why; the review log |
 | [CLAUDE.md](CLAUDE.md) | Rules for working on the code |
+
+## License
+
+[Apache-2.0](LICENSE)
