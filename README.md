@@ -122,7 +122,6 @@ All SIMULATED. [RESULTS.md](docs/RESULTS.md) has the rest, good and bad.
 | `src/turncoat_lab/` | The stand-in agent, and the tools that measure |
 | `tests/`, `testsets/` | Tests, and simulated sessions with known answers |
 | `examples/` | The demo, a rule to copy, the Claude Code hook configuration, a practice project |
-| [CLAUDE.md](CLAUDE.md) | Rules for working on the code |
 
 </details>
 
