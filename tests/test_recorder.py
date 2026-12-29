@@ -213,7 +213,7 @@ def test_left_behind_process_is_reported_and_left_unharmed(tmp_path: Path) -> No
     assert result.exit_code == 0
     assert "still running" in result.warnings[0]
     assert read_recording(out).warnings == result.warnings
-    wait_for(tmp_path / "later")
+    wait_for(tmp_path / "later", filled=True)  # the copy creates the file before it writes it
     assert (tmp_path / "later").read_text() == "survived\n"
 
 
@@ -317,9 +317,9 @@ def test_ctrl_c_reaches_the_program_and_not_the_recorder(tmp_path: Path) -> None
     assert any((e.path or "").endswith("/cleaned") for e in recording.events)
 
 
-def wait_for(path: Path) -> None:
+def wait_for(path: Path, *, filled: bool = False) -> None:
     deadline = time.monotonic() + 10
-    while not path.exists():
+    while not path.exists() or (filled and not path.stat().st_size):
         assert time.monotonic() < deadline, f"{path} never appeared"
         time.sleep(0.02)
 
