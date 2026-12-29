@@ -67,6 +67,12 @@ def test_page_script_never_builds_markup_from_text() -> None:
         assert danger not in script
 
 
+def test_the_page_opens_on_the_timeline() -> None:
+    page = build_report(hostile_session())
+    assert 'value="timeline" checked' in page
+    assert '<input type="radio" name="view" value="actions">' in page
+
+
 def test_page_is_self_contained_and_locked_down() -> None:
     page = build_report(hostile_session())
     assert "default-src 'none'" in page

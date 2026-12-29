@@ -40,7 +40,8 @@ def _box(name: str, text: str, *, on: bool = True, key: bool = False) -> str:
 _CONTROLS = f"""<form id="controls">
 <input id="search" type="search" placeholder="Search events" aria-label="Search events">
 <fieldset><legend>Show as</legend>
-<label><input type="radio" name="view" value="actions" checked>By action</label>
+<label><input type="radio" name="view" value="timeline" checked>Timeline</label>
+<label><input type="radio" name="view" value="actions">By action</label>
 <label><input type="radio" name="view" value="tree">Process tree</label></fieldset>
 <fieldset><legend>Link</legend>{_box("certain", "certain")}{_box("likely", "likely")}
 {_box("unknown", "not linked")}</fieldset>
@@ -87,8 +88,8 @@ def build_report(session: Session, alerts: Sequence[Alert] = ()) -> str:
 <p class="soft">Baseline rules look at one event at a time. An alert is
 not proof of unexpected behaviour.</p>
 <ul>{raised or "<li>None.</li>"}</ul>
-<h2>What each action caused</h2>
-<p class="soft">Open a row to see each event and the evidence for its link.
+<h2>What happened</h2>
+<p class="soft">What the agent logged and what the machine did. Open a row to see the evidence.
 <span class="hint">Keys: / to search, arrows to move, right and left to open and close.</span></p>
 {_CONTROLS}
 <p id="shown" class="soft" role="status"></p>

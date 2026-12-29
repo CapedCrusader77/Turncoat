@@ -91,13 +91,18 @@ function fill(container, items, render) {
   return container;
 }
 
-function eventLine(event) {
-  const line = el("li", "event", el("span", "when", seconds(event.time)), el("span", "what", event.type.replace("_", " ")));
+// What happened, and whether it worked.
+function outcome(event) {
   const text = el("span", "mono", describe(event));
   if (event.ok !== true && event.type !== "process_exit") {
     text.append(el("span", "soft", event.ok === null ? " (result unknown)" : ` (failed: ${event.error})`));
   }
-  line.append(text);
+  return text;
+}
+
+function eventLine(event) {
+  const line = el("li", "event", el("span", "when", seconds(event.time)), el("span", "what", event.type.replace("_", " ")));
+  line.append(outcome(event));
   if (event.triggered_by) line.append(el("span", "soft", ` triggered by ${event.triggered_by.action_id}: ${event.triggered_by.reason}`));
   return line;
 }
@@ -137,7 +142,101 @@ function openable(key, head, makeDetail) {
   return node;
 }
 
-// ---- view one: what each action caused
+// ---- view one: what happened, in order
+
+const QUIET = 0.5; // seconds between two entries that are worth pointing out
+const FOLD = 3; // this many unexplained reads in a row share a line
+const seen = new Set(data.events.map((event) => event.action).filter(Boolean));
+
+function marker(kind) {
+  return el("span", "spine", el("span", `dot ${kind}`));
+}
+
+// What the agent said, at the moments it said it.
+function claimRow(item) {
+  const action = item.action;
+  const starts = item.order === 0;
+  const head = el("div", "");
+  if (starts) {
+    head.append(el("strong", "", `${action.id} starts`), el("span", "soft", ` the agent logged ${action.type.replace("_", " ")}: `));
+    head.append(el("span", "mono", declared(action)));
+    if (!seen.has(action.id)) head.append(el("div", "missing", "No recorded activity could be linked to this action."));
+  } else {
+    head.append(el("strong", "", `${action.id} ends`));
+    head.append(el("span", "soft", action.status ? ` the agent logged ${action.status}` : ""));
+  }
+  return el("div", "row claim", el("div", "moment", el("span", "when", seconds(item.time)), marker("action"), head));
+}
+
+// What the machine did. Opening it shows why it was linked, or why not.
+function deedRow(event) {
+  const owner = event.action ? `${event.action}, ${event.status}${event.repeated ? ", repeated" : ""}` : "not linked";
+  const body = el("span", "", el("span", `badge ${event.status}`, owner), ` ${event.type.replace("_", " ")} `, outcome(event));
+  const when = el("span", "when", seconds(event.time));
+  const head = el("button", "head moment", when, marker(`${event.kind} ${event.status}`), body);
+  return openable(`t ${event.seq}`, head, () => {
+    const inside = el("div", "detail", el("p", "", `${event.rule}: ${data.reasons[event.why]}`));
+    inside.append(el("p", "soft", `Process ${event.proc}.`));
+    if (event.triggered_by) inside.append(el("p", "soft", `Triggered by ${event.triggered_by.action_id}: ${event.triggered_by.reason}`));
+    return inside;
+  });
+}
+
+function foldRow(group) {
+  const head = el("button", "head moment", el("span", "when", seconds(group.time)), marker("file unknown"),
+    el("span", "soft", `${count(group.fold.length, "file")} read that no action accounts for`));
+  return openable(`f ${group.fold[0].seq}`, head, () => fill(el("div", "folded"), group.fold, deedRow));
+}
+
+// Long runs of reads nobody asked for, such as a program starting up, become one line each.
+// Only reads: anything run, written, removed or contacted stays in sight.
+function fold(items) {
+  const folded = [];
+  let run = [];
+  const flush = () => {
+    if (run.length >= FOLD) folded.push({ time: run[0].time, until: run[run.length - 1].time, fold: run.map((i) => i.event) });
+    else folded.push(...run);
+    run = [];
+  };
+  for (const item of items) {
+    if (item.event && item.event.type === "file_open" && !item.event.action) run.push(item);
+    else {
+      flush();
+      folded.push(item);
+    }
+  }
+  flush();
+  return folded;
+}
+
+function showTimeline(events, narrowed) {
+  const shown = new Set(events.map((event) => event.action));
+  const items = events.map((event) => ({ time: event.time, order: 1, event }));
+  for (const action of data.actions) {
+    if (narrowed && !shown.has(action.id)) continue;
+    items.push({ time: action.start, order: 0, action });
+    // Logs often round times down to the millisecond, so an action may end up to 1 ms later than it says.
+    if (action.end !== null) items.push({ time: action.end, at: action.end + 0.001, order: 2, action });
+  }
+  items.sort((a, b) => (a.at ?? a.time) - (b.at ?? b.time) || a.order - b.order);
+  const entries = [];
+  let last = data.start;
+  // Somebody searching wants to see what was found, not a count of it.
+  for (const item of search.value.trim() ? items : fold(items)) {
+    if (item.time - last > QUIET) entries.push({ gap: item.time - last });
+    entries.push(item);
+    last = item.until ?? item.time;
+  }
+  view.append(
+    fill(el("div", "timeline"), entries, (item) => {
+      if (item.gap) return el("p", "gap soft", `${item.gap.toFixed(1)} s later`);
+      if (item.fold) return foldRow(item);
+      return item.event ? deedRow(item.event) : claimRow(item);
+    }),
+  );
+}
+
+// ---- view two: what each action caused
 
 function track(events, action) {
   const line = el("div", "track");
@@ -200,7 +299,7 @@ function showActions(events, narrowed) {
   );
 }
 
-// ---- view two: the process tree
+// ---- view three: the process tree
 
 const processes = new Map();
 for (const event of data.events) {
@@ -258,8 +357,10 @@ function render() {
     `Showing ${events.length.toLocaleString("en")} of ${count(data.events.length, "event")}` +
     (hidden ? `. ${count(hidden, "library load")} hidden.` : ".");
   view.replaceChildren();
-  if (document.querySelector('[name="view"]:checked').value === "tree") showProcesses(events);
-  else showActions(events, narrowed);
+  const chosen = document.querySelector('[name="view"]:checked').value;
+  if (chosen === "tree") showProcesses(events);
+  else if (chosen === "actions") showActions(events, narrowed);
+  else showTimeline(events, narrowed);
 }
 
 let timer = 0;
