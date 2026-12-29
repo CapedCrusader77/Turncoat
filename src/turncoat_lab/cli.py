@@ -19,7 +19,8 @@ from turncoat_lab.measure import load_set, measure
 from turncoat_lab.random_sessions import run_random
 from turncoat_lab.repeat import repeat, show_repeats
 from turncoat_lab.runner import fresh_folder, run_scenario
-from turncoat_lab.score import score, show
+from turncoat_lab.score import precision_recall, score, share, show
+from turncoat_lab.situations import run_situations, show_situations
 from turncoat_lab.slowdown import show_slowdown, slowdown
 
 
@@ -50,6 +51,32 @@ def _check(args: argparse.Namespace) -> int:
     print(f"{result.assumed_background} events are background only because the key is silent.")
     print(f"{result.lineage_checks} parents agreed with the answers. The linker was not run.")
     return 1 if missing else 0
+
+
+def _situations(args: argparse.Namespace) -> int:
+    if _exists(args.save):
+        return 2
+    result = run_situations(args.runs, args.run)
+    _save(args.save, result)
+    print(show_situations(result))
+    return 0
+
+
+def _scores(args: argparse.Namespace) -> int:
+    """Precision and recall of saved results. Nothing is run again."""
+    print("| Result | Precision | Recall | Precision of 'certain' links |")
+    print("|---|---|---|---|")
+    for path in args.results:
+        result = json.loads(path.read_text(encoding="utf-8"))
+        corrections = path.with_name("corrections.json")
+        if corrections.is_file():  # answer keys found short after the one run
+            result |= json.loads(corrections.read_text(encoding="utf-8")).get(path.name, {})
+        correct, made, wanted = precision_recall(result)
+        sure, wrong = result["certain_links"], result["certain_links_wrong"]
+        certain = share(sure - wrong, sure) if sure else "none called certain"
+        name = f"`{path.name}`"
+        print(f"| {name} | {share(correct, made)} | {share(correct, wanted)} | {certain} |")
+    return 0
 
 
 def _slowdown(args: argparse.Namespace) -> int:
@@ -91,6 +118,13 @@ def _random(args: argparse.Namespace) -> int:
         return 2
     result = run_random(args.sessions, args.actions, args.seed, args.run)
     _save(args.save, result)
+    if not result["unshare_works"]:
+        print(
+            "Warning: unshare is not allowed here, so the commands that use it did nothing. "
+            "Expected effects are understated. It needs root: run this as root in a "
+            "throwaway machine to include them.",
+            file=sys.stderr,
+        )
     for text in result.pop("wrong"):
         print(text)
     for name, value in result.items():
@@ -144,6 +178,14 @@ def main() -> int:
     sub.add_argument("--run", type=Path, default=Path("runs/random"), help="where to put them")
     sub.add_argument("--save", type=Path, help="save the numbers here; never overwrites")
     sub.set_defaults(run_command=_random)
+    sub = commands.add_parser("situations", help="run labelled situations; precision and recall")
+    sub.add_argument("--runs", type=int, default=5, help="times to run each one")
+    sub.add_argument("--run", type=Path, default=Path("runs/situations"), help="where to put them")
+    sub.add_argument("--save", type=Path, help="save the numbers here; never overwrites")
+    sub.set_defaults(run_command=_situations)
+    sub = commands.add_parser("scores", help="precision and recall of saved results")
+    sub.add_argument("results", type=Path, nargs="+")
+    sub.set_defaults(run_command=_scores)
     sub = commands.add_parser("break", help="make small faults and see if the tests notice")
     sub.add_argument("module", help="linker, strace or redact")
     sub.add_argument("tests", nargs="+", help="test files that should notice")

@@ -12,7 +12,7 @@ import pytest
 from tests.builders import Tape, command, on_path
 from turncoat.linker import Link
 from turncoat.session import LinkedEvent, Session
-from turncoat_lab.score import score, show
+from turncoat_lab.score import precision_recall, score, share, show
 
 ANSWERS: dict[str, Any] = {
     "a": [["exec", "sort in"], ["file_write", "out"], ["file_open", "never"]],
@@ -64,6 +64,8 @@ def test_a_perfect_link_scores_perfectly_except_for_what_was_not_recorded(tmp_pa
     assert result["mistakes"] == ["a: never recorded: file_open never"]
     assert result["assumed_background_events"] == 0
     assert result["lineage_checks_passed"] == 2  # 3.1 against 2.1, and 4.1 against 3.1
+    assert precision_recall(result) == (8, 8, 8)
+    assert result["by_action"] == {"a": {"correct": 7}, "r": {"correct": 1}}
 
 
 def test_every_kind_of_mistake_is_counted_as_one(tmp_path: Path) -> None:
@@ -93,6 +95,13 @@ def test_every_kind_of_mistake_is_counted_as_one(tmp_path: Path) -> None:
         "file_write": {"wrong": 1},
     }
     assert len(result["mistakes"]) == 6
+    # Nine events were given an action. Five of those are right, out of eight that had one.
+    assert precision_recall(result) == (5, 9, 8)
+    older = {key: value for key, value in result.items() if key != "likely_links"}
+    assert precision_recall(older) == (5, 9, 8)
+    assert result["by_action"]["a"] == {"correct": 5, "missed": 2, "false": 2}
+    assert result["by_action"]["r"] == {"missed": 1, "false": 2}
+    assert "Precision (links that are right):      5/9 (55.6%)" in show(result)
     assert "5/8 (62.5%)" in show(result)
     assert "2/7 (28.6%)" in show(result)
 
@@ -121,3 +130,27 @@ def test_a_reused_process_id_goes_to_the_right_life(tmp_path: Path) -> None:
     truth[3]["pid"] = 2
     result = run_score(tmp_path, tape, truth)
     assert (result["caused_events"], result["background_events"]) == (8, 4)
+
+
+def test_a_share_is_never_rounded_up_to_all() -> None:
+    assert share(9999, 10000) == "9999/10000 (99.9%)"
+    assert share(10000, 10000) == "10000/10000 (100.0%)"
+    assert share(0, 0) == "0/0"
+
+
+def test_published_precision_and_recall_come_from_the_saved_files() -> None:
+    """Every final test, worked out from its file, gives the recall RESULTS.md states."""
+    results = Path(__file__).parent.parent / "testsets" / "results"
+    corrections = json.loads((results / "corrections.json").read_text(encoding="utf-8"))
+    stated = {"01": 98.5, "02": 88.1, "08": 76.8, "09": 84.7, "12": 91.0, "13": 91.6, "23": 94.2}
+    stated |= {"28": 95.1, "29": 90.8, "30": 92.1, "32": 94.2, "33": 95.2, "35": 94.7}
+    names = {"01": "02", "02": "04"}  # final-1 and final-2 are files 02 and 04
+    for number, recall in stated.items():
+        (path,) = results.glob(f"{names.get(number, number)}-*.json")
+        result = json.loads(path.read_text(encoding="utf-8")) | corrections.get(path.name, {})
+        correct, made, wanted = precision_recall(result)
+        assert round(100 * correct / wanted, 1) == recall, path.name
+        assert 0 < correct <= made
+        if "likely_links" in result and path.name not in corrections:
+            right = result["certain_links"] - result["certain_links_wrong"]
+            assert correct == right + result["likely_links"] - result["likely_links_wrong"]

@@ -44,6 +44,8 @@ class Score:
     lineage_checks: int = 0
     assumed_background: int = 0
     mistakes: list[str] = field(default_factory=list)
+    # Per action: its events linked to it ("correct") or not ("missed"), and others given to it.
+    by_action: dict[str, Counter[str]] = field(default_factory=dict)
 
     def to_json(self) -> dict[str, Any]:
         caused, effects = _total(self.caused), _total(self.effects)
@@ -65,7 +67,24 @@ class Score:
             "declared_effects_by_type": _plain(self.effects),
             "background_by_type": _plain(self.background),
             "mistakes": self.mistakes,
+            "by_action": {name: dict(self.by_action[name]) for name in sorted(self.by_action)},
         }
+
+
+def precision_recall(result: dict[str, Any]) -> tuple[int, int, int]:
+    """Correct links, links made, and events that should have been linked.
+
+    Precision is the first out of the second, recall the first out of the third. This works on every
+    saved result. Older ones do not count "likely" links, so there the links made are the correct
+    ones, the wrong ones on action-caused events, and the background events given an action.
+    """
+    correct = result["caused_linked_correctly"]
+    if "likely_links" in result:
+        made = result["certain_links"] + result["likely_links"]
+    else:
+        wrong = sum(counts.get("wrong", 0) for counts in result["caused_by_type"].values())
+        made = correct + wrong + result["background_events"] - result["background_left_unlinked"]
+    return correct, made, result["caused_events"]
 
 
 def _total(table: dict[str, Counter[str]]) -> Counter[str]:
@@ -93,6 +112,10 @@ def score(
         if link.status == "likely":
             result.likely += 1
             result.likely_wrong += not right
+        if label is not None:
+            result.by_action.setdefault(label, Counter())["correct" if right else "missed"] += 1
+        if link.action_id is not None and not right:
+            result.by_action.setdefault(link.action_id, Counter())["false"] += 1
         if label is None:
             outcome = "unlinked" if right else f"wrong_{link.status}"
             result.background.setdefault(kind, Counter())[outcome] += 1
@@ -287,13 +310,21 @@ def _describe(item: LinkedEvent, label: str | None, work: str) -> str:
     return f"{label or BACKGROUND}: {event.type} {what}: linked to {got}"
 
 
+def share(part: int, whole: int) -> str:
+    """``part/whole (percent)``. Never says 100% when anything is missing or wrong."""
+    if not whole:
+        return "0/0"
+    percent = 100 * part / whole
+    return f"{part}/{whole} ({min(percent, 99.9) if part < whole else percent:.1f}%)"
+
+
 def show(result: dict[str, Any]) -> str:
     """The numbers as a text table."""
 
-    def share(part: int, whole: int) -> str:
-        return f"{part}/{whole} ({100 * part / whole:.1f}%)" if whole else "0/0"
-
+    correct, made, wanted = precision_recall(result)
     lines = [
+        "Precision (links that are right):      " + share(correct, made),
+        "Recall (action-caused events linked):  " + share(correct, wanted),
         "Action-caused events linked correctly: "
         + share(result["caused_linked_correctly"], result["caused_events"]),
         "Declared effects linked correctly:     "

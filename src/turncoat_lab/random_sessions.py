@@ -8,11 +8,14 @@ from __future__ import annotations
 
 import random
 import statistics
+import subprocess
+from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 from turncoat.session import link_files
+from turncoat_lab.agent import flatten
 from turncoat_lab.runner import fresh_folder, run_scenario
 from turncoat_lab.score import BACKGROUND, Effect, score
 
@@ -151,15 +154,45 @@ def make_session(seed: int, actions: int) -> tuple[dict[str, Any], dict[str, lis
     return scenario, answers
 
 
+def launch_style(op: dict[str, Any], scenario: dict[str, Any]) -> str:
+    """How an action's work was started, which decides how hard it is to link."""
+    what = ("type", "command", "path", "host", "port")
+    mine = [op.get(key) for key in what]
+    others = flatten(scenario["steps"])
+    if any(other.get("hidden") and [other.get(key) for key in what] == mine for other in others):
+        return "the agent does the same"
+    if op["type"] != "command":
+        return "built-in action"
+    if "session" in op:
+        return "long-lived shell"
+    if "launch" in op:
+        return "script file" if op["launch"][-1].startswith("tmp/") else "wrapped"
+    return "background" if op.get("background") else "direct"
+
+
+def unshare_works() -> bool:
+    """Some commands need it. Where it is not allowed they fail, and prove nothing."""
+    try:
+        return subprocess.run(["unshare", "-pf", "true"], capture_output=True).returncode == 0
+    except OSError:
+        return False
+
+
 def run_random(sessions: int, actions: int, first_seed: int, folder: Path) -> dict[str, Any]:
     """Run many sessions. Every one counts."""
     rows: list[dict[str, Any]] = []
+    styles: dict[str, Counter[str]] = {}
+    complete = unshare_works()
     for seed in range(first_seed, first_seed + sessions):
         scenario, answers = make_session(seed, actions)
         run = run_scenario(scenario, fresh_folder(folder / str(seed)))
         session = link_files(run.events, run.agent_log)
         result = score(session, answers, run.truth, run.ports).to_json()
         rows.append({"seed": seed} | result | {"warnings": session.warnings})
+        for op in flatten(scenario["steps"]):
+            if op.get("id"):
+                counts = result["by_action"].get(op["id"], {})
+                styles.setdefault(launch_style(op, scenario), Counter()).update(counts)
     total = {
         name: sum(row[name] for row in rows)
         for name in (
@@ -170,20 +203,35 @@ def run_random(sessions: int, actions: int, first_seed: int, folder: Path) -> di
         )
     }
     linked = [100 * row["caused_linked_correctly"] / row["caused_events"] for row in rows]
-    return total | {
-        "sessions": sessions,
-        "actions_each": actions,
-        "first_seed": first_seed,
-        "linked_percent": {
-            "lowest": round(min(linked), 1),
-            "median": round(statistics.median(linked), 1),
-            "highest": round(max(linked), 1),
-        },
-        "sessions_with_a_wrong_certain_link": sum(row["certain_links_wrong"] > 0 for row in rows),
-        "wrong": [
-            f"seed {row['seed']}: {text}"
-            for row in rows
-            for text in row["mistakes"]
-            if "(certain" in text or "(likely" in text or "never recorded" in text
-        ],
-    }
+    by_type: dict[str, Any] = {}
+    for key in ("caused_by_type", "background_by_type"):
+        summed: dict[str, Counter[str]] = {}
+        for row in rows:
+            for kind, counts in row[key].items():
+                summed.setdefault(kind, Counter()).update(counts)
+        by_type[key] = {kind: dict(counts) for kind, counts in summed.items()}
+    return (
+        total
+        | by_type
+        | {"by_launch_style": {name: dict(styles[name]) for name in sorted(styles)}}
+        | {"unshare_works": complete}
+        | {
+            "sessions": sessions,
+            "actions_each": actions,
+            "first_seed": first_seed,
+            "linked_percent": {
+                "lowest": round(min(linked), 1),
+                "median": round(statistics.median(linked), 1),
+                "highest": round(max(linked), 1),
+            },
+            "sessions_with_a_wrong_certain_link": sum(
+                row["certain_links_wrong"] > 0 for row in rows
+            ),
+            "wrong": [
+                f"seed {row['seed']}: {text}"
+                for row in rows
+                for text in row["mistakes"]
+                if "(certain" in text or "(likely" in text or "never recorded" in text
+            ],
+        }
+    )

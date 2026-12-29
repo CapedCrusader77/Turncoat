@@ -1,0 +1,20 @@
+{
+ "SIMULATED": true,
+ "why": "These final tests had answer keys that forgot some programs, so events were taken for background. The result files stay as they were run. RESULTS.md gives these corrected, lower figures.",
+ "08-final-3-linker3.json": {
+  "caused_events": 2320,
+  "caused_linked_correctly": 1782
+ },
+ "09-final-4-linker3.json": {
+  "caused_events": 2055
+ },
+ "13-final-6-linker5.json": {
+  "caused_events": 2209
+ },
+ "23-final-7-linker6.json": {
+  "caused_events": 2605
+ },
+ "28-final-8-random-9000-linker7.json": {
+  "caused_events": 45916
+ }
+}
