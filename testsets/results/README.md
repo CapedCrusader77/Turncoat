@@ -42,6 +42,10 @@ SIMULATED. **Files are never changed, replaced or removed**, even when a mistake
 | `33-final-12-random-14000-linker9.json` | `5b210aa` | final-12: 40 random sessions, seeds 14000 to 14039 | Finals 11 and 12 |
 | `34-slowdown-20-rounds-idle.json` | the commit that added it | slowdown, idle, with UDP sockets told apart | Recording slowdown: the rows about 1,000 connections |
 | `35-final-13-random-22000-linker10.json` | `4ed41ce` | final-13: 40 random sessions, seeds 22000 to 22039 | Marks and notes: final-13 |
+| `36-situations-linker10.json` | the commit that added it | twelve controlled situations, 5 runs each. Not blind | [EVALUATION.md](../../docs/EVALUATION.md) |
+| `37-random-40000-linker10.json` | the commit that added it | 40 random sessions, seeds 40000 to 40039, as an ordinary user. `unshare` commands could not run | EVALUATION.md |
+| `38-random-40000-root-linker10.json` | the commit that added it | the same seeds, as root | EVALUATION.md |
+| `corrections.json` | | corrected counts for the runs in note 1. Not a result | EVALUATION.md |
 
 **Note 1.** RESULTS.md counts more events as missed than these files do, so its percentages are the same or lower.
 The answer key had forgotten some programs, and the scorer took their events for background. The files show how many

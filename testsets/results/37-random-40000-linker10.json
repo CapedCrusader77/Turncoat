@@ -1,0 +1,162 @@
+{
+ "SIMULATED": true,
+ "caused_events": 46004,
+ "caused_linked_correctly": 43325,
+ "declared_effects": 2093,
+ "declared_effects_linked_correctly": 1948,
+ "certain_links": 22988,
+ "certain_links_wrong": 0,
+ "likely_links": 20353,
+ "likely_links_wrong": 16,
+ "background_events": 15602,
+ "background_left_unlinked": 15586,
+ "assumed_background_events": 16,
+ "caused_by_type": {
+  "process_start": {
+   "likely": 603,
+   "unknown": 105,
+   "certain": 862
+  },
+  "exec": {
+   "likely": 587,
+   "unknown": 110,
+   "certain": 911
+  },
+  "process_exit": {
+   "likely": 603,
+   "unknown": 105,
+   "certain": 862
+  },
+  "file_open": {
+   "likely": 17436,
+   "unknown": 2215,
+   "certain": 19545
+  },
+  "file_write": {
+   "likely": 792,
+   "unknown": 107,
+   "certain": 572
+  },
+  "file_rename": {
+   "likely": 43,
+   "certain": 79,
+   "unknown": 2
+  },
+  "file_delete": {
+   "certain": 101,
+   "likely": 43,
+   "unknown": 2
+  },
+  "connect": {
+   "likely": 230,
+   "certain": 56,
+   "unknown": 33
+  }
+ },
+ "background_by_type": {
+  "process_start": {
+   "unlinked": 387
+  },
+  "exec": {
+   "unlinked": 423
+  },
+  "process_exit": {
+   "unlinked": 427
+  },
+  "file_open": {
+   "unlinked": 13546,
+   "wrong_likely": 11
+  },
+  "file_write": {
+   "unlinked": 349
+  },
+  "connect": {
+   "unlinked": 450,
+   "wrong_likely": 5
+  },
+  "file_rename": {
+   "unlinked": 3
+  },
+  "file_delete": {
+   "unlinked": 1
+  }
+ },
+ "sessions": 40,
+ "actions_each": 25,
+ "first_seed": 40000,
+ "linked_percent": {
+  "lowest": 74.5,
+  "median": 95.3,
+  "highest": 100.0
+ },
+ "sessions_with_a_wrong_certain_link": 0,
+ "wrong": [
+  "seed 40000: R116: never recorded: file_open in/116",
+  "seed 40001: R112: never recorded: file_open in/112",
+  "seed 40001: R124: never recorded: file_open in/124",
+  "seed 40002: R114: never recorded: file_open in/114",
+  "seed 40003: R108: never recorded: file_open in/108",
+  "seed 40003: R110: never recorded: file_open in/110",
+  "seed 40004: R107: never recorded: file_open in/107",
+  "seed 40005: background: file_open in/103: linked to R103 (likely, exact-target)",
+  "seed 40005: R101: never recorded: file_open in/101",
+  "seed 40006: background: connect 127.0.0.1: linked to R114 (likely, exact-target)",
+  "seed 40006: R104: never recorded: file_open in/104",
+  "seed 40008: R100: never recorded: file_open in/100",
+  "seed 40008: R107: never recorded: file_open in/107",
+  "seed 40009: background: connect 127.0.0.1: linked to R110 (likely, exact-target)",
+  "seed 40009: R101: never recorded: file_open in/101",
+  "seed 40009: R105: never recorded: file_open in/105",
+  "seed 40009: R107: never recorded: file_open in/107",
+  "seed 40009: R120: never recorded: file_open in/120",
+  "seed 40009: R121: never recorded: file_open in/121",
+  "seed 40010: background: file_open in/109: linked to R109 (likely, exact-target)",
+  "seed 40010: R102: never recorded: file_open in/102",
+  "seed 40011: R101: never recorded: file_open in/101",
+  "seed 40011: R110: never recorded: file_open in/110",
+  "seed 40012: R100: never recorded: file_open in/100",
+  "seed 40012: R104: never recorded: file_open in/104",
+  "seed 40012: R118: never recorded: file_open in/118",
+  "seed 40013: R120: never recorded: file_open in/120",
+  "seed 40014: R120: never recorded: file_open in/120",
+  "seed 40015: background: file_open in/118: linked to R118 (likely, exact-target)",
+  "seed 40015: R112: never recorded: file_open in/112",
+  "seed 40016: R103: never recorded: file_open in/103",
+  "seed 40016: R107: never recorded: file_open in/107",
+  "seed 40016: R111: never recorded: file_open in/111",
+  "seed 40016: R120: never recorded: file_open in/120",
+  "seed 40019: background: file_open in/107: linked to R107 (likely, exact-target)",
+  "seed 40019: R124: never recorded: file_open in/124",
+  "seed 40020: background: file_open in/106: linked to R106 (likely, exact-target)",
+  "seed 40020: R118: never recorded: file_open in/118",
+  "seed 40021: background: connect 127.0.0.1: linked to R106 (likely, exact-target)",
+  "seed 40022: R101: never recorded: file_open in/101",
+  "seed 40024: R102: never recorded: file_open in/102",
+  "seed 40024: R107: never recorded: file_open in/107",
+  "seed 40024: R117: never recorded: file_open in/117",
+  "seed 40026: R108: never recorded: file_open in/108",
+  "seed 40026: R119: never recorded: file_open in/119",
+  "seed 40027: R117: never recorded: file_open in/117",
+  "seed 40028: R100: never recorded: file_open in/100",
+  "seed 40028: R102: never recorded: file_open in/102",
+  "seed 40029: background: file_open in/107: linked to R107 (likely, exact-target)",
+  "seed 40030: background: file_open in/114: linked to R114 (likely, exact-target)",
+  "seed 40030: background: file_open in/121: linked to R121 (likely, exact-target)",
+  "seed 40031: background: connect 127.0.0.1: linked to R113 (likely, exact-target)",
+  "seed 40031: R102: never recorded: file_open in/102",
+  "seed 40031: R110: never recorded: file_open in/110",
+  "seed 40032: background: file_open in/109: linked to R109 (likely, exact-target)",
+  "seed 40032: background: file_open in/113: linked to R113 (likely, exact-target)",
+  "seed 40032: R101: never recorded: file_open in/101",
+  "seed 40032: R111: never recorded: file_open in/111",
+  "seed 40034: R106: never recorded: file_open in/106",
+  "seed 40034: R109: never recorded: file_open in/109",
+  "seed 40034: R114: never recorded: file_open in/114",
+  "seed 40035: background: file_open in/107: linked to R107 (likely, exact-target)",
+  "seed 40035: R106: never recorded: file_open in/106",
+  "seed 40036: R110: never recorded: file_open in/110",
+  "seed 40038: R109: never recorded: file_open in/109",
+  "seed 40039: background: connect 127.0.0.1: linked to R108 (likely, exact-target)",
+  "seed 40039: R104: never recorded: file_open in/104"
+ ]
+}

@@ -46,3 +46,5 @@ Choices made without asking, newest last. "Check" marks ones worth a second look
 | 40 | GitHub also checks pull requests | Once the repository is public, other people's changes would otherwise not be tested | |
 | 41 | Paths through an open folder are resolved in the recorder, not the linker | The recorder already turns relative paths into full ones. The linker stays as it was tested | |
 | 42 | The real Claude Code program may run with a scripted model, offline and without a key | The owner agreed on 23 December. It is still no real agent, and it found what the stand-in could not | |
+| 43 | The report opens on a timeline of claims and activity; "By action" is one click away | The owner asked to see what happened over time. Long runs of reads that nothing accounts for are folded; programs, writes, deletes and connections never | yes |
+| 44 | Precision and recall are counted over events, and worked out from saved results. Where an answer key was short, the corrected figure is in `corrections.json` | Saved result files are never changed, and no final test is run again | |

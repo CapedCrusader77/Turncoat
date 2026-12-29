@@ -1,7 +1,8 @@
 # Measured results
 
 Everything here is **SIMULATED**: a scripted stand-in agent on one cloud VM, [described below](#test-machine). No
-real agent has been recorded. Raw numbers are in `testsets/results/`.
+real agent has been recorded. Raw numbers are in `testsets/results/`. Precision and recall are in
+[EVALUATION.md](EVALUATION.md).
 
 **Targets:** at least 90% of action-caused events linked correctly; at most 2% of "certain" links
 wrong. Unknown counts as not linked.

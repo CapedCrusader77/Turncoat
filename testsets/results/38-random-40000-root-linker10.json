@@ -1,0 +1,138 @@
+{
+ "SIMULATED": true,
+ "caused_events": 47993,
+ "caused_linked_correctly": 45079,
+ "declared_effects": 2093,
+ "declared_effects_linked_correctly": 1995,
+ "certain_links": 24774,
+ "certain_links_wrong": 0,
+ "likely_links": 20320,
+ "likely_links_wrong": 15,
+ "background_events": 16090,
+ "background_left_unlinked": 16075,
+ "assumed_background_events": 16,
+ "caused_by_type": {
+  "process_start": {
+   "likely": 603,
+   "unknown": 117,
+   "certain": 952
+  },
+  "exec": {
+   "likely": 586,
+   "unknown": 124,
+   "certain": 1000
+  },
+  "process_exit": {
+   "likely": 603,
+   "unknown": 117,
+   "certain": 952
+  },
+  "file_open": {
+   "likely": 17404,
+   "unknown": 2414,
+   "certain": 21061
+  },
+  "file_write": {
+   "likely": 792,
+   "unknown": 106,
+   "certain": 573
+  },
+  "file_rename": {
+   "likely": 43,
+   "certain": 79,
+   "unknown": 2
+  },
+  "file_delete": {
+   "certain": 101,
+   "likely": 43,
+   "unknown": 2
+  },
+  "connect": {
+   "likely": 231,
+   "certain": 56,
+   "unknown": 32
+  }
+ },
+ "background_by_type": {
+  "process_start": {
+   "unlinked": 403
+  },
+  "exec": {
+   "unlinked": 439
+  },
+  "process_exit": {
+   "unlinked": 443
+  },
+  "file_open": {
+   "unlinked": 13971,
+   "wrong_likely": 8
+  },
+  "file_write": {
+   "unlinked": 358
+  },
+  "connect": {
+   "unlinked": 457,
+   "wrong_likely": 7
+  },
+  "file_rename": {
+   "unlinked": 2
+  },
+  "file_delete": {
+   "unlinked": 2
+  }
+ },
+ "by_launch_style": {
+  "background": {
+   "correct": 2625
+  },
+  "built-in action": {
+   "correct": 391,
+   "missed": 2
+  },
+  "direct": {
+   "correct": 9416
+  },
+  "long-lived shell": {
+   "correct": 12697
+  },
+  "script file": {
+   "correct": 8533,
+   "missed": 290
+  },
+  "the agent does the same": {
+   "missed": 2622,
+   "correct": 676,
+   "false": 15
+  },
+  "wrapped": {
+   "correct": 10741
+  }
+ },
+ "unshare_works": true,
+ "sessions": 40,
+ "actions_each": 25,
+ "first_seed": 40000,
+ "linked_percent": {
+  "lowest": 75.4,
+  "median": 95.9,
+  "highest": 100.0
+ },
+ "sessions_with_a_wrong_certain_link": 0,
+ "wrong": [
+  "seed 40002: background: connect 127.0.0.1: linked to R122 (likely, exact-target)",
+  "seed 40006: background: connect 127.0.0.1: linked to R114 (likely, exact-target)",
+  "seed 40015: background: connect 127.0.0.1: linked to R103 (likely, exact-target)",
+  "seed 40015: background: file_open in/118: linked to R118 (likely, exact-target)",
+  "seed 40016: background: file_open in/108: linked to R108 (likely, exact-target)",
+  "seed 40019: background: file_open in/107: linked to R107 (likely, exact-target)",
+  "seed 40021: background: connect 127.0.0.1: linked to R106 (likely, exact-target)",
+  "seed 40022: background: file_open in/114: linked to R114 (likely, exact-target)",
+  "seed 40029: background: file_open in/107: linked to R107 (likely, exact-target)",
+  "seed 40030: background: file_open in/121: linked to R121 (likely, exact-target)",
+  "seed 40031: background: connect 127.0.0.1: linked to R113 (likely, exact-target)",
+  "seed 40032: background: file_open in/109: linked to R109 (likely, exact-target)",
+  "seed 40035: background: file_open in/107: linked to R107 (likely, exact-target)",
+  "seed 40038: background: connect 127.0.0.1: linked to R111 (likely, exact-target)",
+  "seed 40039: background: connect 127.0.0.1: linked to R108 (likely, exact-target)"
+ ]
+}

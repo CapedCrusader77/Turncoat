@@ -46,15 +46,15 @@ This records a scripted stand-in agent. It touches only the `demo` folder and tr
 You should see something like this:
 
 ```
-Recorded 406 events in demo/events.jsonl
-7 actions, 406 events: 296 certain, 4 likely, 106 not linked. Saved demo/linked.json
+Recorded 408 events in demo/events.jsonl
+7 actions, 408 events: 304 certain, 4 likely, 100 not linked. Saved demo/linked.json
 3 alerts from the baseline rules. Saved demo/report.html
 ```
 
 Then open `demo/report.html` in a browser. It is one file and makes no network requests:
 
 <table><tr><td>
-<img alt="The report, with one action opened to show the evidence for its links" src="docs/report.png">
+<img alt="The report's timeline: what the agent logged and what the machine did, in order" src="docs/report.png">
 </td></tr></table>
 
 The events that are not linked are the agent starting up and its own housekeeping, which is right: no action caused them.
@@ -65,8 +65,9 @@ The events that are not linked are the agent starting up and its own housekeepin
 1. **Record.** `turncoat record` runs the agent under `strace` and notes every process, file access and connection.
    Meanwhile the agent writes its own log of what it did.
 2. **Link.** `turncoat link` compares the two and gives each event an action, or none, always with the reason.
-3. **Report.** `turncoat report` writes one HTML page with the evidence for every link, and alerts from two very simple
-   rules. An alert is not proof of anything.
+3. **Report.** `turncoat report` writes one HTML page that replays the session as a timeline: what the agent said, and
+   what the machine did, in order, with the evidence for every link. Two very simple rules raise alerts. An alert is not
+   proof of anything.
 
 | Link | What it means |
 |---|---|
@@ -82,11 +83,13 @@ To record something else, run `uv run turncoat record my-session -- your-program
 
 ## Results
 
-All SIMULATED. [RESULTS.md](docs/RESULTS.md) has the rest, good and bad.
+All SIMULATED. [EVALUATION.md](docs/EVALUATION.md) gives precision and recall by test and by situation, and
+[RESULTS.md](docs/RESULTS.md) has the rest, good and bad.
 
 | Question | Measured |
 |---|---|
-| How many events get linked? | **90.8% to 95.2%** in the last nine final tests, each run once. The target is 90%. Three of the four before them missed it, the lowest with 76.8% |
+| How many events get linked (recall)? | **90.8% to 95.2%** in the last nine final tests, each run once. The target is 90%. Three of the four before them missed it, the lowest with 76.8% |
+| How many links are right (precision)? | **98.2% to 100%** in the same nine. It fell to **55.6%** in a situation where the agent does the same thing for itself at the same moment |
 | Is "certain" ever wrong? | **Not so far: 0 of 104,770** in all thirteen final tests. They rest on about 3,200 separate decisions, so do not read that as 1 in 100,000 |
 | Is "likely" ever wrong? | **Yes.** One of its rules was wrong 43% of the time, in cases made to be hard |
 | How much slower is a recorded program? | **Usually 1.4 to 2.5 times.** About 5 times if it does nothing but connect, 7 to 18 times if it does little but open files |
@@ -107,6 +110,7 @@ All SIMULATED. [RESULTS.md](docs/RESULTS.md) has the rest, good and bad.
 | Document | What it covers |
 |---|---|
 | [Design](docs/DESIGN.md) | How it works in detail, file formats, known weaknesses |
+| [Evaluation](docs/EVALUATION.md) | Precision, recall and limits, by test and by situation |
 | [Results](docs/RESULTS.md) | Everything measured, and [every saved result](testsets/results/README.md) |
 | [Roadmap](docs/ROADMAP.md) | What is done, next and not planned |
 | [Virtual machine guide](docs/VM_GUIDE.md) | Recording a real agent safely |
